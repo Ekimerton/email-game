@@ -332,6 +332,7 @@ export const SHARED_GAME_CSS = `
 
         .game-body {
             padding: 0;
+            overflow: hidden;
         }
 
         /* Feedback Status Banner */
@@ -533,7 +534,7 @@ export const SHARED_GAME_CSS = `
 
         .wordle-input-wrapper {
             position: relative;
-            margin-top: -94px;
+            margin-top: -88px;
             margin-bottom: 12px;
             display: flex;
             justify-content: center;
@@ -563,7 +564,8 @@ export const SHARED_GAME_CSS = `
             display: flex;
             justify-content: center;
             gap: 8px;
-            padding-bottom: 6px;
+            height: 34px;
+            padding-bottom: 0;
         }
 
         .btn {
@@ -577,6 +579,8 @@ export const SHARED_GAME_CSS = `
             line-height: 18px;
             font-family: inherit;
             white-space: nowrap;
+            height: 34px;
+            box-sizing: border-box;
         }
 
         .btn-primary {
@@ -657,20 +661,21 @@ export const SHARED_GAME_CSS = `
 
         /* Play & Win State Containers */
         .state-container {
-            height: 100%;
+            position: relative;
+            box-sizing: border-box;
         }
 
         .play-state-container {
             position: relative;
             z-index: 1;
-            height: 218px;
+            padding-bottom: 46px;
             box-sizing: border-box;
         }
 
         .win-state-container {
             position: relative;
             z-index: 20;
-            height: 100%;
+            min-height: 128px;
             background-color: var(--color-white);
             display: flex;
             flex-direction: column;
@@ -694,14 +699,13 @@ export const SHARED_GAME_CSS = `
             border: none;
             border-radius: 0;
             background-color: transparent;
-            padding: 12px 16px;
+            padding: 8px 16px 10px 16px;
             text-align: center;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            flex: 1;
         }
 
         .win-congrats-title {
@@ -848,8 +852,6 @@ export const SHARED_GAME_CSS = `
         /* Leaderboard & How to Play */
         .leaderboard-container {
             position: relative;
-            height: 100%;
-            overflow: hidden;
             box-sizing: border-box;
         }
 
@@ -862,13 +864,16 @@ export const SHARED_GAME_CSS = `
         .leaderboard-items {
             display: flex;
             flex-direction: column;
-            height: 100%;
         }
 
         .leaderboard-body {
-            flex: 1;
-            min-height: 0;
-            overflow-y: auto;
+            box-sizing: border-box;
+        }
+
+        .how-to-play,
+        .leaderboard-placeholder,
+        .leaderboard-items-pending {
+            min-height: 252px;
         }
 
         .how-to-play-title,
@@ -1028,11 +1033,17 @@ export const SHARED_GAME_CSS = `
         .rank-number {
             font-weight: 700;
             width: 24px;
+            flex-shrink: 0;
             color: var(--color-zinc-500);
         }
 
         .player-email {
             flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-right: 8px;
             font-weight: 600;
             color: var(--color-zinc-900);
         }
@@ -1041,6 +1052,8 @@ export const SHARED_GAME_CSS = `
             font-weight: 500;
             color: var(--color-zinc-500);
             font-size: 11px;
+            flex-shrink: 0;
+            white-space: nowrap;
         }
 
         .streak-text {
@@ -1151,7 +1164,7 @@ export const SHARED_GAME_CSS = `
         /* Updates & Patch Notes Card */
         .news-ticker-container {
             width: 100%;
-            margin: 12px 0 4px 0;
+            margin: 14px 0 4px 0;
             padding: 0;
             box-sizing: border-box;
             flex-shrink: 0;

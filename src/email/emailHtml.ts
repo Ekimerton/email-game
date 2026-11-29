@@ -205,6 +205,7 @@ export const EMAIL_HTML = `<!doctype html>
 
         .game-body {
             padding: 0;
+            overflow: hidden;
         }
 
         /* Feedback Status Banner */
@@ -406,7 +407,7 @@ export const EMAIL_HTML = `<!doctype html>
 
         .wordle-input-wrapper {
             position: relative;
-            margin-top: -94px;
+            margin-top: -88px;
             margin-bottom: 12px;
             display: flex;
             justify-content: center;
@@ -436,7 +437,8 @@ export const EMAIL_HTML = `<!doctype html>
             display: flex;
             justify-content: center;
             gap: 8px;
-            padding-bottom: 6px;
+            height: 34px;
+            padding-bottom: 0;
         }
 
         .btn {
@@ -450,6 +452,8 @@ export const EMAIL_HTML = `<!doctype html>
             line-height: 18px;
             font-family: inherit;
             white-space: nowrap;
+            height: 34px;
+            box-sizing: border-box;
         }
 
         .btn-primary {
@@ -530,20 +534,21 @@ export const EMAIL_HTML = `<!doctype html>
 
         /* Play & Win State Containers */
         .state-container {
-            height: 100%;
+            position: relative;
+            box-sizing: border-box;
         }
 
         .play-state-container {
             position: relative;
             z-index: 1;
-            height: 218px;
+            padding-bottom: 46px;
             box-sizing: border-box;
         }
 
         .win-state-container {
             position: relative;
             z-index: 20;
-            height: 100%;
+            min-height: 128px;
             background-color: #ffffff;
             display: flex;
             flex-direction: column;
@@ -567,14 +572,13 @@ export const EMAIL_HTML = `<!doctype html>
             border: none;
             border-radius: 0;
             background-color: transparent;
-            padding: 12px 16px;
+            padding: 8px 16px 10px 16px;
             text-align: center;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            flex: 1;
         }
 
         .win-congrats-title {
@@ -721,8 +725,6 @@ export const EMAIL_HTML = `<!doctype html>
         /* Leaderboard & How to Play */
         .leaderboard-container {
             position: relative;
-            height: 100%;
-            overflow: hidden;
             box-sizing: border-box;
         }
 
@@ -735,13 +737,16 @@ export const EMAIL_HTML = `<!doctype html>
         .leaderboard-items {
             display: flex;
             flex-direction: column;
-            height: 100%;
         }
 
         .leaderboard-body {
-            flex: 1;
-            min-height: 0;
-            overflow-y: auto;
+            box-sizing: border-box;
+        }
+
+        .how-to-play,
+        .leaderboard-placeholder,
+        .leaderboard-items-pending {
+            min-height: 252px;
         }
 
         .how-to-play-title,
@@ -901,11 +906,17 @@ export const EMAIL_HTML = `<!doctype html>
         .rank-number {
             font-weight: 700;
             width: 24px;
+            flex-shrink: 0;
             color: #71717a;
         }
 
         .player-email {
             flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-right: 8px;
             font-weight: 600;
             color: #18181b;
         }
@@ -914,6 +925,8 @@ export const EMAIL_HTML = `<!doctype html>
             font-weight: 500;
             color: #71717a;
             font-size: 11px;
+            flex-shrink: 0;
+            white-space: nowrap;
         }
 
         .streak-text {
@@ -1024,7 +1037,7 @@ export const EMAIL_HTML = `<!doctype html>
         /* Updates & Patch Notes Card */
         .news-ticker-container {
             width: 100%;
-            margin: 12px 0 4px 0;
+            margin: 14px 0 4px 0;
             padding: 0;
             box-sizing: border-box;
             flex-shrink: 0;
@@ -1162,8 +1175,7 @@ export const EMAIL_HTML = `<!doctype html>
         <div class="game-section">
             <div class="game-body">
                 <!-- Dynamic State Section - fetched fresh on every email open -->
-                <amp-list id="stateList" width="auto" height="270" layout="fixed-height" diffable
-                    [height]="gameState.hasWon ? 152 : 270"
+                <amp-list id="stateList" layout="container" diffable
                     src="https://inboxed.fun/api/state?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER">
                     <template type="amp-mustache">
                         <div class="state-container">
@@ -1324,8 +1336,7 @@ export const EMAIL_HTML = `<!doctype html>
 
         <!-- 2. How to Play (State 1) / Organization Leaderboard (State 2) -->
         <div class="leaderboard-section">
-            <amp-list id="leaderboardList" width="auto" height="180" layout="fixed-height" diffable
-                [height]="gameState.hasWon ? 232 : 180"
+            <amp-list id="leaderboardList" layout="container" diffable
                 src="https://inboxed.fun/api/leaderboard?domain=USER_DOMAIN_PLACEHOLDER&email=USER_EMAIL_PLACEHOLDER&puzzleId=USER_PUZZLE_ID_PLACEHOLDER&date=USER_DATE_PLACEHOLDER">
                 <template type="amp-mustache">
                     <div class="leaderboard-container">
@@ -1382,7 +1393,7 @@ export const EMAIL_HTML = `<!doctype html>
                                 </div>
                             </div>
                         </div>
-                        <div class="leaderboard-items" hidden [hidden]="!gameState.hasWon">
+                        <div class="leaderboard-items leaderboard-items-pending" hidden [hidden]="!gameState.hasWon">
                             <div class="leaderboard-body">
                                 <div class="leaderboard-title">{{leaderboardTitle}}</div>
                                 {{#players}}
@@ -1415,7 +1426,7 @@ export const EMAIL_HTML = `<!doctype html>
                     </div>
                 </template>
                 <div placeholder>
-                    <div class="leaderboard-container">
+                    <div class="leaderboard-container leaderboard-placeholder">
                         <div class="how-to-play" [hidden]="gameState.hasWon">
                             <div class="how-to-play-title">How to Play</div>
                             <div class="how-to-play-list">

@@ -1053,11 +1053,9 @@ describe('Cold Start & Network Resilience Handling', () => {
   })
 
   it('should include diffable and fallback on amp-list components in EMAIL_HTML', () => {
-    expect(EMAIL_HTML).toContain('<amp-list id="stateList" width="auto" height="270" layout="fixed-height" diffable')
-    expect(EMAIL_HTML).toContain('[height]="gameState.hasWon ? 152 : 270"')
+    expect(EMAIL_HTML).toContain('<amp-list id="stateList" layout="container" diffable')
     expect(EMAIL_HTML).not.toContain('win-star')
-    expect(EMAIL_HTML).toContain('<amp-list id="leaderboardList" width="auto" height="180" layout="fixed-height" diffable')
-    expect(EMAIL_HTML).toContain('[height]="gameState.hasWon ? 232 : 180"')
+    expect(EMAIL_HTML).toContain('<amp-list id="leaderboardList" layout="container" diffable')
     expect(EMAIL_HTML).toContain('on="tap:stateList.refresh"')
     expect(EMAIL_HTML).toContain('on="tap:leaderboardList.refresh"')
   })
