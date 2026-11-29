@@ -86,12 +86,8 @@ export async function buildPuzzleEmailContent(
   const initialMsg = GAME_MESSAGES.initialPrompt(puzzle.word.length)
   ampHtml = ampHtml.replace('Guess the word!', initialMsg)
 
-  const currentPuzzleNum = parseInt(puzzle.id, 10)
-  let currentStreak = 0
-  let streakBannerHtml = ''
-
   if (state.hasWon) {
-    currentStreak = await getUserStreak(kv, userEmail, puzzle.id)
+    const currentStreak = await getUserStreak(kv, userEmail, puzzle.id)
     const shareText = (state.shareText && state.shareText.startsWith('Inboxed #'))
       ? state.shareText
       : buildShareText(state, puzzle, currentStreak)
@@ -101,20 +97,7 @@ export async function buildPuzzleEmailContent(
       .replaceAll('"score": 0', `"score": ${state.score}`)
       .replaceAll('"winTitle": ""', `"winTitle": ${JSON.stringify(winTitle)}`)
       .replaceAll('"shareText": ""', `"shareText": ${JSON.stringify(shareText)}`)
-
-    if (currentStreak >= 2) {
-      streakBannerHtml = `<div class="streak-banner">🔥 ${currentStreak}-day streak!</div>`
-    }
-  } else if (!isNaN(currentPuzzleNum) && currentPuzzleNum > 1) {
-    const incomingStreak = await getUserStreak(kv, userEmail, currentPuzzleNum - 1)
-    if (incomingStreak >= 2) {
-      streakBannerHtml = `<div class="streak-banner">🔥 ${incomingStreak}-day streak — keep it alive today!</div>`
-    } else if (incomingStreak === 1) {
-      streakBannerHtml = `<div class="streak-banner">🔥 1-day streak — play today to make it 2!</div>`
-    }
   }
-
-  ampHtml = ampHtml.replaceAll('<!-- __STREAK_BANNER__ -->', streakBannerHtml)
 
   const placeholderTabsHtml = puzzle.definitions.map((_, i) => {
     const isFirst = i === 0

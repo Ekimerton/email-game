@@ -2,9 +2,11 @@ import type { Hono } from 'hono'
 import { kvPut, withKeyLock, getLeaderboardDomain, type Bindings, type LeaderboardEntry } from '../core'
 import {
   GAME_MESSAGES,
+  LAUNCH_DATE,
   formatPrettyDate,
   getDailyPuzzle,
   getPuzzleById,
+  getPuzzleDateForSendCron,
   evaluateGuess,
   isPuzzleSynonym,
   calculateScore,
@@ -363,6 +365,275 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
       })
     } catch (error: any) {
       return c.json({ items: [] })
+    }
+  })
+
+  // Helper to resolve the normal-track puzzle allowed for stateless landing-page demo play.
+  // Never exposes future puzzles beyond the currently live normal-track puzzle.
+  const resolveDemoPuzzle = (c: any, requestedPuzzleId?: string | number): DailyPuzzle => {
+    const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+    const currentDate = getPuzzleDateForSendCron(new Date(), cronStr)
+    const effectiveDate = currentDate < LAUNCH_DATE ? LAUNCH_DATE : currentDate
+    const livePuzzle = getDailyPuzzle(effectiveDate, { isDev: false })
+
+    if (requestedPuzzleId !== undefined && requestedPuzzleId !== null && String(requestedPuzzleId).trim() !== '') {
+      const requested = getPuzzleById(requestedPuzzleId)
+      if (requested && Number(requested.id) <= Number(livePuzzle.id)) {
+        return requested
+      }
+    }
+    return livePuzzle
+  }
+
+  const sanitizeDemoGuesses = (raw: unknown): string[] => {
+    if (!Array.isArray(raw)) return []
+    const seen = new Set<string>()
+    const result: string[] = []
+    for (const item of raw.slice(0, 30)) {
+      if (typeof item !== 'string') continue
+      const cleaned = item.toUpperCase().replace(/[^A-Z]/g, '').trim()
+      if (cleaned && !seen.has(cleaned)) {
+        seen.add(cleaned)
+        result.push(cleaned)
+      }
+    }
+    return result
+  }
+
+  const sanitizeRevealedIndices = (raw: unknown, wordLength: number): number[] => {
+    if (!Array.isArray(raw)) return []
+    const set = new Set<number>()
+    for (const item of raw) {
+      const idx = Number(item)
+      if (Number.isInteger(idx) && idx >= 0 && idx < wordLength) {
+        set.add(idx)
+      }
+    }
+    return Array.from(set).sort((a, b) => a - b)
+  }
+
+  const buildDemoMask = (puzzle: DailyPuzzle, priorGuesses: string[], revealedIndices: number[]): { letterMask: string[]; revealedIndices: number[] } => {
+    const word = puzzle.word.toUpperCase()
+    const revealed = new Set<number>(revealedIndices)
+    for (const g of priorGuesses) {
+      const statuses = evaluateGuess(word, g)
+      for (let i = 0; i < word.length; i++) {
+        if (statuses[i] === 'correct') revealed.add(i)
+      }
+    }
+    const sortedIndices = Array.from(revealed).sort((a, b) => a - b)
+    const letterMask = word.split('').map((ch, idx) => (revealed.has(idx) ? ch : '_'))
+    return { letterMask, revealedIndices: sortedIndices }
+  }
+
+  // Stateless landing-page interactive demo: evaluate a guess without writing to KV/D1
+  app.post('/api/demo/guess', async (c) => {
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
+      const puzzle = resolveDemoPuzzle(c, body.puzzleId)
+      const targetWord = puzzle.word.toUpperCase()
+      const guess = String(body.guess || '').toUpperCase().replace(/[^A-Z]/g, '').trim()
+      const priorGuesses = sanitizeDemoGuesses(body.guesses)
+      const hintsUsed = Math.max(0, Math.min(targetWord.length, Number.isFinite(Number(body.hintsUsed)) ? Math.floor(Number(body.hintsUsed)) : 0))
+      const baseRevealed = sanitizeRevealedIndices(body.revealedIndices, targetWord.length)
+
+      const isSynonym = isPuzzleSynonym(puzzle, guess)
+
+      if (!guess || (guess.length !== targetWord.length && !isSynonym)) {
+        return c.json({
+          ok: false,
+          invalid: true,
+          message: GAME_MESSAGES.invalidLength(targetWord.length),
+        })
+      }
+
+      if (priorGuesses.includes(guess)) {
+        return c.json({
+          ok: false,
+          duplicate: true,
+          message: GAME_MESSAGES.alreadyGuessed(guess),
+        })
+      }
+
+      const statuses = evaluateGuess(targetWord, guess)
+      const isCorrect = guess === targetWord
+      const allGuesses = [...priorGuesses, guess]
+      const guessCount = allGuesses.length
+      const synonymGuessesCount = allGuesses.filter((g) => g !== targetWord && isPuzzleSynonym(puzzle, g)).length
+
+      const { letterMask, revealedIndices } = isCorrect
+        ? { letterMask: targetWord.split(''), revealedIndices: targetWord.split('').map((_, i) => i) }
+        : buildDemoMask(puzzle, allGuesses, baseRevealed)
+
+      const score = calculateScore(guessCount, hintsUsed, synonymGuessesCount, isCorrect)
+      const unlockedCount = isCorrect
+        ? puzzle.definitions.length
+        : Math.min(puzzle.definitions.length, 1 + guessCount)
+
+      const message = isCorrect
+        ? GAME_MESSAGES.puzzleSolved(targetWord, guessCount, score)
+        : isSynonym
+        ? GAME_MESSAGES.synonymGuess(guess)
+        : GAME_MESSAGES.incorrectGuess(guess)
+
+      const guessesHistory = allGuesses.map((g) => ({
+        guess: g,
+        statuses: evaluateGuess(targetWord, g),
+      }))
+
+      const shareText = isCorrect
+        ? buildShareText(
+            {
+              puzzleId: puzzle.id,
+              date: puzzle.date,
+              letterMask,
+              guessesHistory,
+              guessedWords: allGuesses,
+              guessCount,
+              hintsUsed,
+              score,
+              hasWon: true,
+              lastMessage: message,
+              shareText: '',
+              revealedCount: puzzle.definitions.length,
+              synonymGuessesCount,
+              version: 1,
+              updatedAt: new Date().toISOString(),
+            },
+            puzzle
+          )
+        : ''
+
+      return c.json({
+        ok: true,
+        puzzleId: puzzle.id,
+        guess,
+        isCorrect,
+        isSynonym,
+        statuses,
+        letterMask,
+        revealedIndices,
+        unlockedDefinitions: puzzle.definitions.slice(0, unlockedCount),
+        totalDefinitions: puzzle.definitions.length,
+        guessCount,
+        hintsUsed,
+        score,
+        hasWon: isCorrect,
+        winTitle: isCorrect ? GAME_MESSAGES.winTitle(guessCount) : '',
+        shareText,
+        message,
+      })
+    } catch (error: any) {
+      console.error('Error in /api/demo/guess:', error)
+      return c.json({ ok: false, message: 'Could not check your guess. Please try again.' }, 500)
+    }
+  })
+
+  // Stateless landing-page interactive demo: reveal next letter hint
+  app.post('/api/demo/hint', async (c) => {
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
+      const puzzle = resolveDemoPuzzle(c, body.puzzleId)
+      const targetWord = puzzle.word.toUpperCase()
+      const priorGuesses = sanitizeDemoGuesses(body.guesses)
+      const currentHints = Math.max(0, Math.min(targetWord.length, Number.isFinite(Number(body.hintsUsed)) ? Math.floor(Number(body.hintsUsed)) : 0))
+      const baseRevealed = sanitizeRevealedIndices(body.revealedIndices, targetWord.length)
+
+      const current = buildDemoMask(puzzle, priorGuesses, baseRevealed)
+      const nextUnrevealed = current.letterMask.findIndex((ch) => ch === '_')
+
+      if (nextUnrevealed === -1) {
+        return c.json({
+          ok: false,
+          allRevealed: true,
+          letterMask: current.letterMask,
+          revealedIndices: current.revealedIndices,
+          hintsUsed: currentHints,
+          message: GAME_MESSAGES.allLettersRevealed,
+        })
+      }
+
+      const nextRevealedIndices = [...current.revealedIndices, nextUnrevealed].sort((a, b) => a - b)
+      const nextMask = [...current.letterMask]
+      nextMask[nextUnrevealed] = targetWord[nextUnrevealed]
+      const hintsUsed = currentHints + 1
+      const synonymGuessesCount = priorGuesses.filter((g) => g !== targetWord && isPuzzleSynonym(puzzle, g)).length
+      const score = calculateScore(priorGuesses.length, hintsUsed, synonymGuessesCount, false)
+
+      return c.json({
+        ok: true,
+        puzzleId: puzzle.id,
+        index: nextUnrevealed,
+        letter: targetWord[nextUnrevealed],
+        letterMask: nextMask,
+        revealedIndices: nextRevealedIndices,
+        hintsUsed,
+        score,
+        message: GAME_MESSAGES.hintRevealed(nextUnrevealed + 1, targetWord[nextUnrevealed]),
+      })
+    } catch (error: any) {
+      console.error('Error in /api/demo/hint:', error)
+      return c.json({ ok: false, message: 'Could not reveal a hint right now.' }, 500)
+    }
+  })
+
+  // Stateless landing-page interactive demo: reveal answer if player gives up
+  app.post('/api/demo/reveal', async (c) => {
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
+      const puzzle = resolveDemoPuzzle(c, body.puzzleId)
+      return c.json({
+        ok: true,
+        puzzleId: puzzle.id,
+        word: puzzle.word.toUpperCase(),
+        definitions: puzzle.definitions,
+      })
+    } catch (error: any) {
+      console.error('Error in /api/demo/reveal:', error)
+      return c.json({ ok: false, message: 'Could not reveal today\'s word.' }, 500)
+    }
+  })
+
+  // Read-only privacy-safe leaderboard teaser for post-game CTA (never exposes real emails)
+  app.get('/api/demo/leaderboard', async (c) => {
+    try {
+      const puzzleParam = c.req.query('puzzleId') || c.req.query('puzzle')
+      const rawScore = c.req.query('score')
+      const playerScore = rawScore !== undefined && rawScore !== '' ? Number(rawScore) : null
+      const puzzle = resolveDemoPuzzle(c, puzzleParam)
+
+      const leaderboard = await getDomainLeaderboard(c.env, 'global', puzzle.id, puzzle.date)
+      const withVisibility = await Promise.all(
+        leaderboard.map(async (entry) => {
+          const settings = await getUserSettings(c.env, entry.email)
+          return { entry, visible: settings.showOnLeaderboard }
+        })
+      )
+
+      const visibleEntries = withVisibility.filter((item) => item.visible).map((item) => item.entry)
+      const playerCount = visibleEntries.length
+      const validScore = playerScore !== null && Number.isFinite(playerScore) && playerScore >= 0
+      const wouldRank = validScore
+        ? 1 + visibleEntries.filter((entry) => entry.score > playerScore!).length
+        : null
+
+      const maskedHandles = ['alex@company.com', 'sam@gmail.com', 'jordan@school.edu', 'taylor@gmail.com']
+      const previewRows = visibleEntries.slice(0, 4).map((entry, idx) => ({
+        rank: idx + 1,
+        maskedName: maskedHandles[idx] || `player${idx + 1}@inboxed.fun`,
+        score: entry.score,
+      }))
+
+      return c.json({
+        ok: true,
+        puzzleId: puzzle.id,
+        playerCount,
+        wouldRank,
+        previewRows,
+      })
+    } catch (error: any) {
+      console.error('Error in /api/demo/leaderboard:', error)
+      return c.json({ ok: true, playerCount: 0, wouldRank: null, previewRows: [] })
     }
   })
 }

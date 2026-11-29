@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { app, getFallbackHtml } from '../src/index'
 import { generateAccountToken, verifyAccountToken } from '../src/core'
 import { getDailyPuzzle } from '../src/game'
-import { getTomorrowDateString, getDomainLeaderboard } from '../src/services'
+import { getDomainLeaderboard } from '../src/services'
 
 describe('Spoof-Proof Account & Preferences API', () => {
   const testEmail = 'alice@example.com'
@@ -678,8 +678,9 @@ describe('Spoof-Proof Account & Preferences API', () => {
     const customLbToday = await getDomainLeaderboard(undefined, `custom:${customCode.toLowerCase()}`, todayPuzzle.id)
     expect(customLbToday.some(e => e.email.toLowerCase() === testPlayer.toLowerCase())).toBe(false)
 
-    // 5. Next day's email is sent -> it bakes the new custom leaderboard constant into the email
-    const tomorrowDate = getTomorrowDateString(todayPuzzle.date)
+    // 5. Next puzzle's email is sent -> it bakes the new custom leaderboard constant into the email
+    const nextPuzzle = getDailyPuzzle(Number(todayPuzzle.id) + 1)
+    const tomorrowDate = nextPuzzle.date
     const tomorrowPuzzle = getDailyPuzzle(tomorrowDate)
 
     const tomEmailRes = await app.request(`/?email=${encodeURIComponent(testPlayer)}&date=${tomorrowDate}`)

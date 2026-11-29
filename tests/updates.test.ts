@@ -74,46 +74,35 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).not.toContain('id="first-update" open')
   })
 
-  it('should render the news ticker announcement box in the game interface with borderless card, left aligned text, and right aligned read more button', async () => {
+  it('should omit the top update banner, show the logo and puzzle subhead at top, and link to /updates in the footer', async () => {
     const res = await app.request('/?email=player@company.com&forceHttps=true')
     expect(res.status).toBe(200)
     const html = await res.text()
 
-    // Announcement bar under the header
-    expect(html).toContain('class="news-ticker-container"')
-    expect(html).toContain('class="news-ticker-box"')
-    expect(html).toContain('border-radius: 6px')
-    expect(html).toContain('class="news-ticker-content"')
-    expect(html).toContain('class="news-ticker-text"')
-    expect(html).not.toContain('Update October 6th:')
-    expect(html).toContain('Now weekdays only (Mon–Fri) + streak &amp; share updates!')
-    expect(html).toContain('color: #000000')
-    expect(html).toContain('class="news-ticker-btn"')
-    expect(html).toContain('.news-ticker-btn:hover')
-    expect(html).not.toContain('.news-ticker-box:hover')
-    expect(html).toContain('background-color: #bfdbfe')
-    expect(html).toContain('background-color: #ffffff')
-    expect(html).toContain('border: none')
-    expect(html).toContain('Read more')
-    expect(html).not.toContain('&nearr;')
+    // Update banner removed in favor of clean top logo + puzzle subhead
+    expect(html).not.toContain('class="news-ticker-container"')
+    expect(html).not.toContain('class="news-ticker-box"')
+    expect(html).not.toContain('class="footer-logo"')
+    expect(html).toContain('class="email-top"')
+    expect(html).toContain('logo-new.png')
+    expect(html).toContain('class="puzzle-subhead"')
+    expect(html).toContain('Puzzle #')
+    expect(html).toContain('Patch Notes')
     expect(html).toContain('/updates')
   })
 
-  it('should support news ticker styling in dark theme with borderless card and read more button', async () => {
+  it('should render the clean top header and dark theme styling without the update banner', async () => {
     const res = await app.request('/?email=player@company.com&forceHttps=true&theme=dark')
     expect(res.status).toBe(200)
     const html = await res.text()
 
-    expect(html).toContain('.news-ticker-box')
-    expect(html).toContain('border-radius: 6px')
-    expect(html).toContain('justify-content: space-between')
-    expect(html).toContain('.news-ticker-btn')
-    expect(html).toContain('.news-ticker-btn:hover')
-    expect(html).not.toContain('.news-ticker-box:hover')
-    expect(html).toContain('background-color: #bfdbfe')
+    expect(html).not.toContain('.news-ticker-box')
+    expect(html).not.toContain('.news-ticker-btn')
+    expect(html).toContain('.email-top')
+    expect(html).toContain('.puzzle-subhead')
     expect(html).toContain('background-color: #121212')
-    expect(html).toContain('Read more')
-    expect(html).not.toContain('&nearr;')
+    expect(html).toContain('Patch Notes')
+    expect(html).toContain('/updates')
   })
 
   it('should serve dev preview at /dev/page/updates in development', async () => {

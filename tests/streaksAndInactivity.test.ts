@@ -175,21 +175,23 @@ describe('Streaks Feature', () => {
     expect(playerItem.streakBadge).toBeUndefined()
   })
 
-  it('should render pre-play streak banner in email when user has an incoming streak and omit when 0', async () => {
+  it('should not render a streak banner in the daily email even when user has an active streak', async () => {
     const player = `email_banner_${Date.now()}@corp.com`
 
     // No prior plays on puzzle 3 -> no banner
     const resNoStreak = await app.request(`/?email=${encodeURIComponent(player)}&puzzle=3&forceHttps=true`)
     const htmlNoStreak = await resNoStreak.text()
-    expect(htmlNoStreak).not.toContain('<div class="streak-banner">')
+    expect(htmlNoStreak).not.toContain('streak-banner')
 
-    // Play puzzle 1 and 2 -> puzzle 3 email shows 2-day incoming streak banner
+    // Play puzzle 1 and 2 -> puzzle 3 email still omits streak banner (streaks show on leaderboard & share text only)
     await recordUserSubmission(undefined, player, '1')
     await recordUserSubmission(undefined, player, '2')
 
     const resWithStreak = await app.request(`/?email=${encodeURIComponent(player)}&puzzle=3&forceHttps=true`)
     const htmlWithStreak = await resWithStreak.text()
-    expect(htmlWithStreak).toContain('<div class="streak-banner">🔥 2-day streak — keep it alive today!</div>')
+    expect(htmlWithStreak).not.toContain('streak-banner')
+    expect(htmlWithStreak).not.toContain('keep it alive today')
+    expect(htmlWithStreak).not.toContain('play today to make it 2')
   })
 })
 

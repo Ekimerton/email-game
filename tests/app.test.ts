@@ -266,23 +266,27 @@ describe('Synonym Guess Scoring & Feedback System', () => {
 })
 
 describe('Email Signup Landing Page & Subscribe API', () => {
-  it('should serve the email signup landing page at GET / by default', async () => {
+  it('should serve the playable game page at GET / by default with post-game subscribe CTA hidden until finished', async () => {
     const res = await app.request('/')
     expect(res.status).toBe(200)
     const html = await res.text()
-    expect(html).toContain('The Daily Word Game that Lives in Your Email')
-    expect(html).toContain('action="/api/subscribe"')
-    expect(html).toContain('Enter your email address')
-    expect(html).toContain('Subscribe to Daily Puzzles')
     expect(html).toContain('logo-new.png')
+    expect(html).toContain('id="demo-game"')
+    expect(html).toContain('id="demo-guess-form"')
+    expect(html).toContain('How to Play')
+    expect(html).toContain('id="postgame-section" hidden')
+    expect(html).toContain('id="leaderboard-tease"')
+    expect(html).toContain('action="/api/subscribe"')
+    expect(html).toContain('placeholder="you@gmail.com"')
   })
 
-  it('should serve the email signup landing page at GET /signup', async () => {
+  it('should show the subscribe CTA open immediately at GET /signup', async () => {
     const res = await app.request('/signup')
     expect(res.status).toBe(200)
     const html = await res.text()
-    expect(html).toContain('The Daily Word Game that Lives in Your Email')
+    expect(html).toContain('id="demo-game"')
     expect(html).toContain('action="/api/subscribe"')
+    expect(html).not.toContain('id="postgame-section" hidden')
   })
 
   it('should pre-fill email input when ?email= query param is provided to /signup', async () => {
@@ -298,41 +302,37 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     const html = await res.text()
     expect(html).toContain("You're Subscribed!")
     expect(html).toContain("You'll get emails at 9:00 AM on weekdays (Mon–Fri).")
+    expect(html).not.toContain('id="postgame-section" hidden')
     expect(html).not.toContain("Play Today's Puzzle Online")
   })
 
-  it('should include the AMP/Apple Mail disclaimer, 9:00 AM delivery, and omit emojis from benefits', async () => {
+  it('should include supported clients note, leaderboard tease, and weekday 9am schedule', async () => {
     const res = await app.request('/')
     expect(res.status).toBe(200)
     const html = await res.text()
-    expect(html).toContain('Inboxed does not currently support Apple Mail, Outlook, or other non-AMP clients.')
+    expect(html).toContain('Apple Mail or Outlook')
     expect(html).toContain('https://amp.dev/support/faq/email-support/')
-    expect(html).toContain('Every weekday morning (Mon–Fri) at 9:00 AM, right inside your email.')
+    expect(html).toContain('9am PT (Mon–Fri)')
+    expect(html).toContain("Today's Leaderboard")
     expect(html).not.toContain('feature-icon')
-    expect(html).not.toContain('⚠️')
-    expect(html).not.toContain('Quick daily habit')
-    expect(html).not.toContain('Free to play • No spam • One-click unsubscribe anytime')
   })
 
-  it('should include dedicated video card spot for demo-4 without loop and 16px input styling to avoid iOS zoom', async () => {
+  it('should include optional Gmail demo dialog with demo-4 video and 16px input styling to avoid iOS zoom', async () => {
     const res = await app.request('/')
     expect(res.status).toBe(200)
     const html = await res.text()
-    expect(html).toContain('video-card')
+    expect(html).toContain('id="gmail-demo-dialog"')
     expect(html).toContain('id="demo-video"')
     expect(html).toContain('src="/demo-4.mp4"')
     expect(html).toContain('src="/demo.mp4"')
     expect(html).not.toContain('src="/demo-2.mp4"')
     expect(html).not.toContain('src="/demo-3.mp4"')
     expect(html).not.toContain('src="/demo-recording')
-    expect(html).toContain('autoplay')
     expect(html).not.toContain('loop')
     expect(html).toContain('muted')
     expect(html).toContain('playsinline')
-    expect(html).toContain('video-placeholder')
-    expect(html).toContain("Today's Clues")
-    expect(html).toContain('background: #fafafa;')
-    expect(html).toContain('@media (max-width: 640px)')
+    expect(html).toContain('id="video-toggle-btn"')
+    expect(html).toContain('id="video-replay-btn"')
     expect(html).toContain('font-size: 16px;')
 
     const demo4Res = await app.request('/demo-4.mp4')
@@ -342,6 +342,114 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     const demoRes = await app.request('/demo.mp4')
     expect(demoRes.status).toBe(200)
     expect(demoRes.headers.get('content-type')).toBe('video/mp4')
+  })
+
+  it('should return privacy-safe leaderboard rank tease from GET /api/demo/leaderboard without exposing real emails', async () => {
+    const currentPuzzle = getDailyPuzzle()
+    const res = await app.request(`/api/demo/leaderboard?puzzleId=${currentPuzzle.id}&score=900`)
+    expect(res.status).toBe(200)
+    const data = await res.json() as any
+    expect(data.ok).toBe(true)
+    expect(data.puzzleId).toBe(currentPuzzle.id)
+    expect(typeof data.playerCount).toBe('number')
+    expect(typeof data.wouldRank).toBe('number')
+    expect(Array.isArray(data.previewRows)).toBe(true)
+    for (const row of data.previewRows) {
+      expect(row.email).toBeUndefined()
+    }
+  })
+
+  it('should evaluate guesses, synonyms, letter hints, and wins via stateless /api/demo/* endpoints', async () => {
+    const currentPuzzle = getDailyPuzzle()
+    const word = currentPuzzle.word.toUpperCase()
+    const wrongWord = 'Z'.repeat(word.length)
+
+    // 1. Wrong guess unlocks clue #2 and docks -100 pts
+    const wrongRes = await app.request('/api/demo/guess', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        puzzleId: currentPuzzle.id,
+        guess: wrongWord,
+        guesses: [],
+        hintsUsed: 0,
+        revealedIndices: [],
+      }),
+    })
+    expect(wrongRes.status).toBe(200)
+    const wrongData = await wrongRes.json() as any
+    expect(wrongData.ok).toBe(true)
+    expect(wrongData.isCorrect).toBe(false)
+    expect(wrongData.score).toBe(900)
+    expect(wrongData.unlockedDefinitions.length).toBe(Math.min(2, currentPuzzle.definitions.length))
+
+    // 2. Duplicate guess is rejected cleanly
+    const dupRes = await app.request('/api/demo/guess', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        puzzleId: currentPuzzle.id,
+        guess: wrongWord,
+        guesses: [wrongWord],
+        hintsUsed: 0,
+        revealedIndices: [],
+      }),
+    })
+    const dupData = await dupRes.json() as any
+    expect(dupData.ok).toBe(false)
+    expect(dupData.duplicate).toBe(true)
+
+    // 3. Letter hint reveals index 0 and docks -150 pts
+    const hintRes = await app.request('/api/demo/hint', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        puzzleId: currentPuzzle.id,
+        guesses: [wrongWord],
+        hintsUsed: 0,
+        revealedIndices: [],
+      }),
+    })
+    expect(hintRes.status).toBe(200)
+    const hintData = await hintRes.json() as any
+    expect(hintData.ok).toBe(true)
+    expect(hintData.index).toBe(0)
+    expect(hintData.letter).toBe(word[0])
+    expect(hintData.hintsUsed).toBe(1)
+    expect(hintData.score).toBe(750)
+
+    // 4. Winning guess returns hasWon, winTitle, and compact emoji shareText
+    const winRes = await app.request('/api/demo/guess', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        puzzleId: currentPuzzle.id,
+        guess: word,
+        guesses: [wrongWord],
+        hintsUsed: 1,
+        revealedIndices: [0],
+      }),
+    })
+    expect(winRes.status).toBe(200)
+    const winData = await winRes.json() as any
+    expect(winData.ok).toBe(true)
+    expect(winData.hasWon).toBe(true)
+    expect(winData.score).toBe(750)
+    expect(winData.winTitle).toBe('You killed it!')
+    expect(winData.shareText).toContain(`Inboxed #${currentPuzzle.id}`)
+    expect(winData.shareText).toContain('750pts')
+
+    // 5. Reveal endpoint returns today's word and definitions (and blocks future puzzles by falling back to today)
+    const futureRevealRes = await app.request('/api/demo/reveal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ puzzleId: '124' }),
+    })
+    expect(futureRevealRes.status).toBe(200)
+    const futureRevealData = await futureRevealRes.json() as any
+    expect(futureRevealData.ok).toBe(true)
+    expect(futureRevealData.puzzleId).toBe(currentPuzzle.id)
+    expect(futureRevealData.word).toBe(word)
   })
 
   it('should serve AMP game preview on GET /play', async () => {
@@ -736,7 +844,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       const signupRes = await app.request('http://localhost:8787/dev/page/signup')
       expect(signupRes.status).toBe(200)
       const signupHtml = await signupRes.text()
-      expect(signupHtml).toContain('Subscribe to Daily Puzzles')
+      expect(signupHtml).toContain('action="/api/subscribe"')
 
       // Invalid token page
       const invalidRes = await app.request('http://localhost:8787/dev/page/invalid')
@@ -793,7 +901,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       expect(confRaw).toContain('Subscription Confirmed')
 
       const signupRaw = await (await app.request('http://localhost:8787/dev/raw?page=signup')).text()
-      expect(signupRaw).toContain('Subscribe to Daily Puzzles')
+      expect(signupRaw).toContain('action="/api/subscribe"')
 
       const invalidRaw = await (await app.request('http://localhost:8787/dev/raw?page=invalid')).text()
       expect(invalidRaw).toContain('Link Expired or Invalid')

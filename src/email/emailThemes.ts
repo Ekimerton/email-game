@@ -12,6 +12,7 @@ export const LIGHT_THEME_VARS = `
             --color-white: #ffffff;
             --color-black: #000000;
             --color-surface: #ffffff;
+            --color-on-accent: #000000;
 
             /* Tailwind Amber Scale (Game Accent Palette) */
             --color-amber-50: #fffbeb;
@@ -77,6 +78,7 @@ export const DARK_THEME_VARS = `
             --color-white: #121212;                 /* Inverted page bg in dark mode */
             --color-black: #ffffff;                 /* Inverted black elements in dark mode */
             --color-surface: #18181b;               /* Dark card surface (definitions card, etc.) */
+            --color-on-accent: #000000;             /* Dark ink on bright pastel accents */
 
             /* Tailwind Amber Scale (Game Accent Palette) */
             --color-amber-50: #fffbeb;
@@ -183,19 +185,41 @@ export const SHARED_GAME_CSS = `
             z-index: 1;
             margin: 0 auto;
             max-width: 480px;
-            padding: 0;
+            padding: 24px 14px 28px;
             background-color: var(--color-white);
+        }
+
+        /* Top Logo & Puzzle Header */
+        .email-top {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .email-logo-link {
+            display: inline-block;
+            line-height: 0;
+        }
+
+        .puzzle-subhead {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--color-zinc-500);
+            line-height: 1.3;
         }
 
         .game-section {
             position: relative;
-            margin: 0 auto 16px auto;
+            margin: 0 auto 20px auto;
             max-width: 480px;
         }
 
         .leaderboard-section {
             position: relative;
-            margin: 8px auto 0 auto;
+            margin: 16px auto 0 auto;
             max-width: 480px;
         }
 
@@ -306,16 +330,17 @@ export const SHARED_GAME_CSS = `
             padding: 0;
         }
 
-        /* Feedback Status Banner at Top */
+        /* Feedback Status Banner */
         .message-banner {
             font-size: 12.5px;
             font-weight: 500;
             text-align: center;
             color: var(--color-zinc-600);
-            line-height: 1.3;
+            line-height: 1.4;
+            min-height: 18px;
             font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
             margin-top: 0;
-            margin-bottom: 6px;
+            margin-bottom: 10px;
             padding: 0;
         }
 
@@ -327,7 +352,7 @@ export const SHARED_GAME_CSS = `
             position: relative;
             box-sizing: border-box;
             background-color: var(--color-surface);
-            padding-top: 20px;
+            padding-top: 12px;
         }
 
         .definitions-header,
@@ -365,32 +390,31 @@ export const SHARED_GAME_CSS = `
             align-items: center;
             justify-content: center;
             position: relative;
-            top: 11px;
-            background: var(--color-surface);
+            top: 12px;
+            background: var(--color-white);
             padding: 0 10px;
-            border-radius: 12px;
+            border-radius: 999px;
             z-index: 2;
         }
 
         .clue-tab-btn {
-            width: 22px;
-            height: 22px;
-            min-width: 22px;
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
             border-radius: 50%;
             padding: 0;
             background: var(--color-zinc-100);
             border: none;
-            font-size: 11px;
+            font-size: 11.5px;
             font-weight: 700;
             color: var(--color-zinc-500);
             cursor: pointer;
             text-align: center;
-            line-height: 22px;
+            line-height: 24px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-family: inherit;
-            box-shadow: 0 0 0 2px var(--color-white);
         }
 
         .clue-tab-btn.unlocked {
@@ -405,19 +429,19 @@ export const SHARED_GAME_CSS = `
 
         .clue-tab-btn.active {
             background: var(--color-amber-300);
-            color: var(--color-black);
+            color: var(--color-on-accent);
             opacity: 1;
         }
 
         .clue-tab-btn.locked.active {
             background: var(--color-zinc-300);
-            color: var(--color-zinc-700);
+            color: var(--color-zinc-900);
             opacity: 1;
         }
 
         .active-clue-card {
-            padding: 8px 14px 8px 14px;
-            min-height: 84px;
+            padding: 8px 16px 6px 16px;
+            min-height: 82px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -429,10 +453,10 @@ export const SHARED_GAME_CSS = `
         }
 
         .clue-text {
-            font-size: 16px;
+            font-size: 16.5px;
             font-weight: 500;
             color: var(--color-zinc-950);
-            line-height: 1.4;
+            line-height: 1.42;
             font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
             text-align: center;
         }
@@ -455,16 +479,18 @@ export const SHARED_GAME_CSS = `
 
         .mask-grid {
             display: flex;
-            gap: 4px;
+            gap: 5px;
             align-items: center;
             justify-content: center;
             cursor: pointer;
         }
 
         .mask-tile {
-            width: 40px;
-            height: 40px;
-            min-width: 40px;
+            flex: 0 1 42px;
+            width: 42px;
+            height: 42px;
+            min-width: 32px;
+            max-width: 42px;
             border-radius: 6px;
             padding: 0;
             background: var(--color-white);
@@ -473,7 +499,7 @@ export const SHARED_GAME_CSS = `
             font-weight: 800;
             color: var(--color-zinc-900);
             text-transform: uppercase;
-            line-height: 40px;
+            line-height: 38px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -484,7 +510,7 @@ export const SHARED_GAME_CSS = `
         .mask-tile.tile-revealed {
             background: var(--color-white);
             border-color: var(--color-zinc-400);
-            color: var(--color-zinc-600);
+            color: var(--color-zinc-500);
         }
 
         .mask-tile.tile-typed {
@@ -503,8 +529,8 @@ export const SHARED_GAME_CSS = `
 
         .wordle-input-wrapper {
             position: relative;
-            margin-top: -78px;
-            margin-bottom: 7px;
+            margin-top: -82px;
+            margin-bottom: 12px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -514,7 +540,7 @@ export const SHARED_GAME_CSS = `
         .hidden-guess-input {
             width: 360px;
             max-width: 100%;
-            height: 40px;
+            height: 42px;
             margin: 0 auto;
             background: transparent;
             border: none;
@@ -538,8 +564,8 @@ export const SHARED_GAME_CSS = `
         .btn {
             border: none;
             border-radius: 8px;
-            padding: 6px 16px;
-            font-size: 11px;
+            padding: 8px 18px;
+            font-size: 12.5px;
             font-weight: 700;
             cursor: pointer;
             text-align: center;
@@ -550,33 +576,27 @@ export const SHARED_GAME_CSS = `
 
         .btn-primary {
             background: var(--color-amber-300);
-            color: var(--color-black);
-            box-shadow: 0 1px 2px var(--color-shadow-sm);
+            color: var(--color-on-accent);
         }
 
         .btn-primary:hover {
             background-color: var(--color-amber-400);
-            box-shadow: 0 2px 4px var(--color-shadow-md);
         }
 
         .btn-primary:active {
-            box-shadow: none;
             opacity: 0.9;
         }
 
         .btn-hint {
             background: var(--color-zinc-200);
-            color: var(--color-zinc-800);
-            box-shadow: 0 1px 2px var(--color-shadow-sm);
+            color: var(--color-zinc-900);
         }
 
         .btn-hint:hover {
-            background-color: var(--color-zinc-250);
-            box-shadow: 0 2px 4px var(--color-shadow-md);
+            background-color: var(--color-zinc-300);
         }
 
         .btn-hint:active {
-            box-shadow: none;
             opacity: 0.9;
         }
 
@@ -634,7 +654,7 @@ export const SHARED_GAME_CSS = `
         .play-state-container {
             position: relative;
             z-index: 1;
-            height: 218px;
+            height: 216px;
             box-sizing: border-box;
         }
 
@@ -916,11 +936,10 @@ export const SHARED_GAME_CSS = `
             justify-content: center;
             gap: 4px;
             background-color: var(--color-amber-300);
-            color: var(--color-black);
+            color: var(--color-on-accent);
             padding: 6px 18px;
             border-radius: 999px;
             margin-bottom: 10px;
-            box-shadow: 0 1px 2px var(--color-shadow-sm);
         }
 
         .win-score-number {
@@ -1074,7 +1093,7 @@ export const SHARED_GAME_CSS = `
 
         .how-to-play,
         .leaderboard-items {
-            padding: 4px 4px 0 4px;
+            padding: 0 2px;
             box-sizing: border-box;
         }
 
@@ -1092,15 +1111,15 @@ export const SHARED_GAME_CSS = `
         .how-to-play-list {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 7px;
         }
 
         .how-to-play-item {
             display: flex;
-            align-items: center;
-            gap: 8px;
+            align-items: flex-start;
+            gap: 9px;
             font-size: 12px;
-            line-height: 1.35;
+            line-height: 1.38;
             color: var(--color-zinc-600);
             text-align: left;
         }
@@ -1111,18 +1130,19 @@ export const SHARED_GAME_CSS = `
         }
 
         .how-to-play-bullet {
-            width: 18px;
-            height: 18px;
-            min-width: 18px;
+            width: 19px;
+            height: 19px;
+            min-width: 19px;
             border-radius: 50%;
             background-color: var(--color-amber-300);
-            color: var(--color-black);
-            font-size: 10.5px;
+            color: var(--color-on-accent);
+            font-size: 11px;
             font-weight: 800;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            line-height: 18px;
+            line-height: 19px;
+            margin-top: 1px;
             flex-shrink: 0;
         }
 
@@ -1185,7 +1205,7 @@ export const SHARED_GAME_CSS = `
         .leaderboard-pill-primary {
             background-color: var(--color-blue-200);
             border-color: var(--color-blue-300);
-            color: var(--color-black);
+            color: var(--color-on-accent);
         }
 
         .leaderboard-lock-hint {
@@ -1206,7 +1226,7 @@ export const SHARED_GAME_CSS = `
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 4px 8px;
+            padding: 5px 8px;
             font-size: 12px;
             border-radius: 6px;
         }
@@ -1216,15 +1236,15 @@ export const SHARED_GAME_CSS = `
         }
 
         .leaderboard-item.current-player .player-email {
-            color: var(--color-zinc-800);
+            color: var(--color-on-accent);
         }
 
         .leaderboard-item.current-player .player-score {
-            color: var(--color-zinc-500);
+            color: #3f3f46;
         }
 
         .leaderboard-item.current-player .rank-number {
-            color: var(--color-zinc-500);
+            color: #3f3f46;
         }
 
         .leaderboard-item:last-child {
@@ -1240,7 +1260,7 @@ export const SHARED_GAME_CSS = `
         .player-email {
             flex: 1;
             font-weight: 600;
-            color: var(--color-zinc-800);
+            color: var(--color-zinc-900);
         }
 
         .player-score {
@@ -1256,22 +1276,6 @@ export const SHARED_GAME_CSS = `
             margin-right: 2px;
             border-radius: 3px;
             font-weight: 600;
-        }
-
-        .streak-banner {
-            display: block;
-            width: 100%;
-            margin: 0 0 8px 0;
-            padding: 5px 10px;
-            background-color: var(--color-surface);
-            border: 1px solid var(--color-zinc-300);
-            border-radius: 6px;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: var(--color-zinc-900);
-            text-align: center;
-            line-height: 1.3;
-            box-sizing: border-box;
         }
 
         .solo-domain-nudge {
@@ -1308,13 +1312,13 @@ export const SHARED_GAME_CSS = `
 
         /* Share with Friends Notice */
         .share-friends-text {
-            font-size: 10.5px;
+            font-size: 11.5px;
             font-weight: 400;
             line-height: 1.4;
             color: var(--color-zinc-500);
             text-align: center;
-            margin-top: 10px;
-            margin-bottom: 12px;
+            margin-top: 12px;
+            margin-bottom: 16px;
             padding: 0 8px;
         }
 
@@ -1337,106 +1341,49 @@ export const SHARED_GAME_CSS = `
         }
 
         .footer {
-            padding: 8px 10px 16px;
+            padding: 14px 10px 8px;
             text-align: center;
-            font-size: 11px;
+            font-size: 12px;
             color: var(--color-zinc-500);
             font-weight: 500;
+            line-height: 1.6;
+        }
+
+        .footer-credit {
+            margin-bottom: 4px;
+        }
+
+        .footer-author {
+            color: var(--color-zinc-900);
+            font-weight: 600;
+            text-decoration: underline;
+        }
+
+        .footer-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
         }
 
         .account-link {
-            color: var(--color-zinc-900);
+            color: var(--color-zinc-500);
             text-decoration: underline;
-            margin-top: 4px;
             display: inline-block;
-            font-weight: 700;
+            font-weight: 500;
+        }
+
+        .account-link:hover {
+            color: var(--color-zinc-900);
         }
 
         .footer-dot {
             display: inline-block;
-            margin: 0 5px;
-            font-size: 10px;
+            font-size: 11px;
             line-height: 1;
             color: var(--color-zinc-400);
             vertical-align: middle;
-        }
-
-        .footer-logo {
-            margin-top: 10px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        /* Updates & News Announcement Box (Edge to edge horizontally) */
-        .news-ticker-container {
-            width: 100%;
-            margin: 0 0 12px 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        .news-ticker-box {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            width: 100%;
-            padding: 7px 12px;
-            background-color: var(--color-blue-200);
-            border: none;
-            border-radius: 6px;
-            text-decoration: none;
-            color: var(--color-black);
-            font-size: 12px;
-            line-height: 1.3;
-            box-sizing: border-box;
-        }
-
-        .news-ticker-content {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            min-width: 0;
-            overflow: hidden;
-            text-align: left;
-        }
-
-        .news-ticker-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            color: var(--color-black);
-            font-weight: 700;
-            font-size: 12px;
-            text-align: left;
-        }
-
-        .news-ticker-tag {
-            color: var(--color-black);
-            font-weight: 400;
-        }
-
-        .news-ticker-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 4px 10px;
-            background-color: var(--color-white);
-            border: none;
-            border-radius: 5px;
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--color-black);
-            line-height: 1.2;
-            flex-shrink: 0;
-            white-space: nowrap;
-            cursor: pointer;
-            text-decoration: none;
-        }
-
-        .news-ticker-btn:hover {
-            background-color: var(--color-zinc-100);
         }
 `
 
