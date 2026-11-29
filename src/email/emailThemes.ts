@@ -13,6 +13,8 @@ export const LIGHT_THEME_VARS = `
             --color-black: #000000;
             --color-surface: #ffffff;
             --color-on-accent: #000000;
+            --color-link: #2563eb;
+            --color-link-hover: #1d4ed8;
 
             /* Tailwind Amber Scale (Game Accent Palette) */
             --color-amber-50: #fffbeb;
@@ -79,6 +81,8 @@ export const DARK_THEME_VARS = `
             --color-black: #ffffff;                 /* Inverted black elements in dark mode */
             --color-surface: #18181b;               /* Dark card surface (definitions card, etc.) */
             --color-on-accent: #000000;             /* Dark ink on bright pastel accents */
+            --color-link: #60a5fa;
+            --color-link-hover: #93c5fd;
 
             /* Tailwind Amber Scale (Game Accent Palette) */
             --color-amber-50: #fffbeb;
@@ -185,7 +189,7 @@ export const SHARED_GAME_CSS = `
             z-index: 1;
             margin: 0 auto;
             max-width: 480px;
-            padding: 24px 14px 28px;
+            padding: 0;
             background-color: var(--color-white);
         }
 
@@ -213,7 +217,7 @@ export const SHARED_GAME_CSS = `
 
         .game-section {
             position: relative;
-            margin: 0 auto 20px auto;
+            margin: 0 auto 14px auto;
             max-width: 480px;
         }
 
@@ -441,7 +445,7 @@ export const SHARED_GAME_CSS = `
 
         .active-clue-card {
             padding: 8px 16px 6px 16px;
-            min-height: 82px;
+            min-height: 84px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -529,7 +533,7 @@ export const SHARED_GAME_CSS = `
 
         .wordle-input-wrapper {
             position: relative;
-            margin-top: -82px;
+            margin-top: -94px;
             margin-bottom: 12px;
             display: flex;
             justify-content: center;
@@ -559,6 +563,7 @@ export const SHARED_GAME_CSS = `
             display: flex;
             justify-content: center;
             gap: 8px;
+            padding-bottom: 6px;
         }
 
         .btn {
@@ -651,17 +656,21 @@ export const SHARED_GAME_CSS = `
         }
 
         /* Play & Win State Containers */
+        .state-container {
+            height: 100%;
+        }
+
         .play-state-container {
             position: relative;
             z-index: 1;
-            height: 216px;
+            height: 218px;
             box-sizing: border-box;
         }
 
         .win-state-container {
             position: relative;
             z-index: 20;
-            height: 256px;
+            height: 100%;
             background-color: var(--color-white);
             display: flex;
             flex-direction: column;
@@ -682,10 +691,10 @@ export const SHARED_GAME_CSS = `
         .win-score-card {
             position: relative;
             overflow: hidden;
-            border: 3px double var(--color-zinc-300);
-            border-radius: 12px;
-            background-color: var(--color-surface);
-            padding: 18px 16px;
+            border: none;
+            border-radius: 0;
+            background-color: transparent;
+            padding: 12px 16px;
             text-align: center;
             box-sizing: border-box;
             display: flex;
@@ -693,228 +702,6 @@ export const SHARED_GAME_CSS = `
             align-items: center;
             justify-content: center;
             flex: 1;
-        }
-
-        .win-star {
-            position: absolute;
-            z-index: 1;
-            line-height: 1;
-            opacity: 0.85;
-        }
-
-        .win-star-1 {
-            top: -12px;
-            left: -10px;
-            font-size: 34px;
-            transform: rotate(-18deg);
-        }
-
-        .win-star-2 {
-            top: 20px;
-            left: 24px;
-            font-size: 18px;
-            transform: rotate(15deg);
-            opacity: 0.75;
-        }
-
-        .win-star-3 {
-            top: -12px;
-            right: -8px;
-            font-size: 32px;
-            transform: rotate(22deg);
-        }
-
-        .win-star-4 {
-            top: 42%;
-            right: -12px;
-            font-size: 32px;
-            transform: rotate(-14deg);
-        }
-
-        .win-star-5 {
-            bottom: -10px;
-            left: 10%;
-            font-size: 28px;
-            transform: rotate(-12deg);
-        }
-
-        .win-star-6 {
-            bottom: 18%;
-            left: -10px;
-            font-size: 26px;
-            transform: rotate(-25deg);
-            opacity: 0.85;
-        }
-
-        .win-star-7 {
-            bottom: -12px;
-            right: -8px;
-            font-size: 32px;
-            transform: rotate(-20deg);
-        }
-
-        .win-star-8 {
-            bottom: 20px;
-            right: 24px;
-            font-size: 18px;
-            transform: rotate(18deg);
-            opacity: 0.75;
-        }
-
-        .win-star-9 {
-            top: -12px;
-            left: 22%;
-            font-size: 26px;
-            transform: rotate(10deg);
-            opacity: 0.85;
-        }
-
-        .win-star-10 {
-            top: 20px;
-            right: 24px;
-            font-size: 18px;
-            transform: rotate(-16deg);
-            opacity: 0.75;
-        }
-
-        .win-star-11 {
-            top: -14px;
-            left: 48%;
-            font-size: 28px;
-            transform: rotate(-14deg);
-        }
-
-        .win-star-12 {
-            top: -10px;
-            right: 22%;
-            font-size: 25px;
-            transform: rotate(18deg);
-            opacity: 0.85;
-        }
-
-        .win-star-13 {
-            top: 42%;
-            left: -12px;
-            font-size: 30px;
-            transform: rotate(20deg);
-        }
-
-        .win-star-14 {
-            bottom: -12px;
-            left: 23%;
-            font-size: 25px;
-            transform: rotate(16deg);
-            opacity: 0.85;
-        }
-
-        .win-star-15 {
-            bottom: -13px;
-            left: 50%;
-            font-size: 28px;
-            transform: rotate(-18deg);
-        }
-
-        .win-star-16 {
-            bottom: -11px;
-            right: 21%;
-            font-size: 25px;
-            transform: rotate(14deg);
-            opacity: 0.85;
-        }
-
-        .win-star-17 {
-            top: -10px;
-            left: 10%;
-            font-size: 23px;
-            transform: rotate(24deg);
-            opacity: 0.85;
-        }
-
-        .win-star-18 {
-            top: -9px;
-            left: 35%;
-            font-size: 22px;
-            transform: rotate(-22deg);
-            opacity: 0.85;
-        }
-
-        .win-star-19 {
-            top: -9px;
-            left: 61%;
-            font-size: 23px;
-            transform: rotate(16deg);
-            opacity: 0.85;
-        }
-
-        .win-star-20 {
-            top: -11px;
-            right: 10%;
-            font-size: 24px;
-            transform: rotate(-19deg);
-            opacity: 0.85;
-        }
-
-        .win-star-21 {
-            bottom: -12px;
-            left: -10px;
-            font-size: 30px;
-            transform: rotate(20deg);
-        }
-
-        .win-star-22 {
-            bottom: -9px;
-            left: 37%;
-            font-size: 22px;
-            transform: rotate(-20deg);
-            opacity: 0.85;
-        }
-
-        .win-star-23 {
-            bottom: -9px;
-            right: 34%;
-            font-size: 22px;
-            transform: rotate(22deg);
-            opacity: 0.85;
-        }
-
-        .win-star-24 {
-            bottom: -9px;
-            right: 10%;
-            font-size: 23px;
-            transform: rotate(-15deg);
-            opacity: 0.85;
-        }
-
-        .win-star-25 {
-            top: 18%;
-            left: -11px;
-            font-size: 26px;
-            transform: rotate(-15deg);
-            opacity: 0.85;
-        }
-
-        .win-star-26 {
-            top: 18%;
-            right: -11px;
-            font-size: 26px;
-            transform: rotate(16deg);
-            opacity: 0.85;
-        }
-
-        .win-star-27 {
-            bottom: 18%;
-            right: -10px;
-            font-size: 26px;
-            transform: rotate(24deg);
-            opacity: 0.85;
-        }
-
-        .win-star-28 {
-            bottom: 20px;
-            left: 24px;
-            font-size: 18px;
-            transform: rotate(19deg);
-            opacity: 0.75;
         }
 
         .win-congrats-title {
@@ -962,30 +749,6 @@ export const SHARED_GAME_CSS = `
             font-weight: 500;
             color: var(--color-zinc-600);
             line-height: 1.3;
-        }
-
-        .share-card {
-            margin: 0;
-            padding: 0;
-        }
-
-        .share-card-text {
-            display: block;
-            width: 100%;
-            box-sizing: border-box;
-            padding: 6px 8px;
-            margin: 0;
-            background-color: var(--color-white);
-            border: 1px solid var(--color-zinc-300);
-            border-radius: 8px;
-            outline: none;
-            text-align: center;
-            font-size: 11px;
-            letter-spacing: -0.2px;
-            font-weight: 600;
-            color: var(--color-zinc-900);
-            font-family: ui-monospace, SFMono-Regular, "Roboto Mono", Menlo, Monaco, Consolas, monospace;
-            line-height: 1.2;
         }
 
         /* Victory Card (Legacy) */
@@ -1085,16 +848,27 @@ export const SHARED_GAME_CSS = `
         /* Leaderboard & How to Play */
         .leaderboard-container {
             position: relative;
-            height: 180px;
-            max-height: 180px;
+            height: 100%;
             overflow: hidden;
             box-sizing: border-box;
         }
 
         .how-to-play,
         .leaderboard-items {
-            padding: 0 2px;
+            padding: 0;
             box-sizing: border-box;
+        }
+
+        .leaderboard-items {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .leaderboard-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
         }
 
         .how-to-play-title,
@@ -1310,18 +1084,6 @@ export const SHARED_GAME_CSS = `
             display: none;
         }
 
-        /* Share with Friends Notice */
-        .share-friends-text {
-            font-size: 11.5px;
-            font-weight: 400;
-            line-height: 1.4;
-            color: var(--color-zinc-500);
-            text-align: center;
-            margin-top: 12px;
-            margin-bottom: 16px;
-            padding: 0 8px;
-        }
-
         /* Mini Tutorial (Clean inline single-line layout under logo) */
         .mini-tutorial {
             max-height: 40px;
@@ -1341,7 +1103,7 @@ export const SHARED_GAME_CSS = `
         }
 
         .footer {
-            padding: 14px 10px 8px;
+            padding: 12px 0 0;
             text-align: center;
             font-size: 12px;
             color: var(--color-zinc-500);
@@ -1384,6 +1146,77 @@ export const SHARED_GAME_CSS = `
             line-height: 1;
             color: var(--color-zinc-400);
             vertical-align: middle;
+        }
+
+        /* Updates & Patch Notes Card */
+        .news-ticker-container {
+            width: 100%;
+            margin: 12px 0 4px 0;
+            padding: 0;
+            box-sizing: border-box;
+            flex-shrink: 0;
+        }
+
+        .news-ticker-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            width: 100%;
+            padding: 7px 9px;
+            background-color: var(--color-zinc-50);
+            border: 1px solid var(--color-zinc-200);
+            border-radius: 8px;
+            text-align: left;
+            box-sizing: border-box;
+        }
+
+        .news-ticker-content {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            overflow: hidden;
+            text-align: left;
+        }
+
+        .news-ticker-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background-color: var(--color-blue-200);
+            color: var(--color-on-accent);
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            line-height: 1.4;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .news-ticker-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--color-zinc-900);
+            font-weight: 600;
+            font-size: 11px;
+            line-height: 1.3;
+        }
+
+        .news-ticker-link {
+            color: var(--color-link);
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.3;
+            text-decoration: underline;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .news-ticker-link:hover {
+            color: var(--color-link-hover);
         }
 `
 

@@ -97,6 +97,14 @@ export async function buildPuzzleEmailContent(
       .replaceAll('"score": 0', `"score": ${state.score}`)
       .replaceAll('"winTitle": ""', `"winTitle": ${JSON.stringify(winTitle)}`)
       .replaceAll('"shareText": ""', `"shareText": ${JSON.stringify(shareText)}`)
+      .replace(
+        '<amp-list id="stateList" width="auto" height="270"',
+        '<amp-list id="stateList" width="auto" height="152"'
+      )
+      .replace(
+        '<amp-list id="leaderboardList" width="auto" height="180"',
+        '<amp-list id="leaderboardList" width="auto" height="232"'
+      )
   }
 
   const placeholderTabsHtml = puzzle.definitions.map((_, i) => {

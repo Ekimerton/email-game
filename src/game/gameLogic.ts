@@ -135,7 +135,7 @@ export function buildStatePayload(state: GameState, puzzle: DailyPuzzle, error?:
   })
 
   const guessedWords = state.guessedWords || (state.guessesHistory || []).map(g => g.guess)
-  const winTitle = state.hasWon ? GAME_MESSAGES.winTitle(state.guessCount) : 'You killed it!'
+  const winTitle = state.hasWon ? GAME_MESSAGES.winTitle(state.guessCount) : 'You killed it! 🎉'
   const lastMessage = state.hasWon
     ? GAME_MESSAGES.puzzleSolved(puzzle.word, state.guessCount, state.score)
     : state.lastMessage

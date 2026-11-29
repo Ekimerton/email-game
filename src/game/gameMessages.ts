@@ -31,9 +31,9 @@ export const MSG_PUZZLE_SOLVED = (_word: string, guessCount: number, _score?: nu
   `You got today's word in ${guessCount} guess${guessCount > 1 ? 'es' : ''}!`
 
 export const MSG_WIN_TITLE = (guessCount: number): string => {
-  if (guessCount <= 2) return 'You killed it!'
-  if (guessCount <= 4) return 'Nicely done!'
-  return 'Close one!'
+  if (guessCount <= 2) return 'You killed it! 🎉'
+  if (guessCount <= 4) return 'Nicely done! 👏'
+  return 'Close one! 😅'
 }
 
 export const GAME_MESSAGES = {

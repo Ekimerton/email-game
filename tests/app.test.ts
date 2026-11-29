@@ -69,7 +69,7 @@ describe('Hono App & Layout Calculations', () => {
     expect(EMAIL_HTML).toContain('logo-tile rotate-pos')
     expect(EMAIL_HTML).toContain('logo-tile rotate-neg')
     expect(EMAIL_HTML).toContain('ticket-stub-divider')
-    expect(EMAIL_HTML).toContain("Have someone you think would like this game? Forward this email to invite them!")
+    expect(EMAIL_HTML).not.toContain("Have someone you think would like this game? Forward this email to invite them!")
   })
 
   it('should include the expanded How to Play section in EMAIL_HTML', () => {
@@ -435,7 +435,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(winData.ok).toBe(true)
     expect(winData.hasWon).toBe(true)
     expect(winData.score).toBe(750)
-    expect(winData.winTitle).toBe('You killed it!')
+    expect(winData.winTitle).toBe('You killed it! 🎉')
     expect(winData.shareText).toContain(`Inboxed #${currentPuzzle.id}`)
     expect(winData.shareText).toContain('750pts')
 
@@ -1053,8 +1053,11 @@ describe('Cold Start & Network Resilience Handling', () => {
   })
 
   it('should include diffable and fallback on amp-list components in EMAIL_HTML', () => {
-    expect(EMAIL_HTML).toContain('<amp-list id="stateList" width="auto" height="256" layout="fixed-height" diffable')
+    expect(EMAIL_HTML).toContain('<amp-list id="stateList" width="auto" height="270" layout="fixed-height" diffable')
+    expect(EMAIL_HTML).toContain('[height]="gameState.hasWon ? 152 : 270"')
+    expect(EMAIL_HTML).not.toContain('win-star')
     expect(EMAIL_HTML).toContain('<amp-list id="leaderboardList" width="auto" height="180" layout="fixed-height" diffable')
+    expect(EMAIL_HTML).toContain('[height]="gameState.hasWon ? 232 : 180"')
     expect(EMAIL_HTML).toContain('on="tap:stateList.refresh"')
     expect(EMAIL_HTML).toContain('on="tap:leaderboardList.refresh"')
   })
@@ -1081,7 +1084,7 @@ describe('Cold Start & Network Resilience Handling', () => {
     expect(EMAIL_HTML).toContain('You killed it!')
     expect(EMAIL_HTML).toContain('Nicely done!')
     expect(EMAIL_HTML).toContain('Close one!')
-    expect(EMAIL_HTML).toContain('share-card')
+    expect(EMAIL_HTML).not.toContain('share-card')
     expect(EMAIL_HTML).not.toContain('gameState.hasWon ||')
     expect(EMAIL_HTML).not.toContain('[text]="gameState.definitions')
 

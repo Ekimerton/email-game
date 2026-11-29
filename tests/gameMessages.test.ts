@@ -55,10 +55,10 @@ describe('Game Messages', () => {
   })
 
   it('should format MSG_WIN_TITLE based on guess count', () => {
-    expect(MSG_WIN_TITLE(1)).toBe('You killed it!')
-    expect(MSG_WIN_TITLE(2)).toBe('You killed it!')
-    expect(GAME_MESSAGES.winTitle(3)).toBe('Nicely done!')
-    expect(GAME_MESSAGES.winTitle(4)).toBe('Nicely done!')
-    expect(GAME_MESSAGES.winTitle(5)).toBe('Close one!')
+    expect(MSG_WIN_TITLE(1)).toBe('You killed it! 🎉')
+    expect(MSG_WIN_TITLE(2)).toBe('You killed it! 🎉')
+    expect(GAME_MESSAGES.winTitle(3)).toBe('Nicely done! 👏')
+    expect(GAME_MESSAGES.winTitle(4)).toBe('Nicely done! 👏')
+    expect(GAME_MESSAGES.winTitle(5)).toBe('Close one! 😅')
   })
 })

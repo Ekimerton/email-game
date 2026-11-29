@@ -62,7 +62,7 @@ export const EMAIL_HTML = `<!doctype html>
             z-index: 1;
             margin: 0 auto;
             max-width: 480px;
-            padding: 24px 14px 28px;
+            padding: 0;
             background-color: #ffffff;
         }
 
@@ -90,7 +90,7 @@ export const EMAIL_HTML = `<!doctype html>
 
         .game-section {
             position: relative;
-            margin: 0 auto 20px auto;
+            margin: 0 auto 14px auto;
             max-width: 480px;
         }
 
@@ -318,7 +318,7 @@ export const EMAIL_HTML = `<!doctype html>
 
         .active-clue-card {
             padding: 8px 16px 6px 16px;
-            min-height: 82px;
+            min-height: 84px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -406,7 +406,7 @@ export const EMAIL_HTML = `<!doctype html>
 
         .wordle-input-wrapper {
             position: relative;
-            margin-top: -82px;
+            margin-top: -94px;
             margin-bottom: 12px;
             display: flex;
             justify-content: center;
@@ -436,6 +436,7 @@ export const EMAIL_HTML = `<!doctype html>
             display: flex;
             justify-content: center;
             gap: 8px;
+            padding-bottom: 6px;
         }
 
         .btn {
@@ -528,17 +529,21 @@ export const EMAIL_HTML = `<!doctype html>
         }
 
         /* Play & Win State Containers */
+        .state-container {
+            height: 100%;
+        }
+
         .play-state-container {
             position: relative;
             z-index: 1;
-            height: 216px;
+            height: 218px;
             box-sizing: border-box;
         }
 
         .win-state-container {
             position: relative;
             z-index: 20;
-            height: 256px;
+            height: 100%;
             background-color: #ffffff;
             display: flex;
             flex-direction: column;
@@ -559,10 +564,10 @@ export const EMAIL_HTML = `<!doctype html>
         .win-score-card {
             position: relative;
             overflow: hidden;
-            border: 3px double #d4d4d8;
-            border-radius: 12px;
-            background-color: #ffffff;
-            padding: 18px 16px;
+            border: none;
+            border-radius: 0;
+            background-color: transparent;
+            padding: 12px 16px;
             text-align: center;
             box-sizing: border-box;
             display: flex;
@@ -570,228 +575,6 @@ export const EMAIL_HTML = `<!doctype html>
             align-items: center;
             justify-content: center;
             flex: 1;
-        }
-
-        .win-star {
-            position: absolute;
-            z-index: 1;
-            line-height: 1;
-            opacity: 0.85;
-        }
-
-        .win-star-1 {
-            top: -12px;
-            left: -10px;
-            font-size: 34px;
-            transform: rotate(-18deg);
-        }
-
-        .win-star-2 {
-            top: 20px;
-            left: 24px;
-            font-size: 18px;
-            transform: rotate(15deg);
-            opacity: 0.75;
-        }
-
-        .win-star-3 {
-            top: -12px;
-            right: -8px;
-            font-size: 32px;
-            transform: rotate(22deg);
-        }
-
-        .win-star-4 {
-            top: 42%;
-            right: -12px;
-            font-size: 32px;
-            transform: rotate(-14deg);
-        }
-
-        .win-star-5 {
-            bottom: -10px;
-            left: 10%;
-            font-size: 28px;
-            transform: rotate(-12deg);
-        }
-
-        .win-star-6 {
-            bottom: 18%;
-            left: -10px;
-            font-size: 26px;
-            transform: rotate(-25deg);
-            opacity: 0.85;
-        }
-
-        .win-star-7 {
-            bottom: -12px;
-            right: -8px;
-            font-size: 32px;
-            transform: rotate(-20deg);
-        }
-
-        .win-star-8 {
-            bottom: 20px;
-            right: 24px;
-            font-size: 18px;
-            transform: rotate(18deg);
-            opacity: 0.75;
-        }
-
-        .win-star-9 {
-            top: -12px;
-            left: 22%;
-            font-size: 26px;
-            transform: rotate(10deg);
-            opacity: 0.85;
-        }
-
-        .win-star-10 {
-            top: 20px;
-            right: 24px;
-            font-size: 18px;
-            transform: rotate(-16deg);
-            opacity: 0.75;
-        }
-
-        .win-star-11 {
-            top: -14px;
-            left: 48%;
-            font-size: 28px;
-            transform: rotate(-14deg);
-        }
-
-        .win-star-12 {
-            top: -10px;
-            right: 22%;
-            font-size: 25px;
-            transform: rotate(18deg);
-            opacity: 0.85;
-        }
-
-        .win-star-13 {
-            top: 42%;
-            left: -12px;
-            font-size: 30px;
-            transform: rotate(20deg);
-        }
-
-        .win-star-14 {
-            bottom: -12px;
-            left: 23%;
-            font-size: 25px;
-            transform: rotate(16deg);
-            opacity: 0.85;
-        }
-
-        .win-star-15 {
-            bottom: -13px;
-            left: 50%;
-            font-size: 28px;
-            transform: rotate(-18deg);
-        }
-
-        .win-star-16 {
-            bottom: -11px;
-            right: 21%;
-            font-size: 25px;
-            transform: rotate(14deg);
-            opacity: 0.85;
-        }
-
-        .win-star-17 {
-            top: -10px;
-            left: 10%;
-            font-size: 23px;
-            transform: rotate(24deg);
-            opacity: 0.85;
-        }
-
-        .win-star-18 {
-            top: -9px;
-            left: 35%;
-            font-size: 22px;
-            transform: rotate(-22deg);
-            opacity: 0.85;
-        }
-
-        .win-star-19 {
-            top: -9px;
-            left: 61%;
-            font-size: 23px;
-            transform: rotate(16deg);
-            opacity: 0.85;
-        }
-
-        .win-star-20 {
-            top: -11px;
-            right: 10%;
-            font-size: 24px;
-            transform: rotate(-19deg);
-            opacity: 0.85;
-        }
-
-        .win-star-21 {
-            bottom: -12px;
-            left: -10px;
-            font-size: 30px;
-            transform: rotate(20deg);
-        }
-
-        .win-star-22 {
-            bottom: -9px;
-            left: 37%;
-            font-size: 22px;
-            transform: rotate(-20deg);
-            opacity: 0.85;
-        }
-
-        .win-star-23 {
-            bottom: -9px;
-            right: 34%;
-            font-size: 22px;
-            transform: rotate(22deg);
-            opacity: 0.85;
-        }
-
-        .win-star-24 {
-            bottom: -9px;
-            right: 10%;
-            font-size: 23px;
-            transform: rotate(-15deg);
-            opacity: 0.85;
-        }
-
-        .win-star-25 {
-            top: 18%;
-            left: -11px;
-            font-size: 26px;
-            transform: rotate(-15deg);
-            opacity: 0.85;
-        }
-
-        .win-star-26 {
-            top: 18%;
-            right: -11px;
-            font-size: 26px;
-            transform: rotate(16deg);
-            opacity: 0.85;
-        }
-
-        .win-star-27 {
-            bottom: 18%;
-            right: -10px;
-            font-size: 26px;
-            transform: rotate(24deg);
-            opacity: 0.85;
-        }
-
-        .win-star-28 {
-            bottom: 20px;
-            left: 24px;
-            font-size: 18px;
-            transform: rotate(19deg);
-            opacity: 0.75;
         }
 
         .win-congrats-title {
@@ -839,30 +622,6 @@ export const EMAIL_HTML = `<!doctype html>
             font-weight: 500;
             color: #52525b;
             line-height: 1.3;
-        }
-
-        .share-card {
-            margin: 0;
-            padding: 0;
-        }
-
-        .share-card-text {
-            display: block;
-            width: 100%;
-            box-sizing: border-box;
-            padding: 6px 8px;
-            margin: 0;
-            background-color: #ffffff;
-            border: 1px solid #d4d4d8;
-            border-radius: 8px;
-            outline: none;
-            text-align: center;
-            font-size: 11px;
-            letter-spacing: -0.2px;
-            font-weight: 600;
-            color: #18181b;
-            font-family: ui-monospace, SFMono-Regular, "Roboto Mono", Menlo, Monaco, Consolas, monospace;
-            line-height: 1.2;
         }
 
         /* Victory Card (Legacy) */
@@ -962,16 +721,27 @@ export const EMAIL_HTML = `<!doctype html>
         /* Leaderboard & How to Play */
         .leaderboard-container {
             position: relative;
-            height: 180px;
-            max-height: 180px;
+            height: 100%;
             overflow: hidden;
             box-sizing: border-box;
         }
 
         .how-to-play,
         .leaderboard-items {
-            padding: 0 2px;
+            padding: 0;
             box-sizing: border-box;
+        }
+
+        .leaderboard-items {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .leaderboard-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
         }
 
         .how-to-play-title,
@@ -1187,18 +957,6 @@ export const EMAIL_HTML = `<!doctype html>
             display: none;
         }
 
-        /* Share with Friends Notice */
-        .share-friends-text {
-            font-size: 11.5px;
-            font-weight: 400;
-            line-height: 1.4;
-            color: #71717a;
-            text-align: center;
-            margin-top: 12px;
-            margin-bottom: 16px;
-            padding: 0 8px;
-        }
-
         /* Mini Tutorial (Clean inline single-line layout under logo) */
         .mini-tutorial {
             max-height: 40px;
@@ -1218,7 +976,7 @@ export const EMAIL_HTML = `<!doctype html>
         }
 
         .footer {
-            padding: 14px 10px 8px;
+            padding: 12px 0 0;
             text-align: center;
             font-size: 12px;
             color: #71717a;
@@ -1261,6 +1019,77 @@ export const EMAIL_HTML = `<!doctype html>
             line-height: 1;
             color: #a1a1aa;
             vertical-align: middle;
+        }
+
+        /* Updates & Patch Notes Card */
+        .news-ticker-container {
+            width: 100%;
+            margin: 12px 0 4px 0;
+            padding: 0;
+            box-sizing: border-box;
+            flex-shrink: 0;
+        }
+
+        .news-ticker-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            width: 100%;
+            padding: 7px 9px;
+            background-color: #fafafa;
+            border: 1px solid #e4e4e7;
+            border-radius: 8px;
+            text-align: left;
+            box-sizing: border-box;
+        }
+
+        .news-ticker-content {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            overflow: hidden;
+            text-align: left;
+        }
+
+        .news-ticker-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background-color: #bfdbfe;
+            color: #000000;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            line-height: 1.4;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .news-ticker-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #18181b;
+            font-weight: 600;
+            font-size: 11px;
+            line-height: 1.3;
+        }
+
+        .news-ticker-link {
+            color: #2563eb;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.3;
+            text-decoration: underline;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .news-ticker-link:hover {
+            color: #1d4ed8;
         }
     </style>
 </head>
@@ -1333,41 +1162,14 @@ export const EMAIL_HTML = `<!doctype html>
         <div class="game-section">
             <div class="game-body">
                 <!-- Dynamic State Section - fetched fresh on every email open -->
-                <amp-list id="stateList" width="auto" height="256" layout="fixed-height" diffable
+                <amp-list id="stateList" width="auto" height="270" layout="fixed-height" diffable
+                    [height]="gameState.hasWon ? 152 : 270"
                     src="https://inboxed.fun/api/state?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER">
                     <template type="amp-mustache">
                         <div class="state-container">
                             {{#hasWon}}
                             <div class="win-state-container">
                                 <div class="win-score-card">
-                                    <span class="win-star win-star-1" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-2" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-3" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-4" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-5" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-6" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-7" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-8" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-9" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-10" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-11" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-12" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-13" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-14" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-15" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-16" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-17" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-18" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-19" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-20" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-21" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-22" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-23" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-24" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-25" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-26" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-27" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-28" aria-hidden="true">⭐</span>
                                     <div class="win-congrats-title" [text]="gameState.winTitle || '{{winTitle}}'">{{winTitle}}</div>
                                     <div class="win-score-pill">
                                         <span class="win-score-number">{{score}}</span>
@@ -1375,51 +1177,17 @@ export const EMAIL_HTML = `<!doctype html>
                                     </div>
                                     <div class="win-score-sub">{{lastMessage}}</div>
                                 </div>
-                                <div class="share-card">
-                                    <input type="text" readonly class="share-card-text" value="{{shareText}}" aria-label="Share score">
-                                </div>
                             </div>
                             {{/hasWon}}
                             {{^hasWon}}
                             <div class="win-state-container" hidden [hidden]="!gameState.hasWon">
                                 <div class="win-score-card">
-                                    <span class="win-star win-star-1" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-2" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-3" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-4" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-5" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-6" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-7" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-8" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-9" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-10" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-11" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-12" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-13" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-14" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-15" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-16" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-17" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-18" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-19" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-20" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-21" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-22" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-23" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-24" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-25" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-26" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-27" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-28" aria-hidden="true">⭐</span>
-                                    <div class="win-congrats-title" [text]="gameState.winTitle || (gameState.guessCount > 4 ? 'Close one!' : (gameState.guessCount > 2 ? 'Nicely done!' : 'You killed it!'))">{{winTitle}}</div>
+                                    <div class="win-congrats-title" [text]="gameState.winTitle || (gameState.guessCount > 4 ? 'Close one! 😅' : (gameState.guessCount > 2 ? 'Nicely done! 👏' : 'You killed it! 🎉'))">{{winTitle}}</div>
                                     <div class="win-score-pill">
                                         <span class="win-score-number" [text]="gameState.score || '{{score}}'">{{score}}</span>
                                         <span class="win-score-unit">pts</span>
                                     </div>
                                     <div class="win-score-sub" [text]="gameState.lastMessage || '{{lastMessage}}'">{{lastMessage}}</div>
-                                </div>
-                                <div class="share-card">
-                                    <input type="text" readonly class="share-card-text" value="{{shareText}}" [value]="gameState.shareText || '{{shareText}}'" aria-label="Share score">
                                 </div>
                             </div>
                             <div class="play-state-container" [hidden]="gameState.hasWon">
@@ -1466,43 +1234,12 @@ export const EMAIL_HTML = `<!doctype html>
                         <div class="state-container">
                             <div class="win-state-container" hidden [hidden]="!gameState.hasWon">
                                 <div class="win-score-card">
-                                    <span class="win-star win-star-1" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-2" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-3" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-4" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-5" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-6" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-7" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-8" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-9" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-10" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-11" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-12" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-13" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-14" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-15" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-16" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-17" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-18" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-19" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-20" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-21" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-22" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-23" aria-hidden="true">⭐</span>
-                                    <span class="win-star win-star-24" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-25" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-26" aria-hidden="true">🎊</span>
-                                    <span class="win-star win-star-27" aria-hidden="true">🎉</span>
-                                    <span class="win-star win-star-28" aria-hidden="true">⭐</span>
-                                    <div class="win-congrats-title" [text]="gameState.winTitle || (gameState.guessCount > 4 ? 'Close one!' : (gameState.guessCount > 2 ? 'Nicely done!' : 'You killed it!'))">You killed it!</div>
+                                    <div class="win-congrats-title" [text]="gameState.winTitle || (gameState.guessCount > 4 ? 'Close one! 😅' : (gameState.guessCount > 2 ? 'Nicely done! 👏' : 'You killed it! 🎉'))">You killed it! 🎉</div>
                                     <div class="win-score-pill">
                                         <span class="win-score-number" [text]="gameState.score || 0">0</span>
                                         <span class="win-score-unit">pts</span>
                                     </div>
                                     <div class="win-score-sub" [text]="gameState.lastMessage || 'Puzzle solved!'">Puzzle solved!</div>
-                                </div>
-                                <div class="share-card">
-                                    <input type="text" readonly class="share-card-text" value="" [value]="gameState.shareText || ''" aria-label="Share score">
                                 </div>
                             </div>
                             <div class="play-state-container" [hidden]="gameState.hasWon">
@@ -1588,26 +1325,39 @@ export const EMAIL_HTML = `<!doctype html>
         <!-- 2. How to Play (State 1) / Organization Leaderboard (State 2) -->
         <div class="leaderboard-section">
             <amp-list id="leaderboardList" width="auto" height="180" layout="fixed-height" diffable
+                [height]="gameState.hasWon ? 232 : 180"
                 src="https://inboxed.fun/api/leaderboard?domain=USER_DOMAIN_PLACEHOLDER&email=USER_EMAIL_PLACEHOLDER&puzzleId=USER_PUZZLE_ID_PLACEHOLDER&date=USER_DATE_PLACEHOLDER">
                 <template type="amp-mustache">
                     <div class="leaderboard-container">
                         {{#hasWon}}
                         <div class="leaderboard-items">
-                            <div class="leaderboard-title">{{leaderboardTitle}}</div>
-                            {{#players}}
-                            <div class="leaderboard-item {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
-                                <span class="rank-number">#{{rank}}</span>
-                                <span class="player-email">{{displayEmail}}</span>
-                                <span class="player-score">{{#hasStreak}}<span class="streak-text">{{streakBadge}}</span> {{/hasStreak}}{{score}}</span>
+                            <div class="leaderboard-body">
+                                <div class="leaderboard-title">{{leaderboardTitle}}</div>
+                                {{#players}}
+                                <div class="leaderboard-item {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
+                                    <span class="rank-number">#{{rank}}</span>
+                                    <span class="player-email">{{displayEmail}}</span>
+                                    <span class="player-score">{{#hasStreak}}<span class="streak-text">{{streakBadge}}</span> {{/hasStreak}}{{score}}</span>
+                                </div>
+                                {{/players}}
+                                {{^players}}
+                                <div class="leaderboard-empty">No scores recorded for
+                                    this domain yet today!</div>
+                                {{/players}}
+                                {{#isSoloDomainPlayer}}
+                                <div class="solo-domain-nudge">{{soloNudgeText}}</div>
+                                {{/isSoloDomainPlayer}}
                             </div>
-                            {{/players}}
-                            {{^players}}
-                            <div class="leaderboard-empty">No scores recorded for
-                                this domain yet today!</div>
-                            {{/players}}
-                            {{#isSoloDomainPlayer}}
-                            <div class="solo-domain-nudge">{{soloNudgeText}}</div>
-                            {{/isSoloDomainPlayer}}
+                            <!-- Updates / Patch Notes Card -->
+                            <div class="news-ticker-container">
+                                <div class="news-ticker-box">
+                                    <span class="news-ticker-content">
+                                        <span class="news-ticker-badge">Update</span>
+                                        <span class="news-ticker-text">Puzzles will now only send on weekdays + streak updates!</span>
+                                    </span>
+                                    <a href="https://inboxed.fun/updates" class="news-ticker-link" target="_blank" aria-label="Update: Puzzles will now only send on weekdays + streak updates!">Read more</a>
+                                </div>
+                            </div>
                         </div>
                         {{/hasWon}}
                         {{^hasWon}}
@@ -1633,21 +1383,33 @@ export const EMAIL_HTML = `<!doctype html>
                             </div>
                         </div>
                         <div class="leaderboard-items" hidden [hidden]="!gameState.hasWon">
-                            <div class="leaderboard-title">{{leaderboardTitle}}</div>
-                            {{#players}}
-                            <div class="leaderboard-item {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
-                                <span class="rank-number">#{{rank}}</span>
-                                <span class="player-email">{{displayEmail}}</span>
-                                <span class="player-score">{{#hasStreak}}<span class="streak-text">{{streakBadge}}</span> {{/hasStreak}}{{score}}</span>
+                            <div class="leaderboard-body">
+                                <div class="leaderboard-title">{{leaderboardTitle}}</div>
+                                {{#players}}
+                                <div class="leaderboard-item {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
+                                    <span class="rank-number">#{{rank}}</span>
+                                    <span class="player-email">{{displayEmail}}</span>
+                                    <span class="player-score">{{#hasStreak}}<span class="streak-text">{{streakBadge}}</span> {{/hasStreak}}{{score}}</span>
+                                </div>
+                                {{/players}}
+                                {{^players}}
+                                <div class="leaderboard-empty">No scores recorded for
+                                    this domain yet today!</div>
+                                {{/players}}
+                                {{#isSoloDomainPlayer}}
+                                <div class="solo-domain-nudge">{{soloNudgeText}}</div>
+                                {{/isSoloDomainPlayer}}
                             </div>
-                            {{/players}}
-                            {{^players}}
-                            <div class="leaderboard-empty">No scores recorded for
-                                this domain yet today!</div>
-                            {{/players}}
-                            {{#isSoloDomainPlayer}}
-                            <div class="solo-domain-nudge">{{soloNudgeText}}</div>
-                            {{/isSoloDomainPlayer}}
+                            <!-- Updates / Patch Notes Card -->
+                            <div class="news-ticker-container">
+                                <div class="news-ticker-box">
+                                    <span class="news-ticker-content">
+                                        <span class="news-ticker-badge">Update</span>
+                                        <span class="news-ticker-text">Puzzles will now only send on weekdays + streak updates!</span>
+                                    </span>
+                                    <a href="https://inboxed.fun/updates" class="news-ticker-link" target="_blank" aria-label="Update: Puzzles will now only send on weekdays + streak updates!">Read more</a>
+                                </div>
+                            </div>
                         </div>
                         {{/hasWon}}
                     </div>
@@ -1676,8 +1438,20 @@ export const EMAIL_HTML = `<!doctype html>
                             </div>
                         </div>
                         <div class="leaderboard-items" hidden [hidden]="!gameState.hasWon">
-                            <div class="leaderboard-title">Global Leaderboard</div>
-                            <div class="leaderboard-empty">Loading leaderboard...</div>
+                            <div class="leaderboard-body">
+                                <div class="leaderboard-title">Global Leaderboard</div>
+                                <div class="leaderboard-empty">Loading leaderboard...</div>
+                            </div>
+                            <!-- Updates / Patch Notes Card -->
+                            <div class="news-ticker-container">
+                                <div class="news-ticker-box">
+                                    <span class="news-ticker-content">
+                                        <span class="news-ticker-badge">Update</span>
+                                        <span class="news-ticker-text">Puzzles will now only send on weekdays + streak updates!</span>
+                                    </span>
+                                    <a href="https://inboxed.fun/updates" class="news-ticker-link" target="_blank" aria-label="Update: Puzzles will now only send on weekdays + streak updates!">Read more</a>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1716,13 +1490,7 @@ export const EMAIL_HTML = `<!doctype html>
                 <span class="stub-dashed-line"></span>
                 <span class="stub-notch stub-notch-right"></span>
             </div>
-
-            <div class="share-friends-text">
-                Have someone you think would like this game? Forward this email to invite them!
-            </div>
         </div>
-
-        <hr class="section-divider">
 
         <!-- Footer -->
         <div class="footer">
