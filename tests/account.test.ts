@@ -19,6 +19,7 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(data.token).toBe(validToken)
     expect(typeof data.isSubscribed).toBe('boolean')
     expect(typeof data.showOnLeaderboard).toBe('boolean')
+    expect(data.hideEmailOnLeaderboard).toBe(false)
   })
 
   it('should reject request without token with 401 Unauthorized', async () => {
@@ -107,6 +108,69 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(resetRes.status).toBe(200)
     const resetData = await resetRes.json() as any
     expect(resetData.showOnLeaderboard).toBe(true)
+  })
+
+  it('should toggle hideEmailOnLeaderboard independently while preserving showOnLeaderboard', async () => {
+    const anonEmail = `anon-toggle-${Date.now()}@example.com`
+    const anonToken = generateAccountToken(anonEmail)
+
+    // 1. Enable Hide my email
+    const hideRes = await app.request('/api/account/toggle-privacy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: anonToken, hideEmailOnLeaderboard: true })
+    })
+    expect(hideRes.status).toBe(200)
+    const hideData = await hideRes.json() as any
+    expect(hideData.success).toBe(true)
+    expect(hideData.showOnLeaderboard).toBe(true)
+    expect(hideData.hideEmailOnLeaderboard).toBe(true)
+
+    const check1 = await (await app.request(`/api/account?token=${encodeURIComponent(anonToken)}`)).json() as any
+    expect(check1.showOnLeaderboard).toBe(true)
+    expect(check1.hideEmailOnLeaderboard).toBe(true)
+
+    // 2. Toggle showOnLeaderboard off then back on — hideEmailOnLeaderboard should be preserved
+    const offRes = await app.request('/api/account/toggle-privacy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: anonToken, showOnLeaderboard: false })
+    })
+    expect(offRes.status).toBe(200)
+    const offData = await offRes.json() as any
+    expect(offData.showOnLeaderboard).toBe(false)
+    expect(offData.hideEmailOnLeaderboard).toBe(true)
+
+    const onRes = await app.request('/api/account/toggle-privacy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: anonToken, showOnLeaderboard: true })
+    })
+    expect(onRes.status).toBe(200)
+    const onData = await onRes.json() as any
+    expect(onData.showOnLeaderboard).toBe(true)
+    expect(onData.hideEmailOnLeaderboard).toBe(true)
+
+    // 3. Disable Hide my email
+    const showEmailRes = await app.request('/api/account/toggle-privacy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: anonToken, hideEmailOnLeaderboard: false })
+    })
+    expect(showEmailRes.status).toBe(200)
+    const showEmailData = await showEmailRes.json() as any
+    expect(showEmailData.showOnLeaderboard).toBe(true)
+    expect(showEmailData.hideEmailOnLeaderboard).toBe(false)
+
+    // 4. Reject empty privacy update payload
+    const emptyRes = await app.request('/api/account/toggle-privacy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: anonToken })
+    })
+    expect(emptyRes.status).toBe(400)
+    const emptyData = await emptyRes.json() as any
+    expect(emptyData.success).toBe(false)
   })
 
   it('should toggle theme between light and dark with a valid token', async () => {
@@ -268,6 +332,76 @@ describe('Spoof-Proof Account & Preferences API', () => {
     const emails = players.map((p: any) => p.email)
     expect(emails).toContain(userA)
     expect(emails).not.toContain(userB)
+  })
+
+  it('should display users with hideEmailOnLeaderboard as Anonymous Player without exposing their email, including outside top 5', async () => {
+    const domain = `anon-${Date.now()}.corp`
+    const puzzle = (await import('../src/game')).getDailyPuzzle()
+
+    for (let i = 1; i <= 8; i++) {
+      const email = `anonplayer${i}@${domain}`
+      for (let w = 0; w < i - 1; w++) {
+        await app.request(`/api/guess?email=${encodeURIComponent(email)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ 'user-guess': 'ZZZZZ' }).toString()
+        })
+      }
+      await app.request(`/api/guess?email=${encodeURIComponent(email)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ 'user-guess': puzzle.word }).toString()
+      })
+    }
+
+    // Player 2 (top 5) and Player 7 (outside top 5) hide their email while keeping score visible
+    for (const num of [2, 7]) {
+      const tok = generateAccountToken(`anonplayer${num}@${domain}`)
+      await app.request('/api/account/toggle-privacy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: tok, hideEmailOnLeaderboard: true })
+      })
+    }
+
+    // Player 8 hides score completely (even with hideEmailOnLeaderboard enabled)
+    const token8 = generateAccountToken(`anonplayer8@${domain}`)
+    await app.request('/api/account/toggle-privacy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token8, showOnLeaderboard: false, hideEmailOnLeaderboard: true })
+    })
+
+    // View as Player 1
+    const lbRes1 = await app.request(`/api/leaderboard?domain=${domain}&email=${encodeURIComponent(`anonplayer1@${domain}`)}&date=${puzzle.date}`)
+    expect(lbRes1.status).toBe(200)
+    const lbText1 = await lbRes1.text()
+    expect(lbText1).not.toContain(`anonplayer2@${domain}`)
+    expect(lbText1).not.toContain(`anonplayer8@${domain}`)
+    const lbData1 = JSON.parse(lbText1) as any
+    const players1 = lbData1.items[0].players
+    expect(players1.length).toBe(5)
+    expect(players1[1].rank).toBe(2)
+    expect(players1[1].displayEmail).toBe('Anonymous Player')
+    expect(players1[1].email).toBe('Anonymous Player')
+    expect(players1[1].isCurrentPlayer).toBe(false)
+    expect(players1[1].rawEmail).toBeUndefined()
+
+    // View as Player 7 (rank 7, outside top 5)
+    const player7Email = `anonplayer7@${domain}`
+    const lbRes7 = await app.request(`/api/leaderboard?domain=${domain}&email=${encodeURIComponent(player7Email)}&date=${puzzle.date}`)
+    expect(lbRes7.status).toBe(200)
+    const lbText7 = await lbRes7.text()
+    expect(lbText7).not.toContain(player7Email)
+    expect(lbText7).not.toContain(`anonplayer2@${domain}`)
+    const lbData7 = JSON.parse(lbText7) as any
+    const players7 = lbData7.items[0].players
+    expect(players7.length).toBe(6)
+    expect(players7[5].rank).toBe(7)
+    expect(players7[5].displayEmail).toBe('Anonymous Player')
+    expect(players7[5].email).toBe('Anonymous Player')
+    expect(players7[5].isCurrentPlayer).toBe(true)
+    expect(players7[5].rawEmail).toBeUndefined()
   })
 
   it('should render the account preferences SPA page matching the AMP game aesthetic', async () => {
@@ -528,6 +662,11 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(html).toContain('Puzzles arrive every weekday (Monday–Friday) at 9:00 AM PST.')
     expect(html).toContain('Pause for 2 Weeks')
     expect(html).toContain('Show my score on the leaderboard')
+    expect(html).toContain('Hide my email')
+    expect(html).toContain('toggle-hide-email')
+    expect(html).toContain('Anonymous Player')
+    expect(html).toContain('is-disabled')
+    expect(html).toContain('role="switch"')
     expect(html).not.toContain('Every day (Mon–Sun)')
   })
 

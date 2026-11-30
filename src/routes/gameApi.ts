@@ -301,8 +301,12 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
       // Filter out users who chose to hide themselves from the leaderboard
       const visibleEntriesWithSettings = await Promise.all(
         leaderboard.map(async (entry) => {
-          const userSettings = await getUserSettings(c.env, entry.email)
-          return { entry, showOnLeaderboard: userSettings.showOnLeaderboard }
+          const entrySettings = await getUserSettings(c.env, entry.email)
+          return {
+            entry,
+            showOnLeaderboard: entrySettings.showOnLeaderboard,
+            hideEmailOnLeaderboard: Boolean(entrySettings.hideEmailOnLeaderboard),
+          }
         })
       )
 
@@ -310,11 +314,15 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         .filter(item => item.showOnLeaderboard)
         .map((item, index) => {
           const isCurrentPlayer = item.entry.email.toLowerCase() === userEmail.toLowerCase()
+          const displayEmail = item.hideEmailOnLeaderboard
+            ? 'Anonymous Player'
+            : formatDisplayEmail(item.entry.email)
           return {
             rank: index + 1,
-            displayEmail: formatDisplayEmail(item.entry.email),
+            displayEmail,
             score: `${item.entry.score} points`,
-            email: item.entry.email,
+            email: item.hideEmailOnLeaderboard ? 'Anonymous Player' : item.entry.email,
+            rawEmail: item.entry.email,
             isCurrentPlayer,
           }
         })
@@ -323,16 +331,16 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
       const currentPlayerItem = allItems.find(item => item.isCurrentPlayer)
 
       const visibleItems = [...top5]
-      if (currentPlayerItem && !top5.some(item => item.email.toLowerCase() === userEmail.toLowerCase())) {
+      if (currentPlayerItem && !top5.some(item => item.isCurrentPlayer)) {
         visibleItems.push(currentPlayerItem)
       }
 
       const items = await Promise.all(
-        visibleItems.map(async (item) => {
-          const userStreak = await getUserStreak(c.env, item.email, puzzle.id)
+        visibleItems.map(async ({ rawEmail, ...publicItem }) => {
+          const userStreak = await getUserStreak(c.env, rawEmail, puzzle.id)
           const hasStreak = userStreak >= 2
           return {
-            ...item,
+            ...publicItem,
             hasStreak,
             ...(hasStreak ? { streak: userStreak, streakBadge: `🔥 ${userStreak}` } : {}),
           }

@@ -73,6 +73,7 @@ export async function getUserSettings(kv: StorageBackend, email: string): Promis
       email: existing.email || cleanEmail,
       domain: existing.domain || domain,
       showOnLeaderboard: typeof existing.showOnLeaderboard === 'boolean' ? existing.showOnLeaderboard : true,
+      hideEmailOnLeaderboard: Boolean(existing.hideEmailOnLeaderboard),
       daysPlayed: existing.daysPlayed,
       playedDates: existing.playedDates,
       playedPuzzles: existing.playedPuzzles,
@@ -92,6 +93,7 @@ export async function getUserSettings(kv: StorageBackend, email: string): Promis
     email: cleanEmail,
     domain,
     showOnLeaderboard: true,
+    hideEmailOnLeaderboard: false,
     theme: 'light',
     colorCombo: 'amber-blue',
   }

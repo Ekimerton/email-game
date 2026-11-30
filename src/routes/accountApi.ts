@@ -60,6 +60,7 @@ export function registerAccountApiRoutes(app: Hono<{ Bindings: Bindings }>) {
       isPaused,
       pausedUntil,
       showOnLeaderboard: userProfile.showOnLeaderboard,
+      hideEmailOnLeaderboard: Boolean(userProfile.hideEmailOnLeaderboard),
       theme,
       darkMode: theme === 'dark',
       colorCombo,
@@ -215,17 +216,45 @@ export function registerAccountApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         return c.json({ success: false, message: 'Invalid authentication token.' }, 401)
       }
 
+      const hasShow = body?.showOnLeaderboard !== undefined
+      const hasHideEmail = body?.hideEmailOnLeaderboard !== undefined
+
+      if (!hasShow && !hasHideEmail) {
+        return c.json({ success: false, message: 'No privacy preference specified.' }, 400)
+      }
+
       const userProfile = await getUserSettings(c.env, verified.email)
-      const showOnLeaderboard = Boolean(body.showOnLeaderboard)
-      userProfile.showOnLeaderboard = showOnLeaderboard
+      if (hasShow) {
+        userProfile.showOnLeaderboard = Boolean(body.showOnLeaderboard)
+      }
+      if (hasHideEmail) {
+        userProfile.hideEmailOnLeaderboard = Boolean(body.hideEmailOnLeaderboard)
+      }
       await updateUserSettings(c.env, userProfile)
+
+      const showOnLeaderboard = userProfile.showOnLeaderboard
+      const hideEmailOnLeaderboard = Boolean(userProfile.hideEmailOnLeaderboard)
+
+      let message: string
+      if (hasShow) {
+        if (!showOnLeaderboard) {
+          message = '🔒 Your score is now hidden from the leaderboard.'
+        } else if (hideEmailOnLeaderboard) {
+          message = '🏆 Your score is now visible on the leaderboard as "Anonymous Player"!'
+        } else {
+          message = '🏆 Your score is now visible on the leaderboard!'
+        }
+      } else {
+        message = hideEmailOnLeaderboard
+          ? '🕵️ Your email is now hidden — you’ll appear as "Anonymous Player" on the leaderboard.'
+          : '👁️ Your email is now shown on the leaderboard.'
+      }
 
       return c.json({
         success: true,
         showOnLeaderboard,
-        message: showOnLeaderboard
-          ? '🏆 Your score is now visible on the leaderboard!'
-          : '🔒 Your score is now hidden from the leaderboard.'
+        hideEmailOnLeaderboard,
+        message
       })
     } catch (error: any) {
       return c.json({ success: false, message: 'Failed to update privacy preference.' }, 500)

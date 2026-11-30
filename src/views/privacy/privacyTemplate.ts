@@ -201,7 +201,7 @@ a {
       <li><strong>Email Address:</strong> Collected when you sign up to receive daily puzzle emails, confirmation messages, and account preferences.</li>
       <li><strong>Gameplay Data:</strong> When you play, we record basic game statistics such as puzzle date, guesses count, hints used, score, and completion status.</li>
       <li><strong>Organization / Domain:</strong> Extracted from your email domain (e.g. <code>company.com</code> from <code>user@company.com</code>) to group coworker leaderboards.</li>
-      <li><strong>Preferences:</strong> Your subscription status and your leaderboard privacy choice (whether your name is displayed or masked as "Anonymous Player").</li>
+      <li><strong>Preferences:</strong> Your subscription status and your leaderboard privacy choices (whether your score appears on leaderboards, and whether your email is shown or masked as "Anonymous Player").</li>
       <li><strong>Technical Logs:</strong> Standard HTTP request logs (IP address, user agent, timestamp) temporarily processed by our infrastructure provider (Cloudflare) for security, rate-limiting, and abuse prevention.</li>
     </ul>
 
@@ -241,7 +241,7 @@ a {
 
     <h2>7. Your Choices and Data Rights</h2>
     <ul>
-      <li><strong>Leaderboard Anonymity:</strong> You can toggle your display name to "Anonymous Player" at any time in your account settings.</li>
+      <li><strong>Leaderboard Privacy &amp; Anonymity:</strong> At any time in your account settings, you can hide your score from leaderboards completely, or keep your score visible while enabling "Hide my email" to appear as "Anonymous Player".</li>
       <li><strong>Unsubscribe:</strong> You can cancel your subscription at any time with one click.</li>
       <li><strong>Data Deletion:</strong> You can request full deletion of your email address and gameplay history by contacting us at <a href="mailto:game@inboxed.fun">game@inboxed.fun</a>.</li>
     </ul>

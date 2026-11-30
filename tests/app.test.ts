@@ -851,6 +851,8 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(html).toContain('Privacy Policy')
     expect(html).toContain('game@inboxed.fun')
     expect(html).toContain('inboxed.fun')
+    expect(html).toContain('Hide my email')
+    expect(html).toContain('Anonymous Player')
   })
 
   it('should include multi-column footer without author credit in signup landing page', async () => {

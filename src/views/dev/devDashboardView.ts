@@ -358,7 +358,9 @@ export function getDevDashboardPageHtml(params: DevDashboardViewParams): string 
     const initial = (user.email[0] || '?').toUpperCase()
     const devBadge = user.isDev ? `<span class="dev-badge-small" title="Dev tester prescreen track">🧪 Dev</span>` : ''
     const visBadge = user.showOnLeaderboard
-      ? `<span class="badge-vis-public">👁️ Visible</span>`
+      ? (user.hideEmailOnLeaderboard
+          ? `<span class="badge-vis-public">🕵️ Anonymous</span>`
+          : `<span class="badge-vis-public">👁️ Visible</span>`)
       : `<span class="badge-vis-hidden">🔒 Hidden</span>`
     const themeBadge = user.theme === 'dark'
       ? `<span class="badge-theme-dark">🌙 Dark</span>`
@@ -2127,7 +2129,9 @@ export function getDevDashboardPageHtml(params: DevDashboardViewParams): string 
       var visPill = document.getElementById('inspector-visibility-pill');
       if (visPill) {
         visPill.className = user.showOnLeaderboard ? 'badge-vis-public' : 'badge-vis-hidden';
-        visPill.textContent = user.showOnLeaderboard ? '👁️ Public' : '🔒 Hidden';
+        visPill.textContent = user.showOnLeaderboard
+          ? (user.hideEmailOnLeaderboard ? '🕵️ Anonymous' : '👁️ Public')
+          : '🔒 Hidden';
       }
 
       var themePill = document.getElementById('inspector-theme-pill');

@@ -27,6 +27,7 @@
       const [updatingSub, setUpdatingSub] = useState(false);
       const [updatingDelivery, setUpdatingDelivery] = useState(false);
       const [updatingPriv, setUpdatingPriv] = useState(false);
+      const [updatingHideEmail, setUpdatingHideEmail] = useState(false);
       // Dark mode commented out until it's in a better state - default everyone to light mode
       // const [updatingTheme, setUpdatingTheme] = useState(false);
       const [updatingColor, setUpdatingColor] = useState(false);
@@ -191,7 +192,11 @@
           });
           const data = await res.json();
           if (data.success) {
-            setUser(prev => ({ ...prev, showOnLeaderboard: data.showOnLeaderboard }));
+            setUser(prev => ({
+              ...prev,
+              showOnLeaderboard: data.showOnLeaderboard,
+              hideEmailOnLeaderboard: Boolean(data.hideEmailOnLeaderboard),
+            }));
             showToast(data.message);
           } else {
             showToast(data.message || 'Failed to update');
@@ -200,6 +205,33 @@
           showToast('Failed to update privacy');
         }
         setUpdatingPriv(false);
+      };
+
+      const handleToggleHideEmail = async (e) => {
+        if (!user || !user.showOnLeaderboard) return;
+        const nextHideEmail = e.target.checked;
+        setUpdatingHideEmail(true);
+        try {
+          const res = await fetch('/api/account/toggle-privacy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: user.token, hideEmailOnLeaderboard: nextHideEmail })
+          });
+          const data = await res.json();
+          if (data.success) {
+            setUser(prev => ({
+              ...prev,
+              showOnLeaderboard: data.showOnLeaderboard,
+              hideEmailOnLeaderboard: Boolean(data.hideEmailOnLeaderboard),
+            }));
+            showToast(data.message);
+          } else {
+            showToast(data.message || 'Failed to update');
+          }
+        } catch (_) {
+          showToast('Failed to update email privacy');
+        }
+        setUpdatingHideEmail(false);
       };
 
       // Dark mode toggle handler commented out until it's in a better state
@@ -608,17 +640,55 @@
 
             {/* Privacy Toggle Row */}
             <div className="setting-row" style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #f4f4f5' }}>
-              <span className="setting-name">Show my score on the leaderboard</span>
+              <label htmlFor="toggle-show-leaderboard" className="setting-name">Show my score on the leaderboard</label>
               <div className="switch-container">
                 <span className="switch-label" style={{ color: user.showOnLeaderboard ? '#14532d' : '#71717a' }}>
                   {user.showOnLeaderboard ? 'Visible' : 'Hidden'}
                 </span>
                 <label className="switch">
                   <input
+                    id="toggle-show-leaderboard"
                     type="checkbox"
+                    role="switch"
                     checked={user.showOnLeaderboard}
                     onChange={handleTogglePrivacy}
-                    disabled={updatingPriv}
+                    disabled={updatingPriv || updatingHideEmail}
+                  />
+                  <span className="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            {/* Hide Email / Anonymous Player Sub-Toggle Row */}
+            <div className={`setting-row setting-subrow ${!user.showOnLeaderboard ? 'is-disabled' : ''}`}>
+              <div className="setting-label-stack">
+                <label htmlFor="toggle-hide-email" className="setting-name">Hide my email</label>
+                <span id="hide-email-desc" className="setting-subdesc">
+                  {user.showOnLeaderboard
+                    ? 'Appear as "Anonymous Player" on the leaderboard.'
+                    : 'Enable "Show my score on the leaderboard" to customize how your name appears.'}
+                </span>
+              </div>
+              <div className="switch-container">
+                <span
+                  className="switch-label"
+                  style={{
+                    color: !user.showOnLeaderboard
+                      ? '#a1a1aa'
+                      : (user.hideEmailOnLeaderboard ? '#14532d' : '#71717a')
+                  }}
+                >
+                  {user.hideEmailOnLeaderboard ? 'Anonymous' : 'Email Shown'}
+                </span>
+                <label className="switch">
+                  <input
+                    id="toggle-hide-email"
+                    type="checkbox"
+                    role="switch"
+                    checked={Boolean(user.hideEmailOnLeaderboard)}
+                    onChange={handleToggleHideEmail}
+                    disabled={updatingPriv || updatingHideEmail || !user.showOnLeaderboard}
+                    aria-describedby="hide-email-desc"
                   />
                   <span className="slider"></span>
                 </label>
@@ -701,7 +771,7 @@
                     <div className="preview-lb-list">
                       <div className="preview-lb-item current" style={{ backgroundColor: activeCombo.preview.secondary }}>
                         <span className="preview-lb-rank">#1</span>
-                        <span className="preview-lb-email">{user.email}</span>
+                        <span className="preview-lb-email">{user.hideEmailOnLeaderboard ? 'Anonymous Player' : user.email}</span>
                         <span className="preview-lb-score"><span className="preview-lb-streak">🔥 3</span> 950 points</span>
                       </div>
                       <div className="preview-lb-item">

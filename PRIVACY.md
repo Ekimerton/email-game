@@ -21,7 +21,7 @@ We collect only the information necessary to operate and improve the game:
 1. **Email Address:** When you subscribe, we collect your email address to send you daily puzzles, double opt-in confirmation emails, and account preference links.
 2. **Game Activity & Progress:** When you play a puzzle, we record basic gameplay metrics such as the puzzle date, number of guesses, hints used, score, and whether the puzzle was solved. This information is stored securely in Cloudflare KV.
 3. **Organization / Domain Information:** We derive your organization domain from your email address (for example, `company.com` from `player@company.com`) to calculate coworker leaderboard standings.
-4. **Account & Privacy Preferences:** We store whether your subscription is active, paused, or unsubscribed, and whether you have enabled the Leaderboard Privacy toggle (which masks your display name as "Anonymous Player" on leaderboards).
+4. **Account & Privacy Preferences:** We store whether your subscription is active, paused, or unsubscribed, and your leaderboard privacy settings (whether your score is shown on leaderboards, and whether "Hide my email" is enabled to mask your display name as "Anonymous Player").
 5. **Technical Logs:** When you visit our website or play the game, standard, non-identifying server request logs (such as IP address, user agent, and timestamp) may be temporarily processed by Cloudflare for security, rate-limiting, and abuse prevention.
 
 ---
@@ -66,7 +66,7 @@ These providers only process data as needed to perform their respective services
 
 ## 7. Your Rights and Choices
 
-- **Leaderboard Anonymity:** You can toggle your display name between your email prefix and "Anonymous Player" at any time from your account settings.
+- **Leaderboard Privacy & Anonymity:** At any time from your account settings, you can hide your score from leaderboards completely, or keep your score visible while enabling "Hide my email" to appear as "Anonymous Player".
 - **Unsubscribe:** You can unsubscribe from daily emails at any time by clicking the unsubscribe link in any email or visiting `/account`.
 - **Data Deletion:** You have the right to request complete deletion of your email address, gameplay history, and leaderboard records. To request deletion, email [game@inboxed.fun](mailto:game@inboxed.fun).
 

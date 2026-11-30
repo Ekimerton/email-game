@@ -35,6 +35,7 @@ export interface UserSettings {
   email: string
   domain: string
   showOnLeaderboard: boolean
+  hideEmailOnLeaderboard?: boolean
   daysPlayed?: number
   playedDates?: string[]
   playedPuzzles?: string[]
