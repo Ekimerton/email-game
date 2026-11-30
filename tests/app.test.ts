@@ -1150,7 +1150,7 @@ describe('Cold Start & Network Resilience Handling', () => {
     expect(EMAIL_HTML).toContain('<amp-list id="stateList" layout="container" diffable')
     expect(EMAIL_HTML).not.toContain('win-star')
     expect(EMAIL_HTML).toContain('<amp-list id="leaderboardList" layout="container" diffable')
-    expect(EMAIL_HTML).toContain('height: 216px;')
+    expect(EMAIL_HTML).toContain('height: 222px;')
     expect(EMAIL_HTML).toContain('overflow-y: auto;')
     expect(EMAIL_HTML).toContain('on="tap:stateList.refresh"')
     expect(EMAIL_HTML).toContain('on="tap:leaderboardList.refresh"')

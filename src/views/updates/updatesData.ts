@@ -20,23 +20,14 @@ export const GAME_IDEAS_FORM_URL = 'https://forms.gle/YoPVkYgR7cHwFUAP9'
 export const UPDATES: PatchNote[] = [
   {
     id: 'november-24-2026',
-    title: 'Now weekdays only (Mon–Fri) + streak & share updates!',
+    title: 'Now weekdays only (Mon–Fri) + streak updates!',
     date: 'November 24, 2026',
     paragraphs: [
-      'Hey everyone! Starting this weekend (Nov 28), Inboxed is switching to a <strong>weekdays-only schedule (Monday–Friday at 9:00 AM PST)</strong> for everyone. Most folks play during the work/school week, so taking weekends off keeps your streak intact and your weekend inbox lighter.',
-      'Along with the new schedule, here are a few quality-of-life updates:',
-    ],
-    sections: [
-      {
-        heading: 'What’s New',
-        bullets: [
-          'Softer streaks: You now get 1 free grace day per week (every 5 puzzles) so missing a single day won’t wipe out your streak, and streaks starting at 🔥 2 are visible for everyone on the leaderboard.',
-          'Check-in & pause options: Instead of auto-unsubscribing after 7 missed puzzles, we’ll send a friendly check-in after 14 missed puzzles (with a 2-week pause option in Preferences) before auto-unsubscribing at 21.',
-          'Upgraded share card: Your win card now copies a compact emoji summary showing your puzzle number, guess trail (⬜ miss, 🟨 synonym, 💡 hint, 🟩 solved), score, and streak.',
-          'Streamlined leaderboards: Custom leaderboards are temporarily hidden in Account Preferences while we focus on the core Global and company/school domain leaderboards.',
-        ],
-      },
-    ],
+      'Hey everyone! Inboxed is now on a <strong>weekdays-only schedule (Monday–Friday)</strong>. Most people play during the work or school week anyway, so taking weekends off should keep your weekend inbox a little lighter without breaking your routine.',
+      'I’ve also softened how streaks and inactivity work. You now get a free grace day each week (1 every 5 puzzles), so missing a single day won’t wipe out your streak, and streaks starting at 🔥 2 now show up for everyone on the leaderboard. And instead of auto-unsubscribing after 7 missed puzzles, I’ll send a check-in after 14 missed puzzles before auto-unsubscribing at 21.',
+      'I’ve refreshed the look of the email and website a bit too, and added a few new options under <strong>Account & Preferences</strong> at the bottom of the email — you can now pause puzzles for 2 weeks if you’re taking a break, or hide your email to show up as “Anonymous Player” on the leaderboard. I also tucked custom leaderboards away for now while I focus on the core Global and domain leaderboards.',
+      'If you run into any issues or have thoughts on the new look, feel free to drop a note in the <a href="https://forms.gle/o3rAMb56i7cL1T1n8" target="_blank" rel="noopener noreferrer">feedback form</a>.<br><br>Thanks again for playing,<br><br>Ekim'
+    ]
   },
   {
     id: 'october-29-2026',

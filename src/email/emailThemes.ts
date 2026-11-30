@@ -870,7 +870,7 @@ export const SHARED_GAME_CSS = `
         /* Leaderboard & How to Play */
         .leaderboard-section .leaderboard-container {
             position: relative;
-            height: 216px;
+            height: 222px;
             box-sizing: border-box;
         }
 
@@ -1021,7 +1021,7 @@ export const SHARED_GAME_CSS = `
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 5px 8px;
+            padding: 4px 8px;
             font-size: 12px;
             border-radius: 6px;
         }
@@ -1079,6 +1079,7 @@ export const SHARED_GAME_CSS = `
             margin-right: 2px;
             border-radius: 3px;
             font-weight: 600;
+            line-height: 1;
         }
 
         .solo-domain-nudge {
@@ -1183,7 +1184,7 @@ export const SHARED_GAME_CSS = `
         /* Updates & Patch Notes Strip */
         .news-ticker-container {
             width: 100%;
-            margin: 14px 0 0 0;
+            margin: 12px 0 0 0;
             padding: 0;
             box-sizing: border-box;
             flex-shrink: 0;
