@@ -74,7 +74,7 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).not.toContain('id="first-update" open')
   })
 
-  it('should show the logo and puzzle subhead at top, render a patch-note update card with blue Read more link below the leaderboard, and link to /updates in the footer', async () => {
+  it('should show the smaller logo and puzzle subhead at top, render a patch-note update card with blue Read more link inside the win leaderboard, and omit Patch Notes from the footer', async () => {
     const res = await app.request('/?email=player@company.com&forceHttps=true')
     expect(res.status).toBe(200)
     const html = await res.text()
@@ -84,10 +84,15 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).not.toContain('class="news-ticker-btn"')
     expect(html).toContain('class="email-top"')
     expect(html).toContain('logo-new.png')
+    expect(html).toContain('width="120" height="42"')
+    expect(html).toContain('width="120" height="42" layout="fixed" alt="inboxed.fun" data-hero noloading')
     expect(html).toContain('class="puzzle-subhead"')
     expect(html).toContain('Puzzle #')
     expect(html).toContain('class="news-ticker-container"')
     expect(html).toContain('class="news-ticker-box"')
+    expect(html).toContain('border-top: 1px solid #e4e4e7')
+    expect(html).toContain('border-bottom: 1px solid #e4e4e7')
+    expect(html).toContain('background-color: transparent')
     expect(html).toContain('class="news-ticker-badge"')
     expect(html).toContain('<span class="news-ticker-badge">Update</span>')
     expect(html).toContain('Puzzles will now only send on weekdays + streak updates!')
@@ -97,7 +102,7 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html.indexOf('class="news-ticker-container"')).toBeGreaterThan(html.indexOf('id="leaderboardList"'))
     expect(html.lastIndexOf('class="news-ticker-container"')).toBeLessThan(html.indexOf('class="ticket-stub-divider"'))
     expect(html.match(/<hr class="section-divider">/g)).toHaveLength(1)
-    expect(html).toContain('Patch Notes')
+    expect(html).not.toContain('>Patch Notes<')
     expect(html).toContain('/updates')
   })
 
@@ -115,7 +120,7 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).toContain('Read more')
     expect(html).toContain('.email-top')
     expect(html).toContain('.puzzle-subhead')
-    expect(html).toContain('Patch Notes')
+    expect(html).not.toContain('>Patch Notes<')
     expect(html).toContain('/updates')
   })
 

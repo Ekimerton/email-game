@@ -113,7 +113,7 @@ export function registerSubscribersApiRoutes(app: Hono<{ Bindings: Bindings }>) 
       const prodOrigin = (c.env?.PUBLIC_HTTPS_URL || process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
       const currentOrigin = (isLocalHost && !forceHttps) ? reqUrl.origin : prodOrigin
 
-      const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * *'
+      const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
       const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
       const dateParam = c.req.query('date')
       const targetDate = puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)

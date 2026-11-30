@@ -1,4 +1,4 @@
-import { getDailyPuzzle, getPuzzleDateForSendCron, formatPrettyDate, escapeHtml, LAUNCH_DATE } from '../../game'
+import { getDailyPuzzle, getPuzzleDateForSendCron, formatPrettyDate, escapeHtml, getRedactedText, GAME_MESSAGES, LAUNCH_DATE } from '../../game'
 import { SIGNUP_HTML } from './signupTemplate'
 
 export function getSignupHtml(c: any, dateOverride?: string, nowOverride?: Date): string {
@@ -16,17 +16,35 @@ export function getSignupHtml(c: any, dateOverride?: string, nowOverride?: Date)
   const safeEmail = escapeHtml(queryEmail)
   const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
   const puzzleParam = c?.req?.query ? (c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')) : undefined
-  const targetDate = dateOverride || puzzleParam || (c?.req?.query ? c.req.query('date') : undefined) || getPuzzleDateForSendCron(nowOverride || new Date(), cronStr)
+  const dateParam = c?.req?.query ? c.req.query('date') : undefined
 
-  // Landing page always shows the puzzle of the normal track (never dev prescreen track).
+  // Landing page always shows the normal-track live puzzle (never dev prescreen track and never future puzzles).
   // For dates prior to official launch (LAUNCH_DATE = '2026-09-28'), showcase the launch puzzle (Puzzle #1).
-  const isNumericPuzzle = Boolean(puzzleParam && /^\d+$/.test(String(puzzleParam).replace(/^#/, '')))
-  const effectiveDate = (!targetDate || (!isNumericPuzzle && targetDate < LAUNCH_DATE && !dateOverride && !nowOverride))
+  const liveDate = getPuzzleDateForSendCron(nowOverride || new Date(), cronStr)
+  const liveEffectiveDate = (!liveDate || (liveDate < LAUNCH_DATE && !dateOverride && !nowOverride))
     ? LAUNCH_DATE
-    : targetDate
-  const puzzle = getDailyPuzzle(effectiveDate, { isDev: false })
+    : liveDate
+  const livePuzzle = getDailyPuzzle(liveEffectiveDate, { isDev: false })
+
+  let puzzle = livePuzzle
+  if (dateOverride) {
+    puzzle = getDailyPuzzle(dateOverride, { isDev: false })
+  } else if (!nowOverride && (puzzleParam || dateParam)) {
+    const requestedTarget = puzzleParam || dateParam
+    const isNumericPuzzle = Boolean(puzzleParam && /^#?\d+$/.test(String(puzzleParam).trim()))
+    const effectiveTarget = (!isNumericPuzzle && String(requestedTarget) < LAUNCH_DATE)
+      ? LAUNCH_DATE
+      : requestedTarget
+    const requested = getDailyPuzzle(effectiveTarget, { isDev: false })
+    if (Number(requested.id) <= Number(livePuzzle.id)) {
+      puzzle = requested
+    }
+  }
+
   const wordLength = puzzle.word.length
   const totalClues = puzzle.definitions.length
+  const redactedDefinitions = puzzle.definitions.map((def) => getRedactedText(def))
+  const redactedDefsJson = JSON.stringify(redactedDefinitions).replace(/</g, '\\u003c')
 
   const clueTabsHtml = puzzle.definitions
     .map((_, idx) => {
@@ -96,6 +114,8 @@ export function getSignupHtml(c: any, dateOverride?: string, nowOverride?: Date)
     .replaceAll('{{PUZZLE_ID}}', String(puzzle.id))
     .replaceAll('{{PUZZLE_DATE}}', escapeHtml(formatPrettyDate(puzzle.date)))
     .replaceAll('{{FIRST_DEFINITION}}', escapeHtml(puzzle.definitions[0] || 'Synonym clue'))
+    .replaceAll('{{INITIAL_MESSAGE}}', escapeHtml(GAME_MESSAGES.initialPrompt(wordLength)))
+    .replace('{{REDACTED_DEFS_JSON}}', redactedDefsJson)
     .replaceAll('{{WORD_LENGTH}}', String(wordLength))
     .replaceAll('{{TOTAL_CLUES}}', String(totalClues))
     .replace('{{CLUE_TABS_HTML}}', clueTabsHtml)

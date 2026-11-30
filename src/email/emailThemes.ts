@@ -193,26 +193,44 @@ export const SHARED_GAME_CSS = `
             background-color: var(--color-white);
         }
 
-        /* Top Logo & Puzzle Header */
+        /* Top Logo & Puzzle Navbar */
         .email-top {
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             align-items: center;
-            gap: 6px;
-            text-align: center;
-            margin-bottom: 18px;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            text-align: left;
         }
 
         .email-logo-link {
             display: inline-block;
             line-height: 0;
+            flex-shrink: 0;
         }
 
         .puzzle-subhead {
-            font-size: 12.5px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            text-align: right;
+            gap: 1px;
+            flex-shrink: 0;
+            line-height: 1.25;
+        }
+
+        .puzzle-number {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--color-zinc-900);
+            letter-spacing: -0.2px;
+        }
+
+        .puzzle-date {
+            font-size: 11px;
             font-weight: 600;
             color: var(--color-zinc-500);
-            line-height: 1.3;
         }
 
         .game-section {
@@ -850,13 +868,15 @@ export const SHARED_GAME_CSS = `
         }
 
         /* Leaderboard & How to Play */
-        .leaderboard-container {
+        .leaderboard-section .leaderboard-container {
             position: relative;
+            height: 216px;
             box-sizing: border-box;
         }
 
         .how-to-play,
         .leaderboard-items {
+            height: 100%;
             padding: 0;
             box-sizing: border-box;
         }
@@ -867,13 +887,10 @@ export const SHARED_GAME_CSS = `
         }
 
         .leaderboard-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
             box-sizing: border-box;
-        }
-
-        .how-to-play,
-        .leaderboard-placeholder,
-        .leaderboard-items-pending {
-            min-height: 252px;
         }
 
         .how-to-play-title,
@@ -884,7 +901,7 @@ export const SHARED_GAME_CSS = `
             text-transform: uppercase;
             letter-spacing: 0.5px;
             margin-bottom: 10px;
-            text-align: center;
+            text-align: left;
         }
 
         .how-to-play-list {
@@ -895,7 +912,7 @@ export const SHARED_GAME_CSS = `
 
         .how-to-play-item {
             display: flex;
-            align-items: flex-start;
+            align-items: center;
             gap: 9px;
             font-size: 12px;
             line-height: 1.38;
@@ -920,8 +937,7 @@ export const SHARED_GAME_CSS = `
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            line-height: 19px;
-            margin-top: 1px;
+            line-height: 1;
             flex-shrink: 0;
         }
 
@@ -1116,55 +1132,58 @@ export const SHARED_GAME_CSS = `
         }
 
         .footer {
-            padding: 12px 0 0;
-            text-align: center;
-            font-size: 12px;
-            color: var(--color-zinc-500);
-            font-weight: 500;
-            line-height: 1.6;
-        }
-
-        .footer-credit {
-            margin-bottom: 4px;
-        }
-
-        .footer-author {
-            color: var(--color-zinc-900);
-            font-weight: 600;
-            text-decoration: underline;
-        }
-
-        .footer-links {
             display: flex;
             flex-wrap: wrap;
-            justify-content: center;
-            align-items: center;
-            gap: 6px;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px 16px;
+            padding: 18px 0 4px 0;
+            text-align: left;
+            font-size: 11.5px;
+            color: var(--color-zinc-500);
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .footer-col {
+            flex: 1 1 110px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+            text-align: left;
+        }
+
+        .footer-col-title {
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--color-zinc-900);
+            margin-bottom: 2px;
+            text-align: left;
         }
 
         .account-link {
-            color: var(--color-zinc-500);
-            text-decoration: underline;
+            color: var(--color-zinc-600);
+            text-decoration: none;
             display: inline-block;
+            font-size: 11.5px;
             font-weight: 500;
+            line-height: 1.45;
+            text-align: left;
         }
 
         .account-link:hover {
             color: var(--color-zinc-900);
+            text-decoration: underline;
         }
 
-        .footer-dot {
-            display: inline-block;
-            font-size: 11px;
-            line-height: 1;
-            color: var(--color-zinc-400);
-            vertical-align: middle;
-        }
-
-        /* Updates & Patch Notes Card */
+        /* Updates & Patch Notes Strip */
         .news-ticker-container {
             width: 100%;
-            margin: 14px 0 4px 0;
+            margin: 14px 0 0 0;
             padding: 0;
             box-sizing: border-box;
             flex-shrink: 0;
@@ -1174,12 +1193,15 @@ export const SHARED_GAME_CSS = `
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
+            gap: 8px;
             width: 100%;
-            padding: 7px 9px;
-            background-color: var(--color-zinc-50);
-            border: 1px solid var(--color-zinc-200);
-            border-radius: 8px;
+            padding: 9px 0;
+            background-color: transparent;
+            border-top: 1px solid var(--color-zinc-200);
+            border-bottom: 1px solid var(--color-zinc-200);
+            border-left: none;
+            border-right: none;
+            border-radius: 0;
             text-align: left;
             box-sizing: border-box;
         }

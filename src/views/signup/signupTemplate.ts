@@ -59,57 +59,77 @@ li {
   padding: 28px 16px 36px;
 }
 
-/* Minimal Game Header */
+/* Minimal Game Navbar */
 .game-top {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 6px;
-  text-align: center;
-  margin-bottom: 20px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  text-align: left;
 }
 
 .logo-link {
   display: inline-block;
+  line-height: 0;
+  flex-shrink: 0;
 }
 
 .logo-img {
-  width: 164px;
+  width: 120px;
   height: auto;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .puzzle-subhead {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 1px;
+  flex-shrink: 0;
+  line-height: 1.25;
+}
+
+.puzzle-number {
+  font-size: 13px;
+  font-weight: 800;
+  color: #18181b;
+  letter-spacing: -0.2px;
+}
+
+.puzzle-date {
+  font-size: 11px;
   font-weight: 600;
   color: #71717a;
 }
 
 /* Game Area (matches real Inboxed email) */
 .demo-game {
-  margin-bottom: 20px;
-}
-
-.clue-wrap {
-  position: relative;
-  padding-bottom: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .definitions-section {
   border: 3px double #d4d4d8;
   border-radius: 12px;
-  padding: 22px 16px 26px;
-  min-height: 108px;
+  margin-bottom: 22px;
+  position: relative;
+  background: #ffffff;
+  padding-top: 12px;
+}
+
+.active-clue-card {
+  padding: 8px 16px 6px 16px;
+  min-height: 84px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+
+.clue-content {
+  width: 100%;
   text-align: center;
-  background: #ffffff;
 }
 
 .clue-text {
@@ -117,34 +137,44 @@ li {
   font-weight: 500;
   color: #09090b;
   line-height: 1.42;
+  text-align: center;
 }
 
-.clue-locked-hint {
-  font-size: 12.5px;
-  color: #71717a;
+.clue-text.blurred {
+  color: #a1a1aa;
+  letter-spacing: 2px;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
 }
 
 .clue-tabs-bar {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
   gap: 6px;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  top: 12px;
   background: #ffffff;
   padding: 0 10px;
   border-radius: 999px;
+  z-index: 2;
 }
 
 .clue-tab-btn {
+  min-inline-size: 24px;
+  min-block-size: 24px;
   width: 24px;
   height: 24px;
+  min-width: 24px;
   border-radius: 50%;
   border: none;
   background: #f4f4f5;
-  color: #a1a1aa;
+  color: #71717a;
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
@@ -159,6 +189,11 @@ li {
   color: #18181b;
 }
 
+.clue-tab-btn.locked {
+  color: #a1a1aa;
+  background: #f4f4f5;
+}
+
 .clue-tab-btn.active {
   background: #fcd34d;
   color: #000000;
@@ -166,7 +201,7 @@ li {
 
 .clue-tab-btn.locked.active {
   background: #d4d4d8;
-  color: #3f3f46;
+  color: #18181b;
 }
 
 .clue-tab-btn:focus-visible {
@@ -179,23 +214,9 @@ li {
   font-weight: 500;
   text-align: center;
   color: #52525b;
+  line-height: 1.4;
   margin-bottom: 10px;
   min-height: 18px;
-}
-
-.message-banner[data-tone="synonym"] {
-  color: #92400e;
-  font-weight: 600;
-}
-
-.message-banner[data-tone="warn"] {
-  color: #b91c1c;
-  font-weight: 600;
-}
-
-.message-banner[data-tone="hint"] {
-  color: #1e40af;
-  font-weight: 600;
 }
 
 .guess-form {
@@ -213,6 +234,12 @@ li {
   cursor: text;
 }
 
+.tiles-wrap:has(.hidden-guess-input:focus-visible) {
+  outline: 2px solid #18181b;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
 .mask-grid {
   display: flex;
   justify-content: center;
@@ -222,9 +249,10 @@ li {
 
 .mask-tile {
   flex: 0 1 42px;
+  width: 42px;
+  height: 42px;
   min-width: 32px;
-  max-width: 44px;
-  aspect-ratio: 1;
+  max-width: 42px;
   border-radius: 6px;
   background: #ffffff;
   border: 2px solid #d4d4d8;
@@ -233,6 +261,7 @@ li {
   font-weight: 800;
   color: #18181b;
   text-transform: uppercase;
+  line-height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -247,10 +276,6 @@ li {
 .mask-tile.tile-typed {
   border-color: #000000;
   color: #000000;
-}
-
-.mask-tile.tile-cursor {
-  border-color: #3b82f6;
 }
 
 .hidden-guess-input {
@@ -284,6 +309,7 @@ li {
   display: flex;
   justify-content: center;
   gap: 8px;
+  height: 34px;
 }
 
 .btn {
@@ -292,6 +318,8 @@ li {
   padding: 8px 18px;
   font-size: 12.5px;
   font-weight: 700;
+  line-height: 18px;
+  height: 34px;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.12s ease;
@@ -308,7 +336,7 @@ li {
 
 .btn-hint {
   background: #e4e4e7;
-  color: #27272a;
+  color: #18181b;
 }
 
 .btn-hint:hover {
@@ -323,29 +351,6 @@ li {
 .btn:focus-visible {
   outline: 2px solid #18181b;
   outline-offset: 2px;
-}
-
-.guesses-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.guess-chip {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: #f4f4f5;
-  color: #52525b;
-}
-
-.guess-chip-syn {
-  background: #fef3c7;
-  color: #92400e;
 }
 
 .reveal-bar {
@@ -371,147 +376,72 @@ li {
 
 /* Win & Reveal States */
 .win-state {
+  min-height: 128px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 10px;
 }
 
 .win-score-card {
   position: relative;
   overflow: hidden;
-  border: 3px double #d4d4d8;
-  border-radius: 12px;
-  background: #ffffff;
-  padding: 22px 16px;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  padding: 8px 16px 10px 16px;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
-
-.win-star {
-  position: absolute;
-  line-height: 1;
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-.win-star-1 { top: -8px; left: 8px; font-size: 26px; transform: rotate(-16deg); }
-.win-star-2 { top: 14px; right: 14px; font-size: 20px; transform: rotate(16deg); }
-.win-star-3 { bottom: -6px; left: 16px; font-size: 22px; transform: rotate(12deg); }
-.win-star-4 { bottom: -6px; right: 12px; font-size: 24px; transform: rotate(-16deg); }
-.win-star-5 { top: 50%; left: -8px; font-size: 18px; transform: translateY(-50%); }
-.win-star-6 { top: 48%; right: -6px; font-size: 18px; transform: translateY(-50%); }
 
 .win-congrats-title {
   position: relative;
-  z-index: 1;
-  font-size: 23px;
+  z-index: 2;
+  font-size: 24px;
   font-weight: 900;
   color: #09090b;
-  margin-bottom: 8px;
+  line-height: 1.2;
+  letter-spacing: -0.4px;
+  margin-bottom: 10px;
 }
 
 .win-score-pill {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: inline-flex;
   align-items: baseline;
+  justify-content: center;
   gap: 4px;
-  background: #fcd34d;
+  background-color: #fcd34d;
   color: #000000;
-  padding: 5px 16px;
+  padding: 6px 18px;
   border-radius: 999px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .win-score-number {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 900;
   line-height: 1.1;
+  letter-spacing: -0.5px;
 }
 
 .win-score-unit {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
   text-transform: uppercase;
 }
 
 .win-score-sub {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   font-size: 13px;
+  font-weight: 500;
   color: #52525b;
-}
-
-.share-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.share-card-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 7px 10px;
-  background: #ffffff;
-  border: 1px solid #d4d4d8;
-  border-radius: 8px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #18181b;
-}
-
-.copy-wrap {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.copy-btn {
-  min-inline-size: 56px;
-  min-block-size: 32px;
-  padding: 6px 12px;
-  border: 1px solid #d4d4d8;
-  border-radius: 8px;
-  background: #f4f4f5;
-  color: #18181b;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.copy-btn:hover {
-  background: #e4e4e7;
-}
-
-.copy-btn[data-copied] {
-  background: #dcfce7;
-  border-color: #86efac;
-  color: #14532d;
-}
-
-.copy-btn[data-failed] {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
-}
-
-.copy-tip {
-  position: absolute;
-  inset-block-end: calc(100% + 5px);
-  inset-inline-end: 0;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: #18181b;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.copy-btn:is([data-copied], [data-failed]) + .copy-tip {
-  opacity: 1;
+  line-height: 1.3;
 }
 
 .reveal-state {
@@ -539,7 +469,7 @@ li {
 .section-divider {
   border: none;
   border-top: 1px solid #e4e4e7;
-  margin: 0 0 18px;
+  margin: 0 0 16px;
 }
 
 .section-title {
@@ -552,22 +482,22 @@ li {
 
 /* State 1: How to Play (matches real Inboxed email) */
 .how-to-play .section-title {
-  text-align: center;
-  margin-bottom: 12px;
+  text-align: left;
+  margin-bottom: 10px;
 }
 
 .how-to-play-list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 7px;
 }
 
 .how-to-play-item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 9px;
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.38;
   color: #52525b;
 }
 
@@ -588,7 +518,8 @@ li {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 1px;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 /* State 2: Post-Game Leaderboard Tease + Subscribe CTA */
@@ -858,47 +789,71 @@ li {
 
 /* Footer */
 .footer-text {
-  margin-top: 24px;
-  padding-top: 14px;
-  border-top: 1px solid #e4e4e7;
-  font-size: 12px;
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 14px 16px;
+  font-size: 11.5px;
   color: #71717a;
-  text-align: center;
-  line-height: 1.6;
+  text-align: left;
+  line-height: 1.4;
 }
 
-.footer-text a {
-  color: #18181b;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.footer-links {
-  margin-top: 4px;
+.footer-col {
+  min-inline-size: 0;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
 }
 
-.footer-links a,
+.footer-col-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #18181b;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.footer-col-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-col-list a,
 .footer-link-btn {
-  color: #71717a;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  color: #52525b;
+  font-size: 11.5px;
   font-weight: 500;
+  line-height: 1.4;
   background: none;
   border: none;
   padding: 0;
-  font-size: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
+  text-align: left;
   cursor: pointer;
 }
 
-.footer-links a:hover,
+.footer-col-list a:hover,
 .footer-link-btn:hover {
   color: #18181b;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footer-col-list a:focus-visible,
+.footer-link-btn:focus-visible {
+  outline: 2px solid #18181b;
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 /* Native Modal Dialog for Optional Gmail Demo */
@@ -1089,57 +1044,77 @@ li {
   padding: 28px 16px 36px;
 }
 
-/* Minimal Game Header */
+/* Minimal Game Navbar */
 .game-top {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 6px;
-  text-align: center;
-  margin-bottom: 20px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  text-align: left;
 }
 
 .logo-link {
   display: inline-block;
+  line-height: 0;
+  flex-shrink: 0;
 }
 
 .logo-img {
-  width: 164px;
+  width: 120px;
   height: auto;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .puzzle-subhead {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 1px;
+  flex-shrink: 0;
+  line-height: 1.25;
+}
+
+.puzzle-number {
+  font-size: 13px;
+  font-weight: 800;
+  color: #18181b;
+  letter-spacing: -0.2px;
+}
+
+.puzzle-date {
+  font-size: 11px;
   font-weight: 600;
   color: #71717a;
 }
 
 /* Game Area (matches real Inboxed email) */
 .demo-game {
-  margin-bottom: 20px;
-}
-
-.clue-wrap {
-  position: relative;
-  padding-bottom: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .definitions-section {
   border: 3px double #d4d4d8;
   border-radius: 12px;
-  padding: 22px 16px 26px;
-  min-height: 108px;
+  margin-bottom: 22px;
+  position: relative;
+  background: #ffffff;
+  padding-top: 12px;
+}
+
+.active-clue-card {
+  padding: 8px 16px 6px 16px;
+  min-height: 84px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+
+.clue-content {
+  width: 100%;
   text-align: center;
-  background: #ffffff;
 }
 
 .clue-text {
@@ -1147,34 +1122,44 @@ li {
   font-weight: 500;
   color: #09090b;
   line-height: 1.42;
+  text-align: center;
 }
 
-.clue-locked-hint {
-  font-size: 12.5px;
-  color: #71717a;
+.clue-text.blurred {
+  color: #a1a1aa;
+  letter-spacing: 2px;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
 }
 
 .clue-tabs-bar {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
   gap: 6px;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  top: 12px;
   background: #ffffff;
   padding: 0 10px;
   border-radius: 999px;
+  z-index: 2;
 }
 
 .clue-tab-btn {
+  min-inline-size: 24px;
+  min-block-size: 24px;
   width: 24px;
   height: 24px;
+  min-width: 24px;
   border-radius: 50%;
   border: none;
   background: #f4f4f5;
-  color: #a1a1aa;
+  color: #71717a;
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
@@ -1189,6 +1174,11 @@ li {
   color: #18181b;
 }
 
+.clue-tab-btn.locked {
+  color: #a1a1aa;
+  background: #f4f4f5;
+}
+
 .clue-tab-btn.active {
   background: #fcd34d;
   color: #000000;
@@ -1196,7 +1186,7 @@ li {
 
 .clue-tab-btn.locked.active {
   background: #d4d4d8;
-  color: #3f3f46;
+  color: #18181b;
 }
 
 .clue-tab-btn:focus-visible {
@@ -1209,23 +1199,9 @@ li {
   font-weight: 500;
   text-align: center;
   color: #52525b;
+  line-height: 1.4;
   margin-bottom: 10px;
   min-height: 18px;
-}
-
-.message-banner[data-tone="synonym"] {
-  color: #92400e;
-  font-weight: 600;
-}
-
-.message-banner[data-tone="warn"] {
-  color: #b91c1c;
-  font-weight: 600;
-}
-
-.message-banner[data-tone="hint"] {
-  color: #1e40af;
-  font-weight: 600;
 }
 
 .guess-form {
@@ -1243,6 +1219,12 @@ li {
   cursor: text;
 }
 
+.tiles-wrap:has(.hidden-guess-input:focus-visible) {
+  outline: 2px solid #18181b;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
 .mask-grid {
   display: flex;
   justify-content: center;
@@ -1252,9 +1234,10 @@ li {
 
 .mask-tile {
   flex: 0 1 42px;
+  width: 42px;
+  height: 42px;
   min-width: 32px;
-  max-width: 44px;
-  aspect-ratio: 1;
+  max-width: 42px;
   border-radius: 6px;
   background: #ffffff;
   border: 2px solid #d4d4d8;
@@ -1263,6 +1246,7 @@ li {
   font-weight: 800;
   color: #18181b;
   text-transform: uppercase;
+  line-height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1277,10 +1261,6 @@ li {
 .mask-tile.tile-typed {
   border-color: #000000;
   color: #000000;
-}
-
-.mask-tile.tile-cursor {
-  border-color: #3b82f6;
 }
 
 .hidden-guess-input {
@@ -1314,6 +1294,7 @@ li {
   display: flex;
   justify-content: center;
   gap: 8px;
+  height: 34px;
 }
 
 .btn {
@@ -1322,6 +1303,8 @@ li {
   padding: 8px 18px;
   font-size: 12.5px;
   font-weight: 700;
+  line-height: 18px;
+  height: 34px;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.12s ease;
@@ -1338,7 +1321,7 @@ li {
 
 .btn-hint {
   background: #e4e4e7;
-  color: #27272a;
+  color: #18181b;
 }
 
 .btn-hint:hover {
@@ -1353,29 +1336,6 @@ li {
 .btn:focus-visible {
   outline: 2px solid #18181b;
   outline-offset: 2px;
-}
-
-.guesses-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.guess-chip {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: #f4f4f5;
-  color: #52525b;
-}
-
-.guess-chip-syn {
-  background: #fef3c7;
-  color: #92400e;
 }
 
 .reveal-bar {
@@ -1401,147 +1361,72 @@ li {
 
 /* Win & Reveal States */
 .win-state {
+  min-height: 128px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 10px;
 }
 
 .win-score-card {
   position: relative;
   overflow: hidden;
-  border: 3px double #d4d4d8;
-  border-radius: 12px;
-  background: #ffffff;
-  padding: 22px 16px;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  padding: 8px 16px 10px 16px;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
-
-.win-star {
-  position: absolute;
-  line-height: 1;
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-.win-star-1 { top: -8px; left: 8px; font-size: 26px; transform: rotate(-16deg); }
-.win-star-2 { top: 14px; right: 14px; font-size: 20px; transform: rotate(16deg); }
-.win-star-3 { bottom: -6px; left: 16px; font-size: 22px; transform: rotate(12deg); }
-.win-star-4 { bottom: -6px; right: 12px; font-size: 24px; transform: rotate(-16deg); }
-.win-star-5 { top: 50%; left: -8px; font-size: 18px; transform: translateY(-50%); }
-.win-star-6 { top: 48%; right: -6px; font-size: 18px; transform: translateY(-50%); }
 
 .win-congrats-title {
   position: relative;
-  z-index: 1;
-  font-size: 23px;
+  z-index: 2;
+  font-size: 24px;
   font-weight: 900;
   color: #09090b;
-  margin-bottom: 8px;
+  line-height: 1.2;
+  letter-spacing: -0.4px;
+  margin-bottom: 10px;
 }
 
 .win-score-pill {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: inline-flex;
   align-items: baseline;
+  justify-content: center;
   gap: 4px;
-  background: #fcd34d;
+  background-color: #fcd34d;
   color: #000000;
-  padding: 5px 16px;
+  padding: 6px 18px;
   border-radius: 999px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .win-score-number {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 900;
   line-height: 1.1;
+  letter-spacing: -0.5px;
 }
 
 .win-score-unit {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
   text-transform: uppercase;
 }
 
 .win-score-sub {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   font-size: 13px;
+  font-weight: 500;
   color: #52525b;
-}
-
-.share-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.share-card-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 7px 10px;
-  background: #ffffff;
-  border: 1px solid #d4d4d8;
-  border-radius: 8px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #18181b;
-}
-
-.copy-wrap {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.copy-btn {
-  min-inline-size: 56px;
-  min-block-size: 32px;
-  padding: 6px 12px;
-  border: 1px solid #d4d4d8;
-  border-radius: 8px;
-  background: #f4f4f5;
-  color: #18181b;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.copy-btn:hover {
-  background: #e4e4e7;
-}
-
-.copy-btn[data-copied] {
-  background: #dcfce7;
-  border-color: #86efac;
-  color: #14532d;
-}
-
-.copy-btn[data-failed] {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
-}
-
-.copy-tip {
-  position: absolute;
-  inset-block-end: calc(100% + 5px);
-  inset-inline-end: 0;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: #18181b;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.copy-btn:is([data-copied], [data-failed]) + .copy-tip {
-  opacity: 1;
+  line-height: 1.3;
 }
 
 .reveal-state {
@@ -1569,7 +1454,7 @@ li {
 .section-divider {
   border: none;
   border-top: 1px solid #e4e4e7;
-  margin: 0 0 18px;
+  margin: 0 0 16px;
 }
 
 .section-title {
@@ -1582,22 +1467,22 @@ li {
 
 /* State 1: How to Play (matches real Inboxed email) */
 .how-to-play .section-title {
-  text-align: center;
-  margin-bottom: 12px;
+  text-align: left;
+  margin-bottom: 10px;
 }
 
 .how-to-play-list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 7px;
 }
 
 .how-to-play-item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 9px;
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.38;
   color: #52525b;
 }
 
@@ -1618,7 +1503,8 @@ li {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 1px;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 /* State 2: Post-Game Leaderboard Tease + Subscribe CTA */
@@ -1888,47 +1774,71 @@ li {
 
 /* Footer */
 .footer-text {
-  margin-top: 24px;
-  padding-top: 14px;
-  border-top: 1px solid #e4e4e7;
-  font-size: 12px;
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 14px 16px;
+  font-size: 11.5px;
   color: #71717a;
-  text-align: center;
-  line-height: 1.6;
+  text-align: left;
+  line-height: 1.4;
 }
 
-.footer-text a {
-  color: #18181b;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.footer-links {
-  margin-top: 4px;
+.footer-col {
+  min-inline-size: 0;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
 }
 
-.footer-links a,
+.footer-col-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #18181b;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.footer-col-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-col-list a,
 .footer-link-btn {
-  color: #71717a;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  color: #52525b;
+  font-size: 11.5px;
   font-weight: 500;
+  line-height: 1.4;
   background: none;
   border: none;
   padding: 0;
-  font-size: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
+  text-align: left;
   cursor: pointer;
 }
 
-.footer-links a:hover,
+.footer-col-list a:hover,
 .footer-link-btn:hover {
   color: #18181b;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footer-col-list a:focus-visible,
+.footer-link-btn:focus-visible {
+  outline: 2px solid #18181b;
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 /* Native Modal Dialog for Optional Gmail Demo */
@@ -2040,12 +1950,11 @@ li {
   <main class="container">
     <header class="game-top">
       <a href="/" class="logo-link" aria-label="inboxed.fun">
-        <img src="/logo-new.png" alt="inboxed.fun" width="164" height="57" class="logo-img">
+        <img src="/logo-new.png" alt="inboxed.fun" width="120" height="42" class="logo-img" fetchpriority="high">
       </a>
       <div class="puzzle-subhead">
-        <span>Puzzle #{{PUZZLE_ID}}</span>
-        <span aria-hidden="true">&middot;</span>
-        <span>{{PUZZLE_DATE}}</span>
+        <span class="puzzle-number">Puzzle #{{PUZZLE_ID}}</span>
+        <span class="puzzle-date">{{PUZZLE_DATE}}</span>
       </div>
     </header>
 
@@ -2059,18 +1968,21 @@ li {
       data-total-clues="{{TOTAL_CLUES}}"
     >
       <div id="demo-play-state">
-        <div class="clue-wrap">
-          <div class="definitions-section">
-            <p class="clue-text" id="demo-clue-text">{{FIRST_DEFINITION}}</p>
-            <p class="clue-locked-hint" id="demo-clue-locked-hint" hidden></p>
+        <div class="definitions-section">
+          <div class="active-clue-card">
+            <div class="clue-content">
+              <div class="clue-text" id="demo-clue-text">{{FIRST_DEFINITION}}</div>
+              <span class="visually-hidden" id="demo-clue-sr"></span>
+            </div>
           </div>
           <div class="clue-tabs-bar" id="demo-clue-tabs" role="group" aria-label="Clue switcher">
             {{CLUE_TABS_HTML}}
           </div>
         </div>
+        <script type="application/json" id="demo-redacted-clues">{{REDACTED_DEFS_JSON}}</script>
 
         <p class="message-banner" id="demo-message" role="status" aria-live="polite">
-          Guess the {{WORD_LENGTH}}-letter word! Definition #1 revealed.
+          {{INITIAL_MESSAGE}}
         </p>
 
         <form id="demo-guess-form" class="guess-form" autocomplete="off">
@@ -2099,8 +2011,6 @@ li {
           </div>
         </form>
 
-        <div class="guesses-row" id="demo-guesses" hidden aria-label="Previous guesses"></div>
-
         <div class="reveal-bar" id="demo-reveal-bar" hidden>
           <button type="button" id="demo-reveal-btn" class="reveal-link">Give up &amp; show word</button>
         </div>
@@ -2109,41 +2019,12 @@ li {
       <!-- Win State -->
       <div id="demo-win-state" class="win-state" hidden>
         <div class="win-score-card">
-          <span class="win-star win-star-1" aria-hidden="true">⭐</span>
-          <span class="win-star win-star-2" aria-hidden="true">🎉</span>
-          <span class="win-star win-star-3" aria-hidden="true">🎊</span>
-          <span class="win-star win-star-4" aria-hidden="true">⭐</span>
-          <span class="win-star win-star-5" aria-hidden="true">🎉</span>
-          <span class="win-star win-star-6" aria-hidden="true">⭐</span>
-          <div class="win-congrats-title" id="demo-win-title">You killed it!</div>
+          <div class="win-congrats-title" id="demo-win-title">You killed it! 🎉</div>
           <div class="win-score-pill">
             <span class="win-score-number" id="demo-win-score">1000</span>
             <span class="win-score-unit">pts</span>
           </div>
           <div class="win-score-sub" id="demo-win-sub">You got today's word!</div>
-        </div>
-
-        <div class="share-row">
-          <input
-            type="text"
-            readonly
-            id="demo-share-text"
-            class="share-card-text"
-            value=""
-            aria-label="Shareable score"
-          >
-          <span class="copy-wrap">
-            <button
-              type="button"
-              class="copy-btn"
-              command="--copy"
-              commandfor="demo-share-text"
-              aria-label="Copy score"
-            >
-              Copy
-            </button>
-            <span class="copy-tip" role="status"></span>
-          </span>
         </div>
       </div>
 
@@ -2230,15 +2111,26 @@ li {
     </section>
 
     <footer class="footer-text">
-      <div>Game made with ❤️ by <a href="https://ekimerton.github.io" target="_blank" rel="noopener noreferrer">Ekim</a></div>
-      <div class="footer-links">
-        <button type="button" class="footer-link-btn" id="footer-subscribe-btn">Get daily emails</button>
-        <span aria-hidden="true">&bull;</span>
-        <a href="/updates">Patch Notes</a>
-        <span aria-hidden="true">&bull;</span>
-        <a href="/privacy">Privacy Policy</a>
-        <span aria-hidden="true">&bull;</span>
-        <a href="https://forms.gle/o3rAMb56i7cL1T1n8" target="_blank" rel="noopener noreferrer">Give Feedback</a>
+      <div class="footer-col">
+        <h2 class="footer-col-title">Inboxed</h2>
+        <ul class="footer-col-list" role="list">
+          <li><button type="button" class="footer-link-btn" id="footer-subscribe-btn">Get daily emails</button></li>
+          <li><button type="button" class="footer-link-btn" command="show-modal" commandfor="gmail-demo-dialog">See in Gmail</button></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2 class="footer-col-title">Resources</h2>
+        <ul class="footer-col-list" role="list">
+          <li><a href="https://amp.dev/support/faq/email-support/" target="_blank" rel="noopener noreferrer">Supported Clients</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2 class="footer-col-title">Feedback</h2>
+        <ul class="footer-col-list" role="list">
+          <li><a href="https://forms.gle/o3rAMb56i7cL1T1n8" target="_blank" rel="noopener noreferrer">Give Feedback</a></li>
+          <li><a href="https://forms.gle/YoPVkYgR7cHwFUAP9" target="_blank" rel="noopener noreferrer">Suggest a Game</a></li>
+        </ul>
       </div>
     </footer>
   </main>
@@ -2478,7 +2370,14 @@ li {
 
         const clueTabsEl = document.getElementById('demo-clue-tabs');
         const clueTextEl = document.getElementById('demo-clue-text');
-        const clueLockedHintEl = document.getElementById('demo-clue-locked-hint');
+        const clueSrEl = document.getElementById('demo-clue-sr');
+        const redactedCluesEl = document.getElementById('demo-redacted-clues');
+        let redactedDefinitions = [];
+        try {
+          redactedDefinitions = redactedCluesEl ? JSON.parse(redactedCluesEl.textContent || '[]') : [];
+        } catch {
+          redactedDefinitions = [];
+        }
         const msgEl = document.getElementById('demo-message');
 
         const guessForm = document.getElementById('demo-guess-form');
@@ -2487,7 +2386,6 @@ li {
         const tiles = Array.from(document.querySelectorAll('#demo-tiles .mask-tile'));
         const hintBtn = document.getElementById('demo-hint-btn');
         const submitBtn = document.getElementById('demo-submit-btn');
-        const guessesEl = document.getElementById('demo-guesses');
         const revealBar = document.getElementById('demo-reveal-bar');
         const revealBtn = document.getElementById('demo-reveal-btn');
 
@@ -2502,7 +2400,6 @@ li {
           unlockedDefinitions: [clueTextEl.textContent.trim()],
           activeClueIdx: 0,
           guesses: [],
-          guessMeta: [],
           hintsUsed: 0,
           revealedIndices: [],
           letterMask: new Array(wordLength).fill('_'),
@@ -2510,9 +2407,8 @@ li {
           finished: false,
         };
 
-        const setMessage = (text, tone = 'neutral') => {
+        const setMessage = (text) => {
           msgEl.textContent = text;
-          msgEl.dataset.tone = tone;
         };
 
         const renderClues = () => {
@@ -2530,12 +2426,16 @@ li {
           const isUnlocked = state.activeClueIdx < state.unlockedDefinitions.length;
           if (isUnlocked) {
             clueTextEl.textContent = state.unlockedDefinitions[state.activeClueIdx];
-            clueTextEl.hidden = false;
-            clueLockedHintEl.hidden = true;
+            clueTextEl.classList.remove('blurred');
+            clueTextEl.removeAttribute('aria-hidden');
+            if (clueSrEl) clueSrEl.textContent = '';
           } else {
-            clueTextEl.hidden = true;
-            clueLockedHintEl.textContent = \`Miss a guess to unlock definition #\${state.activeClueIdx + 1}.\`;
-            clueLockedHintEl.hidden = false;
+            clueTextEl.textContent = redactedDefinitions[state.activeClueIdx] || '••••••••••••••••••••';
+            clueTextEl.classList.add('blurred');
+            clueTextEl.setAttribute('aria-hidden', 'true');
+            if (clueSrEl) {
+              clueSrEl.textContent = \`Clue #\${state.activeClueIdx + 1} is locked. Miss a guess to unlock it.\`;
+            }
           }
         };
 
@@ -2544,8 +2444,6 @@ li {
           if (guessInput.value !== typed) {
             guessInput.value = typed;
           }
-          const focused = document.activeElement === guessInput;
-          const activePos = Math.min(typed.length, wordLength - 1);
 
           tiles.forEach((tile, idx) => {
             const typedChar = typed[idx] || '';
@@ -2562,22 +2460,6 @@ li {
               tile.textContent = '';
               tile.classList.remove('tile-typed', 'tile-revealed');
             }
-            tile.classList.toggle('tile-cursor', focused && idx === activePos && typed.length < wordLength);
-          });
-        };
-
-        const renderGuesses = () => {
-          if (state.guessMeta.length === 0) {
-            guessesEl.hidden = true;
-            return;
-          }
-          guessesEl.hidden = false;
-          guessesEl.replaceChildren();
-          state.guessMeta.forEach((item) => {
-            const chip = document.createElement('span');
-            chip.className = item.isSynonym ? 'guess-chip guess-chip-syn' : 'guess-chip';
-            chip.textContent = item.isSynonym ? \`\${item.word} (synonym)\` : item.word;
-            guessesEl.append(chip);
           });
         };
 
@@ -2666,8 +2548,6 @@ li {
         });
 
         guessInput.addEventListener('input', renderTiles);
-        guessInput.addEventListener('focus', renderTiles);
-        guessInput.addEventListener('blur', renderTiles);
 
         // Global Wordle-style typing so desktop players can start typing immediately
         document.addEventListener('keydown', (e) => {
@@ -2695,7 +2575,7 @@ li {
           const rawGuess = guessInput.value.toUpperCase().replace(/[^A-Z]/g, '').trim();
           if (!rawGuess) {
             guessInput.focus();
-            setMessage(\`Please enter a \${wordLength}-letter word.\`, 'warn');
+            setMessage(\`Please enter a \${wordLength}-letter word.\`);
             shakeTiles();
             return;
           }
@@ -2716,7 +2596,7 @@ li {
             const data = await res.json();
 
             if (!data.ok) {
-              setMessage(data.message || 'Try another guess.', 'warn');
+              setMessage(data.message || 'Try another guess.');
               shakeTiles();
               guessInput.focus();
               return;
@@ -2738,30 +2618,26 @@ li {
               state.finished = true;
               playStateEl.hidden = true;
               winStateEl.hidden = false;
-              document.getElementById('demo-win-title').textContent = data.winTitle || 'You killed it!';
+              document.getElementById('demo-win-title').textContent = data.winTitle || 'You killed it! 🎉';
               document.getElementById('demo-win-score').textContent = String(data.score);
               document.getElementById('demo-win-sub').textContent = data.message || \`You solved Puzzle #\${puzzleId}!\`;
-              const shareInput = document.getElementById('demo-share-text');
-              if (shareInput) shareInput.value = data.shareText || '';
               revealPostgameCta(data.score);
               return;
             }
 
-            state.guessMeta.push({ word: data.guess, isSynonym: Boolean(data.isSynonym) });
             guessInput.value = '';
             renderClues();
             renderTiles();
-            renderGuesses();
 
             if (state.guesses.length >= 2 || state.unlockedDefinitions.length >= totalClues) {
               revealBar.hidden = false;
             }
 
-            setMessage(data.message || \`"\${data.guess}" is incorrect.\`, data.isSynonym ? 'synonym' : 'miss');
+            setMessage(data.message || \`"\${data.guess}" is incorrect.\`);
             shakeTiles();
             guessInput.focus();
           } catch {
-            setMessage('Could not check your guess. Try again.', 'warn');
+            setMessage('Could not check your guess. Try again.');
           } finally {
             setBusy(false);
           }
@@ -2785,11 +2661,11 @@ li {
             if (data.letterMask) state.letterMask = data.letterMask;
             if (data.revealedIndices) state.revealedIndices = data.revealedIndices;
             if (typeof data.hintsUsed === 'number') state.hintsUsed = data.hintsUsed;
-            setMessage(data.message || 'Letter revealed!', 'hint');
+            setMessage(data.message || 'Letter revealed!');
             renderTiles();
             guessInput.focus();
           } catch {
-            setMessage('Could not reveal a hint right now.', 'warn');
+            setMessage('Could not reveal a hint right now.');
           } finally {
             setBusy(false);
           }
@@ -2828,85 +2704,7 @@ li {
       }
 
       // ------------------------------------------------------------------
-      // 4. Accessible Copy Button (Invoker Commands + click fallback)
-      // ------------------------------------------------------------------
-      const copyTimers = new WeakMap();
-      let lastCopyAnnouncement = '';
-
-      function legacyCopy(text) {
-        const previousFocus = document.activeElement;
-        const field = Object.assign(document.createElement('textarea'), { value: text });
-        field.setAttribute('readonly', '');
-        field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
-        document.body.append(field);
-        field.select();
-        try {
-          return document.execCommand('copy');
-        } finally {
-          field.remove();
-          previousFocus?.focus?.({ preventScroll: true });
-        }
-      }
-
-      function reportCopy(button, ok) {
-        const tip = button.nextElementSibling;
-        clearTimeout(copyTimers.get(button));
-        button.removeAttribute('data-copied');
-        button.removeAttribute('data-failed');
-        let message = ok ? 'Copied' : 'Copy failed';
-        if (message === lastCopyAnnouncement) message += '\\u00A0';
-        lastCopyAnnouncement = message;
-        if (tip) tip.textContent = '';
-        void button.offsetWidth;
-        button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
-        requestAnimationFrame(() => {
-          if (tip) tip.textContent = message;
-        });
-        copyTimers.set(button, setTimeout(() => {
-          button.removeAttribute('data-copied');
-          button.removeAttribute('data-failed');
-          if (tip) tip.textContent = '';
-        }, 2000));
-      }
-
-      async function performCopy(button, target) {
-        if (!target) return;
-        const text = target.matches('input, textarea') ? target.value : target.innerText.trim();
-        if (!text) return;
-        try {
-          if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(text);
-          } else if (!legacyCopy(text)) {
-            throw new Error('Copy failed');
-          }
-          reportCopy(button, true);
-        } catch {
-          if (legacyCopy(text)) {
-            reportCopy(button, true);
-          } else {
-            reportCopy(button, false);
-          }
-        }
-      }
-
-      if ('CommandEvent' in window) {
-        document.addEventListener('command', (event) => {
-          if (event.command === '--copy') {
-            performCopy(event.source, event.target);
-          }
-        }, true);
-      } else {
-        document.addEventListener('click', (event) => {
-          if (event.defaultPrevented) return;
-          const button = event.target.closest('button[command="--copy"]');
-          if (!button) return;
-          const target = document.getElementById(button.getAttribute('commandfor'));
-          if (target) performCopy(button, target);
-        });
-      }
-
-      // ------------------------------------------------------------------
-      // 5. Native Modal Dialog (Optional Gmail Video Demo) + Fallbacks
+      // 4. Native Modal Dialog (Optional Gmail Video Demo) + Fallbacks
       // ------------------------------------------------------------------
       const demoDialog = document.getElementById('gmail-demo-dialog');
       const demoVideo = document.getElementById('demo-video');

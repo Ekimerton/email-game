@@ -1,5 +1,6 @@
 import type { Hono } from 'hono'
 import { generateConfirmationToken, generateAccountToken, kvPut, withKeyLock, type Bindings, type SubscriberEntry } from '../core'
+import { getPuzzleDateForSendCron } from '../game'
 import { buildPuzzleEmailContent, renderConfirmationEmailHtml, renderInactivityWarningEmailHtml, renderInactivityUnsubscribeEmailHtml } from '../email'
 import { getUserEmail, getSubscribers, addSubscriber, unsubscribeUser, getDevTesters, addDevTester, removeDevTester, isDevTester, getDashboardStats, computeDailyActiveUsers, updateUserProfileSettings } from '../services'
 import {
@@ -40,6 +41,13 @@ export function getDevOrigin(c: any): string {
 }
 
 export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
+  const resolveDevTarget = (c: any): string => {
+    const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
+    const dateParam = c.req.query('date')
+    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+    return puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
+  }
+
   // Development-only interactive workbench to inspect rendered game and HTML
   app.get('/dev', async (c) => {
     if (!isDevelopment(c)) {
@@ -47,9 +55,7 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
     }
 
     const userEmail = (c.req.query('email') || await getUserEmail(c)).toLowerCase().trim()
-    const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
-    const dateParam = c.req.query('date')
-    const target = puzzleParam || dateParam
+    const target = resolveDevTarget(c)
     const currentOrigin = getDevOrigin(c)
     const authSecret = c.env?.AUTH_SECRET || process.env.AUTH_SECRET
 
@@ -81,9 +87,7 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
     }
 
     const userEmail = (c.req.query('email') || await getUserEmail(c)).toLowerCase().trim()
-    const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
-    const dateParam = c.req.query('date')
-    const target = puzzleParam || dateParam
+    const target = resolveDevTarget(c)
     const currentOrigin = getDevOrigin(c)
     const authSecret = c.env?.AUTH_SECRET || process.env.AUTH_SECRET
 
@@ -99,9 +103,7 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
 
     const page = c.req.query('page') || 'game'
     const userEmail = (c.req.query('email') || await getUserEmail(c)).toLowerCase().trim()
-    const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
-    const dateParam = c.req.query('date')
-    const target = puzzleParam || dateParam
+    const target = resolveDevTarget(c)
     const currentOrigin = getDevOrigin(c)
     const prodOrigin = (c.env?.PUBLIC_HTTPS_URL || process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
     const authSecret = c.env?.AUTH_SECRET || process.env.AUTH_SECRET
@@ -214,9 +216,7 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
     }
 
     const userEmail = (c.req.query('email') || await getUserEmail(c)).toLowerCase().trim()
-    const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
-    const dateParam = c.req.query('date')
-    const target = puzzleParam || dateParam
+    const target = resolveDevTarget(c)
     const reqUrl = new URL(c.req.url)
     const isLocalHost = reqUrl.hostname === 'localhost' || reqUrl.hostname === '127.0.0.1'
     const forceHttps = c.req.query('forceHttps') === 'true'

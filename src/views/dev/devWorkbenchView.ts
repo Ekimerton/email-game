@@ -196,7 +196,7 @@ export function getDevWorkbenchHtml(params: {
         title: '📝 Landing / Signup Page',
         desc: 'Email signup landing page with daily puzzle preview and newsletter features.',
         badge: 'Page',
-        url: '/dev/page/signup?email=' + currentEmail,
+        url: '/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate + '&email=' + currentEmail,
         hasSignupVariants: true
       },
       account: {
@@ -308,7 +308,7 @@ export function getDevWorkbenchHtml(params: {
       });
       if (btn) btn.classList.add('active');
 
-      var targetUrl = '/dev/page/signup?email=' + currentEmail;
+      var targetUrl = '/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate + '&email=' + currentEmail;
       if (variant !== 'default') {
         targetUrl += '&' + variant + '=true';
       }
@@ -341,7 +341,7 @@ export function getDevWorkbenchHtml(params: {
       codeElem.textContent = 'Loading source code for ' + pageKey + '...';
 
       try {
-        var url = '/dev/raw?page=' + pageKey + '&email=' + currentEmail + '&date=' + currentDate;
+        var url = '/dev/raw?page=' + pageKey + '&puzzle=' + currentPuzzle + '&email=' + currentEmail + '&date=' + currentDate;
         if (pageKey === 'signup' && currentSignupVariant !== 'default') {
           url += '&' + currentSignupVariant + '=true';
         }

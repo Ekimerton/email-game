@@ -26,12 +26,11 @@
   <main class="container">
     <header class="game-top">
       <a href="/" class="logo-link" aria-label="inboxed.fun">
-        <img src="/logo-new.png" alt="inboxed.fun" width="164" height="57" class="logo-img">
+        <img src="/logo-new.png" alt="inboxed.fun" width="120" height="42" class="logo-img" fetchpriority="high">
       </a>
       <div class="puzzle-subhead">
-        <span>Puzzle #{{PUZZLE_ID}}</span>
-        <span aria-hidden="true">&middot;</span>
-        <span>{{PUZZLE_DATE}}</span>
+        <span class="puzzle-number">Puzzle #{{PUZZLE_ID}}</span>
+        <span class="puzzle-date">{{PUZZLE_DATE}}</span>
       </div>
     </header>
 
@@ -45,18 +44,21 @@
       data-total-clues="{{TOTAL_CLUES}}"
     >
       <div id="demo-play-state">
-        <div class="clue-wrap">
-          <div class="definitions-section">
-            <p class="clue-text" id="demo-clue-text">{{FIRST_DEFINITION}}</p>
-            <p class="clue-locked-hint" id="demo-clue-locked-hint" hidden></p>
+        <div class="definitions-section">
+          <div class="active-clue-card">
+            <div class="clue-content">
+              <div class="clue-text" id="demo-clue-text">{{FIRST_DEFINITION}}</div>
+              <span class="visually-hidden" id="demo-clue-sr"></span>
+            </div>
           </div>
           <div class="clue-tabs-bar" id="demo-clue-tabs" role="group" aria-label="Clue switcher">
             {{CLUE_TABS_HTML}}
           </div>
         </div>
+        <script type="application/json" id="demo-redacted-clues">{{REDACTED_DEFS_JSON}}</script>
 
         <p class="message-banner" id="demo-message" role="status" aria-live="polite">
-          Guess the {{WORD_LENGTH}}-letter word! Definition #1 revealed.
+          {{INITIAL_MESSAGE}}
         </p>
 
         <form id="demo-guess-form" class="guess-form" autocomplete="off">
@@ -85,8 +87,6 @@
           </div>
         </form>
 
-        <div class="guesses-row" id="demo-guesses" hidden aria-label="Previous guesses"></div>
-
         <div class="reveal-bar" id="demo-reveal-bar" hidden>
           <button type="button" id="demo-reveal-btn" class="reveal-link">Give up &amp; show word</button>
         </div>
@@ -95,41 +95,12 @@
       <!-- Win State -->
       <div id="demo-win-state" class="win-state" hidden>
         <div class="win-score-card">
-          <span class="win-star win-star-1" aria-hidden="true">⭐</span>
-          <span class="win-star win-star-2" aria-hidden="true">🎉</span>
-          <span class="win-star win-star-3" aria-hidden="true">🎊</span>
-          <span class="win-star win-star-4" aria-hidden="true">⭐</span>
-          <span class="win-star win-star-5" aria-hidden="true">🎉</span>
-          <span class="win-star win-star-6" aria-hidden="true">⭐</span>
-          <div class="win-congrats-title" id="demo-win-title">You killed it!</div>
+          <div class="win-congrats-title" id="demo-win-title">You killed it! 🎉</div>
           <div class="win-score-pill">
             <span class="win-score-number" id="demo-win-score">1000</span>
             <span class="win-score-unit">pts</span>
           </div>
           <div class="win-score-sub" id="demo-win-sub">You got today's word!</div>
-        </div>
-
-        <div class="share-row">
-          <input
-            type="text"
-            readonly
-            id="demo-share-text"
-            class="share-card-text"
-            value=""
-            aria-label="Shareable score"
-          >
-          <span class="copy-wrap">
-            <button
-              type="button"
-              class="copy-btn"
-              command="--copy"
-              commandfor="demo-share-text"
-              aria-label="Copy score"
-            >
-              Copy
-            </button>
-            <span class="copy-tip" role="status"></span>
-          </span>
         </div>
       </div>
 
@@ -216,15 +187,26 @@
     </section>
 
     <footer class="footer-text">
-      <div>Game made with ❤️ by <a href="https://ekimerton.github.io" target="_blank" rel="noopener noreferrer">Ekim</a></div>
-      <div class="footer-links">
-        <button type="button" class="footer-link-btn" id="footer-subscribe-btn">Get daily emails</button>
-        <span aria-hidden="true">&bull;</span>
-        <a href="/updates">Patch Notes</a>
-        <span aria-hidden="true">&bull;</span>
-        <a href="/privacy">Privacy Policy</a>
-        <span aria-hidden="true">&bull;</span>
-        <a href="https://forms.gle/o3rAMb56i7cL1T1n8" target="_blank" rel="noopener noreferrer">Give Feedback</a>
+      <div class="footer-col">
+        <h2 class="footer-col-title">Inboxed</h2>
+        <ul class="footer-col-list" role="list">
+          <li><button type="button" class="footer-link-btn" id="footer-subscribe-btn">Get daily emails</button></li>
+          <li><button type="button" class="footer-link-btn" command="show-modal" commandfor="gmail-demo-dialog">See in Gmail</button></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2 class="footer-col-title">Resources</h2>
+        <ul class="footer-col-list" role="list">
+          <li><a href="https://amp.dev/support/faq/email-support/" target="_blank" rel="noopener noreferrer">Supported Clients</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2 class="footer-col-title">Feedback</h2>
+        <ul class="footer-col-list" role="list">
+          <li><a href="https://forms.gle/o3rAMb56i7cL1T1n8" target="_blank" rel="noopener noreferrer">Give Feedback</a></li>
+          <li><a href="https://forms.gle/YoPVkYgR7cHwFUAP9" target="_blank" rel="noopener noreferrer">Suggest a Game</a></li>
+        </ul>
       </div>
     </footer>
   </main>
@@ -464,7 +446,14 @@
 
         const clueTabsEl = document.getElementById('demo-clue-tabs');
         const clueTextEl = document.getElementById('demo-clue-text');
-        const clueLockedHintEl = document.getElementById('demo-clue-locked-hint');
+        const clueSrEl = document.getElementById('demo-clue-sr');
+        const redactedCluesEl = document.getElementById('demo-redacted-clues');
+        let redactedDefinitions = [];
+        try {
+          redactedDefinitions = redactedCluesEl ? JSON.parse(redactedCluesEl.textContent || '[]') : [];
+        } catch {
+          redactedDefinitions = [];
+        }
         const msgEl = document.getElementById('demo-message');
 
         const guessForm = document.getElementById('demo-guess-form');
@@ -473,7 +462,6 @@
         const tiles = Array.from(document.querySelectorAll('#demo-tiles .mask-tile'));
         const hintBtn = document.getElementById('demo-hint-btn');
         const submitBtn = document.getElementById('demo-submit-btn');
-        const guessesEl = document.getElementById('demo-guesses');
         const revealBar = document.getElementById('demo-reveal-bar');
         const revealBtn = document.getElementById('demo-reveal-btn');
 
@@ -488,7 +476,6 @@
           unlockedDefinitions: [clueTextEl.textContent.trim()],
           activeClueIdx: 0,
           guesses: [],
-          guessMeta: [],
           hintsUsed: 0,
           revealedIndices: [],
           letterMask: new Array(wordLength).fill('_'),
@@ -496,9 +483,8 @@
           finished: false,
         };
 
-        const setMessage = (text, tone = 'neutral') => {
+        const setMessage = (text) => {
           msgEl.textContent = text;
-          msgEl.dataset.tone = tone;
         };
 
         const renderClues = () => {
@@ -516,12 +502,16 @@
           const isUnlocked = state.activeClueIdx < state.unlockedDefinitions.length;
           if (isUnlocked) {
             clueTextEl.textContent = state.unlockedDefinitions[state.activeClueIdx];
-            clueTextEl.hidden = false;
-            clueLockedHintEl.hidden = true;
+            clueTextEl.classList.remove('blurred');
+            clueTextEl.removeAttribute('aria-hidden');
+            if (clueSrEl) clueSrEl.textContent = '';
           } else {
-            clueTextEl.hidden = true;
-            clueLockedHintEl.textContent = `Miss a guess to unlock definition #${state.activeClueIdx + 1}.`;
-            clueLockedHintEl.hidden = false;
+            clueTextEl.textContent = redactedDefinitions[state.activeClueIdx] || '••••••••••••••••••••';
+            clueTextEl.classList.add('blurred');
+            clueTextEl.setAttribute('aria-hidden', 'true');
+            if (clueSrEl) {
+              clueSrEl.textContent = `Clue #${state.activeClueIdx + 1} is locked. Miss a guess to unlock it.`;
+            }
           }
         };
 
@@ -530,8 +520,6 @@
           if (guessInput.value !== typed) {
             guessInput.value = typed;
           }
-          const focused = document.activeElement === guessInput;
-          const activePos = Math.min(typed.length, wordLength - 1);
 
           tiles.forEach((tile, idx) => {
             const typedChar = typed[idx] || '';
@@ -548,22 +536,6 @@
               tile.textContent = '';
               tile.classList.remove('tile-typed', 'tile-revealed');
             }
-            tile.classList.toggle('tile-cursor', focused && idx === activePos && typed.length < wordLength);
-          });
-        };
-
-        const renderGuesses = () => {
-          if (state.guessMeta.length === 0) {
-            guessesEl.hidden = true;
-            return;
-          }
-          guessesEl.hidden = false;
-          guessesEl.replaceChildren();
-          state.guessMeta.forEach((item) => {
-            const chip = document.createElement('span');
-            chip.className = item.isSynonym ? 'guess-chip guess-chip-syn' : 'guess-chip';
-            chip.textContent = item.isSynonym ? `${item.word} (synonym)` : item.word;
-            guessesEl.append(chip);
           });
         };
 
@@ -652,8 +624,6 @@
         });
 
         guessInput.addEventListener('input', renderTiles);
-        guessInput.addEventListener('focus', renderTiles);
-        guessInput.addEventListener('blur', renderTiles);
 
         // Global Wordle-style typing so desktop players can start typing immediately
         document.addEventListener('keydown', (e) => {
@@ -681,7 +651,7 @@
           const rawGuess = guessInput.value.toUpperCase().replace(/[^A-Z]/g, '').trim();
           if (!rawGuess) {
             guessInput.focus();
-            setMessage(`Please enter a ${wordLength}-letter word.`, 'warn');
+            setMessage(`Please enter a ${wordLength}-letter word.`);
             shakeTiles();
             return;
           }
@@ -702,7 +672,7 @@
             const data = await res.json();
 
             if (!data.ok) {
-              setMessage(data.message || 'Try another guess.', 'warn');
+              setMessage(data.message || 'Try another guess.');
               shakeTiles();
               guessInput.focus();
               return;
@@ -724,30 +694,26 @@
               state.finished = true;
               playStateEl.hidden = true;
               winStateEl.hidden = false;
-              document.getElementById('demo-win-title').textContent = data.winTitle || 'You killed it!';
+              document.getElementById('demo-win-title').textContent = data.winTitle || 'You killed it! 🎉';
               document.getElementById('demo-win-score').textContent = String(data.score);
               document.getElementById('demo-win-sub').textContent = data.message || `You solved Puzzle #${puzzleId}!`;
-              const shareInput = document.getElementById('demo-share-text');
-              if (shareInput) shareInput.value = data.shareText || '';
               revealPostgameCta(data.score);
               return;
             }
 
-            state.guessMeta.push({ word: data.guess, isSynonym: Boolean(data.isSynonym) });
             guessInput.value = '';
             renderClues();
             renderTiles();
-            renderGuesses();
 
             if (state.guesses.length >= 2 || state.unlockedDefinitions.length >= totalClues) {
               revealBar.hidden = false;
             }
 
-            setMessage(data.message || `"${data.guess}" is incorrect.`, data.isSynonym ? 'synonym' : 'miss');
+            setMessage(data.message || `"${data.guess}" is incorrect.`);
             shakeTiles();
             guessInput.focus();
           } catch {
-            setMessage('Could not check your guess. Try again.', 'warn');
+            setMessage('Could not check your guess. Try again.');
           } finally {
             setBusy(false);
           }
@@ -771,11 +737,11 @@
             if (data.letterMask) state.letterMask = data.letterMask;
             if (data.revealedIndices) state.revealedIndices = data.revealedIndices;
             if (typeof data.hintsUsed === 'number') state.hintsUsed = data.hintsUsed;
-            setMessage(data.message || 'Letter revealed!', 'hint');
+            setMessage(data.message || 'Letter revealed!');
             renderTiles();
             guessInput.focus();
           } catch {
-            setMessage('Could not reveal a hint right now.', 'warn');
+            setMessage('Could not reveal a hint right now.');
           } finally {
             setBusy(false);
           }
@@ -814,85 +780,7 @@
       }
 
       // ------------------------------------------------------------------
-      // 4. Accessible Copy Button (Invoker Commands + click fallback)
-      // ------------------------------------------------------------------
-      const copyTimers = new WeakMap();
-      let lastCopyAnnouncement = '';
-
-      function legacyCopy(text) {
-        const previousFocus = document.activeElement;
-        const field = Object.assign(document.createElement('textarea'), { value: text });
-        field.setAttribute('readonly', '');
-        field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
-        document.body.append(field);
-        field.select();
-        try {
-          return document.execCommand('copy');
-        } finally {
-          field.remove();
-          previousFocus?.focus?.({ preventScroll: true });
-        }
-      }
-
-      function reportCopy(button, ok) {
-        const tip = button.nextElementSibling;
-        clearTimeout(copyTimers.get(button));
-        button.removeAttribute('data-copied');
-        button.removeAttribute('data-failed');
-        let message = ok ? 'Copied' : 'Copy failed';
-        if (message === lastCopyAnnouncement) message += '\u00A0';
-        lastCopyAnnouncement = message;
-        if (tip) tip.textContent = '';
-        void button.offsetWidth;
-        button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
-        requestAnimationFrame(() => {
-          if (tip) tip.textContent = message;
-        });
-        copyTimers.set(button, setTimeout(() => {
-          button.removeAttribute('data-copied');
-          button.removeAttribute('data-failed');
-          if (tip) tip.textContent = '';
-        }, 2000));
-      }
-
-      async function performCopy(button, target) {
-        if (!target) return;
-        const text = target.matches('input, textarea') ? target.value : target.innerText.trim();
-        if (!text) return;
-        try {
-          if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(text);
-          } else if (!legacyCopy(text)) {
-            throw new Error('Copy failed');
-          }
-          reportCopy(button, true);
-        } catch {
-          if (legacyCopy(text)) {
-            reportCopy(button, true);
-          } else {
-            reportCopy(button, false);
-          }
-        }
-      }
-
-      if ('CommandEvent' in window) {
-        document.addEventListener('command', (event) => {
-          if (event.command === '--copy') {
-            performCopy(event.source, event.target);
-          }
-        }, true);
-      } else {
-        document.addEventListener('click', (event) => {
-          if (event.defaultPrevented) return;
-          const button = event.target.closest('button[command="--copy"]');
-          if (!button) return;
-          const target = document.getElementById(button.getAttribute('commandfor'));
-          if (target) performCopy(button, target);
-        });
-      }
-
-      // ------------------------------------------------------------------
-      // 5. Native Modal Dialog (Optional Gmail Video Demo) + Fallbacks
+      // 4. Native Modal Dialog (Optional Gmail Video Demo) + Fallbacks
       // ------------------------------------------------------------------
       const demoDialog = document.getElementById('gmail-demo-dialog');
       const demoVideo = document.getElementById('demo-video');

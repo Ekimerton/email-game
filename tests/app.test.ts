@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
+import fs from 'fs'
+import path from 'path'
 import { getDailyPuzzle } from '../src/game'
 import { app, getFallbackHtml, calculateScore, isPuzzleSynonym, renderConfirmationEmailHtml, renderConfirmationEmailText, buildPuzzleEmailContent } from '../src/index'
 import { EMAIL_HTML } from '../src/email'
@@ -315,6 +317,51 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(html).toContain('9am PT (Mon–Fri)')
     expect(html).toContain("Today's Leaderboard")
     expect(html).not.toContain('feature-icon')
+  })
+
+  it('should serve the exact same puzzle and matching game UI on landing page and email game routes', async () => {
+    const { formatPrettyDate, GAME_MESSAGES } = await import('../src/game')
+    const currentPuzzle = getDailyPuzzle(undefined, { isDev: false })
+    const prettyDate = formatPrettyDate(currentPuzzle.date)
+    const initialMsg = GAME_MESSAGES.initialPrompt(currentPuzzle.word.length)
+
+    const [homeRes, emailRes, playRes, devRenderRes, futureHomeRes] = await Promise.all([
+      app.request('/'),
+      app.request('/?email=parity_user@company.com'),
+      app.request('/play?email=parity_user@company.com'),
+      app.request('http://localhost:8787/dev/render?email=parity_user@company.com'),
+      app.request('/?puzzle=124'),
+    ])
+
+    expect(homeRes.status).toBe(200)
+    expect(emailRes.status).toBe(200)
+    expect(playRes.status).toBe(200)
+    expect(devRenderRes.status).toBe(200)
+    expect(futureHomeRes.status).toBe(200)
+
+    const [homeHtml, emailHtml, playHtml, devRenderHtml, futureHomeHtml] = await Promise.all([
+      homeRes.text(),
+      emailRes.text(),
+      playRes.text(),
+      devRenderRes.text(),
+      futureHomeRes.text(),
+    ])
+
+    for (const html of [homeHtml, emailHtml, playHtml, devRenderHtml, futureHomeHtml]) {
+      expect(html).toContain(`Puzzle #${currentPuzzle.id}`)
+      expect(html).toContain(prettyDate)
+      expect(html).toContain(currentPuzzle.definitions[0])
+      expect(html).toContain(initialMsg)
+    }
+
+    // Landing page mirrors email game's redacted clue structure and clean win screen
+    expect(homeHtml).toContain('id="demo-redacted-clues"')
+    expect(homeHtml).toContain('You killed it! 🎉')
+    expect(homeHtml).not.toContain('win-star')
+    expect(homeHtml).not.toContain('demo-share-text')
+    expect(homeHtml).not.toContain('Puzzle #124')
+    expect(futureHomeHtml).not.toContain('Puzzle #124')
+    expect(futureHomeHtml).toContain(`Puzzle #${currentPuzzle.id}`)
   })
 
   it('should include optional Gmail demo dialog with demo-4 video and 16px input styling to avoid iOS zoom', async () => {
@@ -703,6 +750,35 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(buffer.byteLength).toBe(24059)
   })
 
+  it('should serve the resized logo image at GET /logo-new.png with immutable cache headers', async () => {
+    const res = await app.request('/logo-new.png')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('image/png')
+    expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    const buffer = await res.arrayBuffer()
+    expect(buffer.byteLength).toBe(24059)
+  })
+
+  it('should keep public/logo-new.png resized and configure immutable caching in public/_headers', () => {
+    const logoNewStat = fs.statSync(path.resolve('public/logo-new.png'))
+    const logoStat = fs.statSync(path.resolve('public/logo.png'))
+    expect(logoNewStat.size).toBe(24059)
+    expect(logoNewStat.size).toBe(logoStat.size)
+
+    const headersContent = fs.readFileSync(path.resolve('public/_headers'), 'utf8')
+    expect(headersContent).toMatch(/\/logo-new\.png\s+Cache-Control:\s*public, max-age=31536000, immutable/)
+  })
+
+  it('should prioritize the hero logo on the landing page without lazy loading', async () => {
+    const res = await app.request('/')
+    expect(res.status).toBe(200)
+    const html = await res.text()
+    expect(html).toContain('<img src="/logo-new.png" alt="inboxed.fun" width="120" height="42" class="logo-img" fetchpriority="high">')
+    const logoImgTag = html.match(/<img[^>]*src="\/logo-new\.png"[^>]*>/)
+    expect(logoImgTag?.[0]).toBeTruthy()
+    expect(logoImgTag?.[0]).not.toContain('loading="lazy"')
+  })
+
   it('should serve the inbox row image at GET /inbox-row.png', async () => {
     const res = await app.request('/inbox-row.png')
     expect(res.status).toBe(200)
@@ -777,21 +853,30 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(html).toContain('inboxed.fun')
   })
 
-  it('should include link to privacy policy, feedback form, and made with love footer in signup landing page', async () => {
+  it('should include multi-column footer without author credit in signup landing page', async () => {
     const res = await app.request('/signup')
     expect(res.status).toBe(200)
     const html = await res.text()
     expect(html).toContain('href="/privacy"')
     expect(html).toContain('https://forms.gle/o3rAMb56i7cL1T1n8')
     expect(html).toContain('Give Feedback')
-    expect(html).toContain('Game made with ❤️ by')
-    expect(html).toContain('https://ekimerton.github.io')
-    expect(html).toContain('Ekim')
+    expect(html).toContain('Suggest a Game')
+    expect(html).toContain('class="footer-col"')
+    expect(html).not.toContain('Game made with ❤️ by')
+    expect(html).not.toContain('https://ekimerton.github.io')
   })
 
-  it('should include link to feedback form in EMAIL_HTML footer', () => {
+  it('should include multi-column footer without author credit in EMAIL_HTML footer', () => {
+    expect(EMAIL_HTML).toContain('Account &amp; Preferences')
+    expect(EMAIL_HTML).toContain('Privacy Policy')
     expect(EMAIL_HTML).toContain('https://forms.gle/o3rAMb56i7cL1T1n8')
     expect(EMAIL_HTML).toContain('Give Feedback')
+    expect(EMAIL_HTML).toContain('Suggest a Game')
+    expect(EMAIL_HTML).toContain('class="footer-col"')
+    expect(EMAIL_HTML).not.toContain('Play on Web')
+    expect(EMAIL_HTML).not.toContain('Supported Clients')
+    expect(EMAIL_HTML).not.toContain('Game made with ❤️ by')
+    expect(EMAIL_HTML).not.toContain('https://ekimerton.github.io')
   })
 
   describe('Development-Only Game HTML Viewer', () => {
@@ -813,6 +898,13 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       expect(html).toContain('data-page="invalid"')
       expect(html).toContain('data-page="privacy"')
       expect(html).toContain('/dev/dashboard')
+
+      const p1DevRes = await app.request('http://localhost:8787/dev?puzzle=1')
+      expect(p1DevRes.status).toBe(200)
+      const p1DevHtml = await p1DevRes.text()
+      expect(p1DevHtml).toContain("'/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate")
+      expect(p1DevHtml).toContain("var currentPuzzle = '1';")
+      expect(p1DevHtml).toContain("var currentDate = '2026-09-28';")
     })
 
     it('should serve direct game HTML render at GET /dev/render on localhost', async () => {
@@ -1056,6 +1148,8 @@ describe('Cold Start & Network Resilience Handling', () => {
     expect(EMAIL_HTML).toContain('<amp-list id="stateList" layout="container" diffable')
     expect(EMAIL_HTML).not.toContain('win-star')
     expect(EMAIL_HTML).toContain('<amp-list id="leaderboardList" layout="container" diffable')
+    expect(EMAIL_HTML).toContain('height: 216px;')
+    expect(EMAIL_HTML).toContain('overflow-y: auto;')
     expect(EMAIL_HTML).toContain('on="tap:stateList.refresh"')
     expect(EMAIL_HTML).toContain('on="tap:leaderboardList.refresh"')
   })

@@ -193,7 +193,7 @@ async function sendTestEmail() {
   const senderEmail = senderArg || process.env.SENDER_EMAIL || 'Inboxed <game@inboxed.fun>'
   const publicHttpsUrl = (process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
 
-  const cronStr = process.env.SEND_CRON || '0 15 * * *'
+  const cronStr = process.env.SEND_CRON || '0 15 * * 1-5'
   const targetPuzzle = puzzleArg || dateArg || getPuzzleDateForSendCron(new Date(), cronStr)
   const previewPuzzle = getDailyPuzzle(targetPuzzle)
 

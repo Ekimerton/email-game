@@ -158,7 +158,7 @@ export function registerPageRoutes(app: Hono<{ Bindings: Bindings }>) {
   // Fallback view route
   app.get('/fallback', async (c) => {
     const userEmail = await getUserEmail(c)
-    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * *'
+    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
     const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
     const dateParam = c.req.query('date')
     const target = puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)

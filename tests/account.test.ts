@@ -206,8 +206,7 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(res.status).toBe(200)
     const html = await res.text()
 
-    expect(html).toContain('Manage')
-    expect(html).toContain('Account & Preferences')
+    expect(html).toContain('Account &amp; Preferences')
     expect(html).toContain('/account?token=')
     expect(html).toContain('How to Play')
     expect(html).toContain(

@@ -30,13 +30,18 @@ import {
 } from '../services'
 
 export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
+  const resolveGameTarget = (c: any, puzzleParam?: string, dateParam?: string): string => {
+    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+    return puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
+  }
+
   // Get game state
   app.get('/api/state', async (c) => {
     try {
       const userEmail = await getUserEmail(c)
       const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
       const dateParam = c.req.query('date')
-      const target = puzzleParam || dateParam
+      const target = resolveGameTarget(c, puzzleParam, dateParam)
       const isDev = await isDevTester(c.env, userEmail)
       const puzzle = getDailyPuzzle(target, { isDev })
       const stateKey = `game:${puzzle.date}:${userEmail}`
@@ -75,7 +80,7 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
       const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id') || (body['puzzle'] as string) || (body['puzzleId'] as string) || (body['id'] as string)
       const dateParam = c.req.query('date') || (body['date'] as string)
       const requestedDomain = c.req.query('domain') || (body['domain'] as string)
-      const target = puzzleParam || dateParam
+      const target = resolveGameTarget(c, puzzleParam, dateParam)
       const domain = extractDomain(userEmail)
       const isDev = await isDevTester(c.env, userEmail)
       const puzzle = getDailyPuzzle(target, { isDev })
@@ -210,7 +215,7 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
       const userEmail = await getUserEmail(c, body)
       const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id') || (body['puzzle'] as string) || (body['puzzleId'] as string) || (body['id'] as string)
       const dateParam = c.req.query('date') || (body['date'] as string)
-      const target = puzzleParam || dateParam
+      const target = resolveGameTarget(c, puzzleParam, dateParam)
       const isDev = await isDevTester(c.env, userEmail)
       const puzzle = getDailyPuzzle(target, { isDev })
       const stateKey = `game:${puzzle.date}:${userEmail}`
@@ -283,7 +288,7 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
       if (puzzleIdParam) {
         puzzle = getDailyPuzzle(puzzleIdParam, { isDev }) || getPuzzleById(puzzleIdParam)
       } else {
-        puzzle = getDailyPuzzle(dateParam, { isDev })
+        puzzle = getDailyPuzzle(resolveGameTarget(c, undefined, dateParam), { isDev })
       }
 
       const userSettings = await getUserSettings(c.env, userEmail)

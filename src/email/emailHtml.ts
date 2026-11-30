@@ -66,26 +66,44 @@ export const EMAIL_HTML = `<!doctype html>
             background-color: #ffffff;
         }
 
-        /* Top Logo & Puzzle Header */
+        /* Top Logo & Puzzle Navbar */
         .email-top {
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             align-items: center;
-            gap: 6px;
-            text-align: center;
-            margin-bottom: 18px;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            text-align: left;
         }
 
         .email-logo-link {
             display: inline-block;
             line-height: 0;
+            flex-shrink: 0;
         }
 
         .puzzle-subhead {
-            font-size: 12.5px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            text-align: right;
+            gap: 1px;
+            flex-shrink: 0;
+            line-height: 1.25;
+        }
+
+        .puzzle-number {
+            font-size: 13px;
+            font-weight: 800;
+            color: #18181b;
+            letter-spacing: -0.2px;
+        }
+
+        .puzzle-date {
+            font-size: 11px;
             font-weight: 600;
             color: #71717a;
-            line-height: 1.3;
         }
 
         .game-section {
@@ -723,13 +741,15 @@ export const EMAIL_HTML = `<!doctype html>
         }
 
         /* Leaderboard & How to Play */
-        .leaderboard-container {
+        .leaderboard-section .leaderboard-container {
             position: relative;
+            height: 216px;
             box-sizing: border-box;
         }
 
         .how-to-play,
         .leaderboard-items {
+            height: 100%;
             padding: 0;
             box-sizing: border-box;
         }
@@ -740,13 +760,10 @@ export const EMAIL_HTML = `<!doctype html>
         }
 
         .leaderboard-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
             box-sizing: border-box;
-        }
-
-        .how-to-play,
-        .leaderboard-placeholder,
-        .leaderboard-items-pending {
-            min-height: 252px;
         }
 
         .how-to-play-title,
@@ -757,7 +774,7 @@ export const EMAIL_HTML = `<!doctype html>
             text-transform: uppercase;
             letter-spacing: 0.5px;
             margin-bottom: 10px;
-            text-align: center;
+            text-align: left;
         }
 
         .how-to-play-list {
@@ -768,7 +785,7 @@ export const EMAIL_HTML = `<!doctype html>
 
         .how-to-play-item {
             display: flex;
-            align-items: flex-start;
+            align-items: center;
             gap: 9px;
             font-size: 12px;
             line-height: 1.38;
@@ -793,8 +810,7 @@ export const EMAIL_HTML = `<!doctype html>
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            line-height: 19px;
-            margin-top: 1px;
+            line-height: 1;
             flex-shrink: 0;
         }
 
@@ -989,55 +1005,58 @@ export const EMAIL_HTML = `<!doctype html>
         }
 
         .footer {
-            padding: 12px 0 0;
-            text-align: center;
-            font-size: 12px;
-            color: #71717a;
-            font-weight: 500;
-            line-height: 1.6;
-        }
-
-        .footer-credit {
-            margin-bottom: 4px;
-        }
-
-        .footer-author {
-            color: #18181b;
-            font-weight: 600;
-            text-decoration: underline;
-        }
-
-        .footer-links {
             display: flex;
             flex-wrap: wrap;
-            justify-content: center;
-            align-items: center;
-            gap: 6px;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px 16px;
+            padding: 18px 0 4px 0;
+            text-align: left;
+            font-size: 11.5px;
+            color: #71717a;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .footer-col {
+            flex: 1 1 110px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+            text-align: left;
+        }
+
+        .footer-col-title {
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #18181b;
+            margin-bottom: 2px;
+            text-align: left;
         }
 
         .account-link {
-            color: #71717a;
-            text-decoration: underline;
+            color: #52525b;
+            text-decoration: none;
             display: inline-block;
+            font-size: 11.5px;
             font-weight: 500;
+            line-height: 1.45;
+            text-align: left;
         }
 
         .account-link:hover {
             color: #18181b;
+            text-decoration: underline;
         }
 
-        .footer-dot {
-            display: inline-block;
-            font-size: 11px;
-            line-height: 1;
-            color: #a1a1aa;
-            vertical-align: middle;
-        }
-
-        /* Updates & Patch Notes Card */
+        /* Updates & Patch Notes Strip */
         .news-ticker-container {
             width: 100%;
-            margin: 14px 0 4px 0;
+            margin: 14px 0 0 0;
             padding: 0;
             box-sizing: border-box;
             flex-shrink: 0;
@@ -1047,12 +1066,15 @@ export const EMAIL_HTML = `<!doctype html>
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
+            gap: 8px;
             width: 100%;
-            padding: 7px 9px;
-            background-color: #fafafa;
-            border: 1px solid #e4e4e7;
-            border-radius: 8px;
+            padding: 9px 0;
+            background-color: transparent;
+            border-top: 1px solid #e4e4e7;
+            border-bottom: 1px solid #e4e4e7;
+            border-left: none;
+            border-right: none;
+            border-radius: 0;
             text-align: left;
             box-sizing: border-box;
         }
@@ -1109,12 +1131,15 @@ export const EMAIL_HTML = `<!doctype html>
 
 <body>
     <div class="email-wrapper">
-        <!-- Top Logo & Puzzle Header -->
+        <!-- Top Logo & Puzzle Navbar -->
         <div class="email-top">
             <a href="https://inboxed.fun" class="email-logo-link" target="_blank" aria-label="inboxed.fun">
-                <amp-img src="https://inboxed.fun/logo-new.png" width="164" height="57" layout="fixed" alt="inboxed.fun"></amp-img>
+                <amp-img src="https://inboxed.fun/logo-new.png" width="120" height="42" layout="fixed" alt="inboxed.fun" data-hero noloading></amp-img>
             </a>
-            <div class="puzzle-subhead">Puzzle #USER_PUZZLE_ID_PLACEHOLDER &middot; Aug 5, 2026</div>
+            <div class="puzzle-subhead">
+                <span class="puzzle-number">Puzzle #USER_PUZZLE_ID_PLACEHOLDER</span>
+                <span class="puzzle-date">Aug 5, 2026</span>
+            </div>
         </div>
 
         <!--
@@ -1505,13 +1530,15 @@ export const EMAIL_HTML = `<!doctype html>
 
         <!-- Footer -->
         <div class="footer">
-            <div class="footer-credit">Game made with ❤️ by <a class="footer-author" href="https://ekimerton.github.io" target="_blank">Ekim</a></div>
-            <div class="footer-links">
-                <a class="account-link" href="https://inboxed.fun/account?token=default-dev-token">Manage Account & Preferences</a>
-                <span class="footer-dot" aria-hidden="true">&bull;</span>
-                <a class="account-link" href="https://inboxed.fun/updates" target="_blank">Patch Notes</a>
-                <span class="footer-dot" aria-hidden="true">&bull;</span>
+            <div class="footer-col">
+                <div class="footer-col-title">Account</div>
+                <a class="account-link" href="https://inboxed.fun/account?token=default-dev-token" target="_blank">Account &amp; Preferences</a>
+                <a class="account-link" href="https://inboxed.fun/privacy" target="_blank">Privacy Policy</a>
+            </div>
+            <div class="footer-col">
+                <div class="footer-col-title">Feedback</div>
                 <a class="account-link" href="https://forms.gle/o3rAMb56i7cL1T1n8" target="_blank">Give Feedback</a>
+                <a class="account-link" href="https://forms.gle/YoPVkYgR7cHwFUAP9" target="_blank">Suggest a Game</a>
             </div>
         </div>
     </div>
