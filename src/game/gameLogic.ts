@@ -117,8 +117,14 @@ export function buildShareText(
   return `Inboxed #${puzzle.id} ${trail} ${state.score}pts${streakPart} https://inboxed.fun`
 }
 
-// Helper to build standardized state payload for AMP list
-export function buildStatePayload(state: GameState, puzzle: DailyPuzzle, error?: string, streak?: number) {
+// Helper to build standardized state payload for AMP list / AMP form
+export function buildStatePayload(
+  state: GameState,
+  puzzle: DailyPuzzle,
+  error?: string,
+  streak?: number,
+  options?: { includeItems?: boolean; leaderboard?: any }
+) {
   const activeRevealedCount = state.hasWon ? puzzle.definitions.length : state.revealedCount
   const definitions = puzzle.definitions.map((def, i) => {
     const isRevealed = i < activeRevealedCount
@@ -171,10 +177,11 @@ export function buildStatePayload(state: GameState, puzzle: DailyPuzzle, error?:
     guessesHistory: state.guessesHistory || [],
     version: state.version || 0,
     updatedAt: state.updatedAt,
+    ...(options?.leaderboard !== undefined ? { leaderboard: options.leaderboard } : {}),
     ...(error ? { error } : {}),
   }
 
-  return { items: [statePayload], ...statePayload }
+  return options?.includeItems === false ? statePayload : { items: [statePayload], ...statePayload }
 }
 
 // Helper to initialize or retrieve game state for a user and puzzle/date
@@ -182,9 +189,9 @@ export async function getOrCreateGameState(
   kv: StorageBackend,
   userEmail: string,
   dateOrPuzzle?: string | number,
-  options?: { isDev?: boolean }
+  options?: { isDev?: boolean; puzzle?: DailyPuzzle }
 ): Promise<{ state: GameState; puzzle: DailyPuzzle; stateKey: string }> {
-  const puzzle = getDailyPuzzle(dateOrPuzzle, options)
+  const puzzle = options?.puzzle || getDailyPuzzle(dateOrPuzzle, options)
   const stateKey = `game:${puzzle.date}:${userEmail}`
 
   const stored = await kvGet(kv, stateKey)

@@ -1,11 +1,19 @@
-import { OAuth2Client } from 'google-auth-library'
-import { extractEmailDomain, getLeaderboardDomain, kvGet, kvPut, withKeyLock, type StorageBackend } from '../core'
+import {
+  extractBackends,
+  extractEmailDomain,
+  getLeaderboardDomain,
+  kvGet,
+  kvGetMany,
+  kvPut,
+  withKeyLock,
+  type StorageBackend,
+} from '../core'
 import type { UserSettings, SubscriberEntry } from '../core'
-import { getDailyPuzzle, getPuzzleById, getDateForPuzzleId } from '../game'
+import { getDailyPuzzle, getPuzzleById, getDateForPuzzleId, type DailyPuzzle } from '../game'
 import { getSubscribers } from './subscribers'
 import { getDomainLeaderboard } from './leaderboard'
 
-const client = new OAuth2Client()
+let oauthClient: any = null
 
 export const COMMON_EMAIL_DOMAINS = new Set([
   'aol.com', 'att.net', 'comcast.net', 'gmail.com', 'googlemail.com', 'hotmail.com',
@@ -48,7 +56,11 @@ export async function getUserEmail(c: any, parsedBody?: Record<string, any>): Pr
   if (authHeader && authHeader.startsWith('Bearer ')) {
     try {
       const token = authHeader.split(' ')[1]
-      const ticket = await client.verifyIdToken({
+      if (!oauthClient) {
+        const { OAuth2Client } = await import('google-auth-library')
+        oauthClient = new OAuth2Client()
+      }
+      const ticket = await oauthClient.verifyIdToken({
         idToken: token,
       })
       const payload = ticket.getPayload()
@@ -63,11 +75,9 @@ export async function getUserEmail(c: any, parsedBody?: Record<string, any>): Pr
   return 'player@company.com'
 }
 
-export async function getUserSettings(kv: StorageBackend, email: string): Promise<UserSettings> {
+export function normalizeUserSettings(email: string, existing: any): UserSettings {
   const cleanEmail = email.toLowerCase().trim()
   const domain = extractDomain(cleanEmail)
-  const userKey = `user:profile:${cleanEmail}`
-  const existing = await kvGet(kv, userKey)
   if (existing) {
     return {
       email: existing.email || cleanEmail,
@@ -99,6 +109,13 @@ export async function getUserSettings(kv: StorageBackend, email: string): Promis
   }
 }
 
+export async function getUserSettings(kv: StorageBackend, email: string): Promise<UserSettings> {
+  const cleanEmail = email.toLowerCase().trim()
+  const userKey = `user:profile:${cleanEmail}`
+  const existing = await kvGet(kv, userKey)
+  return normalizeUserSettings(cleanEmail, existing)
+}
+
 export async function updateUserSettings(kv: StorageBackend, settings: UserSettings): Promise<void> {
   const cleanEmail = settings.email.toLowerCase().trim()
   const key = `user:profile:${cleanEmail}`
@@ -111,13 +128,13 @@ export async function recordUserOpen(
   kv: StorageBackend,
   email: string,
   puzzleOrDate?: string | number,
-  options?: { isDev?: boolean }
+  options?: { isDev?: boolean; puzzle?: DailyPuzzle }
 ): Promise<UserSettings> {
   const cleanEmail = email.toLowerCase().trim()
   const key = `user:profile:${cleanEmail}`
   return withKeyLock(key, async () => {
     const profile = await getUserSettings(kv, cleanEmail)
-    const puzzle = getDailyPuzzle(puzzleOrDate, options)
+    const puzzle = options?.puzzle || getDailyPuzzle(puzzleOrDate, options)
     const puzzleId = String(puzzle.id)
     const dateStr = (options?.isDev && Number(puzzle.id) > 42)
       ? (getDateForPuzzleId(puzzleId, { isDev: true }) || puzzle.date)
@@ -194,49 +211,68 @@ export async function recordUserActivity(
 export async function recordUserSubmission(
   kv: StorageBackend,
   email: string,
-  puzzleOrDate?: string | number
+  puzzleOrDate?: string | number,
+  options?: { isDev?: boolean; puzzle?: DailyPuzzle }
 ): Promise<UserSettings> {
   const cleanEmail = email.toLowerCase().trim()
   const key = `user:profile:${cleanEmail}`
   return withKeyLock(key, async () => {
     const profile = await getUserSettings(kv, cleanEmail)
-    const puzzle = getDailyPuzzle(puzzleOrDate)
+    const puzzle = options?.puzzle || getDailyPuzzle(puzzleOrDate, options)
     const dateStr = puzzle.date
     const puzzleId = puzzle.id
 
+    let changed = false
+
     if (!profile.openedDates) {
       profile.openedDates = [dateStr]
+      changed = true
     } else if (!profile.openedDates.includes(dateStr)) {
       profile.openedDates.push(dateStr)
+      changed = true
     }
 
     if (!profile.openedPuzzles) {
       profile.openedPuzzles = [puzzleId]
+      changed = true
     } else if (!profile.openedPuzzles.includes(puzzleId)) {
       profile.openedPuzzles.push(puzzleId)
+      changed = true
     }
 
     if (!profile.playedDates) {
       profile.playedDates = [dateStr]
+      changed = true
     } else if (!profile.playedDates.includes(dateStr)) {
       profile.playedDates.push(dateStr)
+      changed = true
     }
 
     if (!profile.playedPuzzles) {
       profile.playedPuzzles = [puzzleId]
+      changed = true
     } else if (!profile.playedPuzzles.includes(puzzleId)) {
       profile.playedPuzzles.push(puzzleId)
+      changed = true
     }
 
     if (!profile.submittedPuzzles) {
       profile.submittedPuzzles = [puzzleId]
+      changed = true
     } else if (!profile.submittedPuzzles.includes(puzzleId)) {
       profile.submittedPuzzles.push(puzzleId)
+      changed = true
     }
 
-    profile.daysPlayed = Math.max(profile.playedDates.length, profile.playedPuzzles.length)
+    const newDaysPlayed = Math.max(profile.playedDates.length, profile.playedPuzzles.length)
+    if (profile.daysPlayed !== newDaysPlayed) {
+      profile.daysPlayed = newDaysPlayed
+      changed = true
+    }
 
-    await kvPut(kv, key, profile)
+    if (changed) {
+      await kvPut(kv, key, profile)
+    }
     return profile
   })
 }
@@ -244,10 +280,11 @@ export async function recordUserSubmission(
 export async function getUserStreak(
   kv: StorageBackend,
   email: string,
-  targetPuzzleId?: string | number
+  targetPuzzleId?: string | number,
+  options?: { preloadedSettings?: UserSettings }
 ): Promise<number> {
   const cleanEmail = email.toLowerCase().trim()
-  const settings = await getUserSettings(kv, cleanEmail)
+  const settings = options?.preloadedSettings || await getUserSettings(kv, cleanEmail)
 
   const playedNumbers = new Set<number>()
   for (const id of settings.playedPuzzles || []) {
@@ -269,35 +306,49 @@ export async function getUserStreak(
 
   if (isNaN(currentTargetNum) || currentTargetNum < 1) return 0
 
+  const domainKey = getLeaderboardDomain(extractDomain(cleanEmail))
+
   const didPlayPuzzle = async (checkNum: number): Promise<boolean> => {
     if (checkNum < 1) return false
     if (playedNumbers.has(checkNum)) {
       return true
     }
 
+    const gameKeys: string[] = []
     const staticPuzzle = getPuzzleById(checkNum)
     if (staticPuzzle) {
       const targetDate = getDateForPuzzleId(String(checkNum)) || staticPuzzle.date
-      const stateKey = `game:${targetDate}:${cleanEmail}`
-      const st = await kvGet(kv, stateKey)
+      gameKeys.push(`game:${targetDate}:${cleanEmail}`)
+      if (staticPuzzle.date !== targetDate) {
+        gameKeys.push(`game:${staticPuzzle.date}:${cleanEmail}`)
+      }
+    }
+
+    const lbKeys: string[] = [`leaderboard:${domainKey}:${checkNum}`]
+    if (domainKey === 'general') {
+      lbKeys.push(
+        `leaderboard:gmail.com:${checkNum}`,
+        `leaderboard:googlemail.com:${checkNum}`,
+        `leaderboard:yahoo.com:${checkNum}`
+      )
+    }
+
+    const batch = await kvGetMany(kv, [...gameKeys, ...lbKeys])
+
+    for (const gk of gameKeys) {
+      const st = batch.get(gk)
       if (st && (st.hasWon || st.guessCount > 0)) {
         playedNumbers.add(checkNum)
         return true
       }
-      if (staticPuzzle.date !== targetDate) {
-        const legacySt = await kvGet(kv, `game:${staticPuzzle.date}:${cleanEmail}`)
-        if (legacySt && (legacySt.hasWon || legacySt.guessCount > 0)) {
-          playedNumbers.add(checkNum)
-          return true
-        }
-      }
     }
 
-    const domain = extractDomain(cleanEmail)
-    const lb = await getDomainLeaderboard(kv, domain, String(checkNum))
-    if (lb && lb.some(e => e.email.toLowerCase() === cleanEmail)) {
-      playedNumbers.add(checkNum)
-      return true
+    for (const lk of lbKeys) {
+      const lb = batch.get(lk)
+      if (Array.isArray(lb) && lb.some((e: any) => e.email && e.email.toLowerCase() === cleanEmail)) {
+        playedNumbers.add(checkNum)
+        return true
+      }
     }
 
     return false
@@ -577,12 +628,33 @@ export async function getPlayerCount(kv: StorageBackend): Promise<number> {
 }
 
 export const DEV_TESTERS_KEY = 'dev:testers:list'
+const DEV_TESTERS_CACHE_TTL_MS = 60_000
+let devTestersCache: { list: string[]; expiresAt: number } | null = null
+
+export function clearDevTestersCache() {
+  devTestersCache = null
+}
 
 export async function getDevTesters(kv: StorageBackend): Promise<string[]> {
-  const data = await kvGet(kv, DEV_TESTERS_KEY)
-  const list = Array.isArray(data)
-    ? data.map((e: any) => String(e).toLowerCase().trim()).filter(Boolean)
-    : []
+  const { db, kv: kvBinding } = extractBackends(kv)
+  const hasPersistentBackend = Boolean(db || kvBinding)
+
+  let list: string[]
+  if (hasPersistentBackend && devTestersCache && Date.now() < devTestersCache.expiresAt) {
+    list = devTestersCache.list
+  } else {
+    const data = await kvGet(kv, DEV_TESTERS_KEY)
+    list = Array.isArray(data)
+      ? data.map((e: any) => String(e).toLowerCase().trim()).filter(Boolean)
+      : []
+    if (hasPersistentBackend) {
+      devTestersCache = {
+        list,
+        expiresAt: Date.now() + DEV_TESTERS_CACHE_TTL_MS,
+      }
+    }
+  }
+
   const envDevList = (process.env.DEV_TESTERS || '')
     .split(/[,;\s]+/)
     .map(e => e.toLowerCase().trim())
@@ -601,10 +673,12 @@ export async function addDevTester(kv: StorageBackend, email: string): Promise<s
   if (!email) return getDevTesters(kv)
   const cleanEmail = email.toLowerCase().trim()
   return withKeyLock(DEV_TESTERS_KEY, async () => {
+    clearDevTestersCache()
     const list = await getDevTesters(kv)
     if (!list.includes(cleanEmail)) {
       list.push(cleanEmail)
       await kvPut(kv, DEV_TESTERS_KEY, list)
+      clearDevTestersCache()
     }
     return list
   })
@@ -614,10 +688,12 @@ export async function removeDevTester(kv: StorageBackend, email: string): Promis
   if (!email) return getDevTesters(kv)
   const cleanEmail = email.toLowerCase().trim()
   return withKeyLock(DEV_TESTERS_KEY, async () => {
+    clearDevTestersCache()
     let list = await getDevTesters(kv)
     if (list.includes(cleanEmail)) {
       list = list.filter(e => e !== cleanEmail)
       await kvPut(kv, DEV_TESTERS_KEY, list)
+      clearDevTestersCache()
     }
     return list
   })

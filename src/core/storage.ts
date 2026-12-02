@@ -86,7 +86,11 @@ export async function withKeyLock<T>(key: string, fn: () => Promise<T>): Promise
   }
 }
 
-export async function kvGet(storage: StorageBackend, key: string): Promise<any> {
+export async function kvGet(
+  storage: StorageBackend,
+  key: string,
+  options?: { skipKvFallback?: boolean }
+): Promise<any> {
   const { db, kv } = extractBackends(storage)
 
   // 1. Prioritize D1 for strong read-after-write consistency
@@ -109,7 +113,7 @@ export async function kvGet(storage: StorageBackend, key: string): Promise<any> 
       }
 
       // Auto-heal / backfill from KV if key not yet present in D1
-      if (kv) {
+      if (kv && !options?.skipKvFallback) {
         const kvVal = await withTimeout(kv.get(key, { type: 'json' }), 2500)
         if (kvVal !== null && kvVal !== undefined) {
           const safeVal = safeClone(kvVal)
@@ -149,10 +153,122 @@ export async function kvGet(storage: StorageBackend, key: string): Promise<any> 
   return memVal !== undefined && memVal !== null ? safeClone(memVal) : null
 }
 
+/**
+ * Batch-fetches multiple keys in a single D1 query (chunked at 90 bind params)
+ * to avoid sequential N+1 storage round trips.
+ */
+export async function kvGetMany(
+  storage: StorageBackend,
+  keys: string[],
+  options?: { skipKvFallback?: boolean }
+): Promise<Map<string, any>> {
+  const result = new Map<string, any>()
+  const uniqueKeys = Array.from(new Set(keys.filter(Boolean)))
+  if (uniqueKeys.length === 0) return result
+
+  const { db, kv } = extractBackends(storage)
+
+  if (db) {
+    const CHUNK_SIZE = 90
+    let canBatch = true
+    try {
+      for (let i = 0; i < uniqueKeys.length; i += CHUNK_SIZE) {
+        const chunk = uniqueKeys.slice(i, i + CHUNK_SIZE)
+        const placeholders = chunk.map(() => '?').join(', ')
+        const stmt = db
+          .prepare(`SELECT key, value FROM kv_store WHERE key IN (${placeholders})`)
+          .bind(...chunk)
+
+        if (typeof (stmt as any).all !== 'function') {
+          canBatch = false
+          break
+        }
+
+        const res = await (stmt as any).all()
+        const rows: Array<{ key: string; value: string }> = Array.isArray(res) ? res : (res?.results || [])
+        for (const row of rows) {
+          if (row && row.key && row.value !== undefined && row.value !== null) {
+            try {
+              const parsed = JSON.parse(row.value)
+              MEMORY_STORE.set(row.key, safeClone(parsed))
+              result.set(row.key, safeClone(parsed))
+            } catch {
+              MEMORY_STORE.set(row.key, row.value)
+              result.set(row.key, row.value)
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[D1 Batch Read Warning] Failed batch reading from D1, falling back:', err)
+      canBatch = false
+    }
+
+    if (!canBatch) {
+      result.clear()
+      const entries = await Promise.all(
+        uniqueKeys.map(async (k) => [k, await kvGet(storage, k, options)] as const)
+      )
+      for (const [k, v] of entries) {
+        if (v !== null && v !== undefined) {
+          result.set(k, v)
+        }
+      }
+      return result
+    }
+
+    if (kv && !options?.skipKvFallback) {
+      const missingKeys = uniqueKeys.filter((k) => !result.has(k))
+      if (missingKeys.length > 0) {
+        const kvEntries = await Promise.all(
+          missingKeys.map(async (k) => {
+            try {
+              const kvVal = await withTimeout(kv.get(k, { type: 'json' }), 2500)
+              if (kvVal !== null && kvVal !== undefined) {
+                const safeVal = safeClone(kvVal)
+                MEMORY_STORE.set(k, safeVal)
+                db.prepare(
+                  'INSERT INTO kv_store (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+                )
+                  .bind(k, JSON.stringify(safeVal), new Date().toISOString())
+                  .run()
+                  .catch((err) => console.warn(`[Auto-heal D1 error for ${k}]:`, err))
+                return [k, safeVal] as const
+              }
+            } catch (err) {
+              console.warn(`[KV Batch Fallback Warning] Failed reading ${k} from KV:`, err)
+            }
+            return [k, null] as const
+          })
+        )
+        for (const [k, v] of kvEntries) {
+          if (v !== null && v !== undefined) {
+            result.set(k, v)
+          }
+        }
+      }
+    }
+
+    return result
+  }
+
+  const entries = await Promise.all(
+    uniqueKeys.map(async (k) => [k, await kvGet(storage, k, options)] as const)
+  )
+  for (const [k, v] of entries) {
+    if (v !== null && v !== undefined) {
+      result.set(k, v)
+    }
+  }
+  return result
+}
+
 export async function kvPut(storage: StorageBackend, key: string, value: any): Promise<void> {
   const cloned = safeClone(value)
   MEMORY_STORE.set(key, cloned)
   const { db, kv } = extractBackends(storage)
+
+  let d1Succeeded = false
 
   // 1. Write to D1 (primary strongly consistent store)
   if (db) {
@@ -164,13 +280,14 @@ export async function kvPut(storage: StorageBackend, key: string, value: any): P
         )
         .bind(key, valStr, new Date().toISOString())
         .run()
+      d1Succeeded = true
     } catch (err) {
       console.error(`[D1 Write Error] Failed writing ${key} to D1:`, err)
     }
   }
 
-  // 2. Dual-write to KV (as safe backup during transition)
-  if (kv) {
+  // 2. Fallback to KV only when D1 is absent or failed
+  if (kv && !d1Succeeded) {
     try {
       await withTimeout(kv.put(key, JSON.stringify(cloned)), 2500)
     } catch (err) {
@@ -183,25 +300,34 @@ export async function kvDelete(storage: StorageBackend, key: string): Promise<vo
   MEMORY_STORE.delete(key)
   const { db, kv } = extractBackends(storage)
 
+  const ops: Promise<any>[] = []
+
   if (db) {
-    try {
-      await db.prepare('DELETE FROM kv_store WHERE key = ?').bind(key).run()
-    } catch (err) {
-      console.error(`[D1 Delete Error] Failed deleting ${key} from D1:`, err)
-    }
+    ops.push(
+      db
+        .prepare('DELETE FROM kv_store WHERE key = ?')
+        .bind(key)
+        .run()
+        .catch((err) => console.error(`[D1 Delete Error] Failed deleting ${key} from D1:`, err))
+    )
   }
 
   if (kv) {
-    try {
-      await kv.delete(key)
-    } catch (err) {
-      console.warn(`[KV Error] Failed deleting ${key} from KV:`, err)
-    }
+    ops.push(
+      kv
+        .delete(key)
+        .catch((err) => console.warn(`[KV Error] Failed deleting ${key} from KV:`, err))
+    )
+  }
+
+  if (ops.length > 0) {
+    await Promise.all(ops)
   }
 }
 
 // Aliases for clear semantic usage
 export const dbGet = kvGet
+export const dbGetMany = kvGetMany
 export const dbPut = kvPut
 export const dbDelete = kvDelete
 

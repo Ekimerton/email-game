@@ -54,7 +54,8 @@ export async function buildPuzzleEmailContent(
       `<strong>${leaderboardPillLabel}</strong>`
     )
     .replaceAll('USER_DOMAIN_PLACEHOLDER', activeLb.name)
-    .replaceAll('<div class="leaderboard-title">Global Leaderboard</div>', `<div class="leaderboard-title">${leaderboardTitle}</div>`)
+    .replaceAll("'Global Leaderboard'", `'${leaderboardTitle}'`)
+    .replaceAll('>Global Leaderboard<', `>${leaderboardTitle}<`)
     .replaceAll('USER_COMPANY_DOMAIN_PLACEHOLDER', companyDomain)
     .replaceAll('USER_DATE_PLACEHOLDER', puzzle.date)
     .replaceAll('USER_PUZZLE_ID_PLACEHOLDER', puzzle.id)
@@ -100,18 +101,20 @@ export async function buildPuzzleEmailContent(
   }
 
   const placeholderTabsHtml = puzzle.definitions.map((_, i) => {
+    const num = i + 1
     const isFirst = i === 0
     const activeClass = isFirst ? ' active unlocked' : ' locked'
-    return `<button type="button" class="clue-tab-btn${activeClass}">${i + 1}</button>`
+    return `<button type="button" class="clue-tab-btn${activeClass}" [class]="'clue-tab-btn ' + ((gameState.revealedCount || 1) >= ${num} ? 'unlocked' : 'locked') + ((clueView.activeClue || 1) == ${num} ? ' active' : '')" on="tap:AMP.setState({ clueView: { activeClue: ${num} } })">${num}</button>`
   }).join('')
 
   const placeholderClueCardsHtml = puzzle.definitions.map((def, i) => {
+    const num = i + 1
     const isFirst = i === 0
     const isRevealed = i === 0
     const hiddenAttr = isFirst ? '' : ' hidden'
     const textClass = isRevealed ? 'clue-text' : 'clue-text blurred'
     const text = isRevealed ? def : getRedactedText(def)
-    return `<div class="clue-content"${hiddenAttr}><div class="${textClass}" [class]="'clue-text' + ((gameState.revealedCount || 1) >= ${i + 1} ? '' : ' blurred')">${text}</div></div>`
+    return `<div class="clue-content"${hiddenAttr} [hidden]="(clueView.activeClue || 1) != ${num}"><div class="${textClass}" [class]="'clue-text' + ((gameState.revealedCount || 1) >= ${num} ? '' : ' blurred')"><span class="clue-text-static" [hidden]="gameState.definitions != null">${text}</span><span class="clue-text-live" hidden [hidden]="gameState.definitions == null" [text]="(gameState.definitions && gameState.definitions[${i}]) ? gameState.definitions[${i}].text : ''"></span></div></div>`
   }).join('')
 
   const placeholderDefsHtml = `<div class="active-clue-card">${placeholderClueCardsHtml}</div><div class="clue-tabs-bar">${placeholderTabsHtml}</div>`
@@ -121,7 +124,7 @@ export async function buildPuzzleEmailContent(
     const isRevealed = char !== '_' && char !== ''
     const displayedChar = isRevealed ? char : ''
     const revClass = isRevealed ? ' tile-revealed' : ''
-    return `<span class="mask-tile${revClass}" [class]="'mask-tile ' + ((typed.word || '').slice(${index}, ${index + 1}) ? 'tile-typed' : '${isRevealed ? 'tile-revealed' : ''}')" [text]="(typed.word || '').slice(${index}, ${index + 1}) || '${displayedChar}'">${displayedChar}</span>`
+    return `<span class="mask-tile${revClass}" [class]="'mask-tile ' + ((typed.word || '').slice(${index}, ${index + 1}) ? 'tile-typed' : ((gameState.letterMask && gameState.letterMask[${index}] != '_') ? 'tile-revealed' : '${isRevealed ? 'tile-revealed' : ''}'))" [text]="(typed.word || '').slice(${index}, ${index + 1}) || ((gameState.letterMask && gameState.letterMask[${index}] != '_') ? gameState.letterMask[${index}] : '${displayedChar}')">${displayedChar}</span>`
   }).join('')
   ampHtml = ampHtml.replaceAll('__PLACEHOLDER_MASK_TILES__', placeholderMaskHtml)
 

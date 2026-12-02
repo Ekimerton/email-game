@@ -1,9 +1,16 @@
 import type { Hono } from 'hono'
-import { kvPut, withKeyLock, getLeaderboardDomain, type Bindings, type LeaderboardEntry } from '../core'
+import {
+  kvGetMany,
+  kvPut,
+  withKeyLock,
+  type Bindings,
+  type LeaderboardEntry,
+  type StorageBackend,
+  type UserSettings,
+} from '../core'
 import {
   GAME_MESSAGES,
   LAUNCH_DATE,
-  formatPrettyDate,
   getDailyPuzzle,
   getPuzzleById,
   getPuzzleDateForSendCron,
@@ -17,9 +24,9 @@ import {
 } from '../game'
 import {
   getUserEmail,
-  extractDomain,
   formatDisplayEmail,
   getUserSettings,
+  normalizeUserSettings,
   getDomainLeaderboard,
   updateDomainLeaderboard,
   isDevTester,
@@ -35,15 +42,199 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
     return puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
   }
 
+  const getHotStorage = (env: Bindings | undefined): StorageBackend => {
+    if (env?.DB) {
+      return { DB: env.DB }
+    }
+    return env
+  }
+
+  const scheduleBackground = async (c: any, task: () => Promise<any>): Promise<void> => {
+    let ctx: ExecutionContext | undefined
+    try {
+      ctx = c.executionCtx
+    } catch {
+      ctx = undefined
+    }
+    if (ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(
+        task().catch((err) => console.error('[Background Task Error]:', err))
+      )
+    } else {
+      await task()
+    }
+  }
+
+  const resolveGamePuzzle = async (
+    c: any,
+    storage: StorageBackend,
+    userEmail: string,
+    puzzleParam?: string,
+    dateParam?: string
+  ): Promise<{ puzzle: DailyPuzzle; isDev: boolean; target: string }> => {
+    const target = resolveGameTarget(c, puzzleParam, dateParam)
+    const cleanPuzzle = puzzleParam?.trim()
+    const cleanDate = dateParam?.trim()
+    if (cleanPuzzle && cleanDate && /^#?\d+$/.test(cleanPuzzle) && /^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+      const found = getPuzzleById(cleanPuzzle)
+      if (found) {
+        return {
+          puzzle: { ...found, date: cleanDate },
+          isDev: false,
+          target,
+        }
+      }
+    }
+    const isDev = await isDevTester(storage, userEmail)
+    const puzzle = getDailyPuzzle(target, { isDev })
+    return { puzzle, isDev, target }
+  }
+
+  const buildLeaderboardPayload = async (
+    storage: StorageBackend,
+    userEmail: string,
+    puzzle: DailyPuzzle,
+    requestedDomain?: string,
+    options?: {
+      preloadedSettings?: UserSettings
+      preloadedLeaderboard?: LeaderboardEntry[]
+      currentPlayerStreak?: number
+      hasWonOverride?: boolean
+      isDev?: boolean
+    }
+  ) => {
+    const cleanUserEmail = userEmail.toLowerCase().trim()
+
+    const [userSettings, userStateData] = await Promise.all([
+      options?.preloadedSettings
+        ? Promise.resolve(options.preloadedSettings)
+        : getUserSettings(storage, userEmail),
+      options?.hasWonOverride !== undefined
+        ? Promise.resolve(null)
+        : getOrCreateGameState(storage, userEmail, puzzle.date, { isDev: options?.isDev, puzzle }),
+    ])
+
+    const activeLb = getEffectiveLeaderboard(userSettings, requestedDomain)
+    const domain = activeLb.key
+    const displayDomain = activeLb.name
+
+    const leaderboard = options?.preloadedLeaderboard
+      ? options.preloadedLeaderboard
+      : await getDomainLeaderboard(storage, domain, puzzle.id, puzzle.date)
+
+    // Batch-fetch all leaderboard entry profiles in a single D1 query
+    const profileKeyByEmail = new Map<string, string>()
+    const profileKeysToFetch: string[] = []
+    for (const entry of leaderboard) {
+      const cleanEntryEmail = entry.email.toLowerCase().trim()
+      if (options?.preloadedSettings && cleanEntryEmail === cleanUserEmail) {
+        continue
+      }
+      const pKey = `user:profile:${cleanEntryEmail}`
+      if (!profileKeyByEmail.has(cleanEntryEmail)) {
+        profileKeyByEmail.set(cleanEntryEmail, pKey)
+        profileKeysToFetch.push(pKey)
+      }
+    }
+
+    const profileBatch = profileKeysToFetch.length > 0
+      ? await kvGetMany(storage, profileKeysToFetch)
+      : new Map<string, any>()
+
+    const settingsByEmail = new Map<string, UserSettings>()
+    if (options?.preloadedSettings) {
+      settingsByEmail.set(cleanUserEmail, options.preloadedSettings)
+    }
+    for (const [cleanEntryEmail, pKey] of profileKeyByEmail.entries()) {
+      settingsByEmail.set(cleanEntryEmail, normalizeUserSettings(cleanEntryEmail, profileBatch.get(pKey)))
+    }
+
+    const visibleEntriesWithSettings = leaderboard.map((entry) => {
+      const cleanEntryEmail = entry.email.toLowerCase().trim()
+      const entrySettings = settingsByEmail.get(cleanEntryEmail) || normalizeUserSettings(cleanEntryEmail, null)
+      return {
+        entry,
+        showOnLeaderboard: entrySettings.showOnLeaderboard,
+        hideEmailOnLeaderboard: Boolean(entrySettings.hideEmailOnLeaderboard),
+      }
+    })
+
+    const allItems = visibleEntriesWithSettings
+      .filter(item => item.showOnLeaderboard)
+      .map((item, index) => {
+        const isCurrentPlayer = item.entry.email.toLowerCase() === cleanUserEmail
+        const displayEmail = item.hideEmailOnLeaderboard
+          ? 'Anonymous Player'
+          : formatDisplayEmail(item.entry.email)
+        return {
+          rank: index + 1,
+          displayEmail,
+          score: `${item.entry.score} points`,
+          email: item.hideEmailOnLeaderboard ? 'Anonymous Player' : item.entry.email,
+          rawEmail: item.entry.email,
+          isCurrentPlayer,
+        }
+      })
+
+    const top5 = allItems.slice(0, 5)
+    const currentPlayerItem = allItems.find(item => item.isCurrentPlayer)
+
+    const visibleItems = [...top5]
+    if (currentPlayerItem && !top5.some(item => item.isCurrentPlayer)) {
+      visibleItems.push(currentPlayerItem)
+    }
+
+    const items = await Promise.all(
+      visibleItems.map(async ({ rawEmail, ...publicItem }) => {
+        const cleanRaw = rawEmail.toLowerCase().trim()
+        const userStreak = (options?.currentPlayerStreak !== undefined && cleanRaw === cleanUserEmail)
+          ? options.currentPlayerStreak
+          : await getUserStreak(storage, rawEmail, puzzle.id, {
+              preloadedSettings: settingsByEmail.get(cleanRaw),
+            })
+        const hasStreak = userStreak >= 2
+        return {
+          ...publicItem,
+          hasStreak,
+          ...(hasStreak ? { streak: userStreak, streakBadge: `🔥 ${userStreak}` } : {}),
+        }
+      })
+    )
+
+    const hasWon = options?.hasWonOverride !== undefined
+      ? options.hasWonOverride
+      : Boolean(userStateData?.state?.hasWon || currentPlayerItem)
+    const isSoloDomainPlayer = activeLb.type === 'domain' && allItems.length === 1 && Boolean(currentPlayerItem)
+    const soloNudgeText = isSoloDomainPlayer
+      ? `You're #1 at ${displayDomain} (only player today) — forward this email to challenge a coworker!`
+      : ''
+    const leaderboardTitle =
+      activeLb.type === 'custom'
+        ? 'Custom Leaderboard'
+        : activeLb.type === 'domain'
+        ? 'Domain Leaderboard'
+        : 'Global Leaderboard'
+
+    return {
+      domain: displayDomain,
+      leaderboardTitle,
+      date: puzzle.date,
+      puzzleId: puzzle.id,
+      hasWon,
+      isSoloDomainPlayer,
+      soloNudgeText,
+      players: items,
+    }
+  }
+
   // Get game state
   app.get('/api/state', async (c) => {
     try {
+      const hotStorage = getHotStorage(c.env)
       const userEmail = await getUserEmail(c)
       const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
       const dateParam = c.req.query('date')
-      const target = resolveGameTarget(c, puzzleParam, dateParam)
-      const isDev = await isDevTester(c.env, userEmail)
-      const puzzle = getDailyPuzzle(target, { isDev })
+      const { puzzle, isDev, target } = await resolveGamePuzzle(c, hotStorage, userEmail, puzzleParam, dateParam)
       const stateKey = `game:${puzzle.date}:${userEmail}`
 
       const hasExplicitUser = Boolean(
@@ -53,13 +244,13 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         (c.req.query('__amp_source_origin') && !c.req.query('__amp_source_origin')?.includes('amp@gmail.dev'))
       )
       if (hasExplicitUser && userEmail && userEmail.includes('@')) {
-        await recordUserOpen(c.env, userEmail, target, { isDev })
+        await scheduleBackground(c, () => recordUserOpen(hotStorage, userEmail, target, { isDev, puzzle }))
       }
 
       const payload = await withKeyLock(stateKey, async () => {
-        const { state } = await getOrCreateGameState(c.env, userEmail, target, { isDev })
+        const { state } = await getOrCreateGameState(hotStorage, userEmail, target, { isDev, puzzle })
         const userStreak = (state.hasWon && !state.shareText?.startsWith('Inboxed #'))
-          ? await getUserStreak(c.env, userEmail, puzzle.id)
+          ? await getUserStreak(hotStorage, userEmail, puzzle.id)
           : undefined
         return buildStatePayload(state, puzzle, undefined, userStreak)
       })
@@ -74,38 +265,43 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
   // Submit guess
   app.post('/api/guess', async (c) => {
     try {
+      const hotStorage = getHotStorage(c.env)
       const body = await c.req.parseBody()
       const userEmail = await getUserEmail(c, body)
       const guess = (body['user-guess'] as string || '').toUpperCase().trim()
       const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id') || (body['puzzle'] as string) || (body['puzzleId'] as string) || (body['id'] as string)
       const dateParam = c.req.query('date') || (body['date'] as string)
       const requestedDomain = c.req.query('domain') || (body['domain'] as string)
-      const target = resolveGameTarget(c, puzzleParam, dateParam)
-      const domain = extractDomain(userEmail)
-      const isDev = await isDevTester(c.env, userEmail)
-      const puzzle = getDailyPuzzle(target, { isDev })
+      const { puzzle, isDev, target } = await resolveGamePuzzle(c, hotStorage, userEmail, puzzleParam, dateParam)
       const stateKey = `game:${puzzle.date}:${userEmail}`
 
       const payload = await withKeyLock(stateKey, async () => {
         const { state } = await getOrCreateGameState(
-          c.env,
+          hotStorage,
           userEmail,
           target,
-          { isDev }
+          { isDev, puzzle }
         )
 
         if (state.hasWon) {
-          return buildStatePayload(state, puzzle)
+          const lbPayload = await buildLeaderboardPayload(hotStorage, userEmail, puzzle, requestedDomain, {
+            hasWonOverride: true,
+            isDev,
+          })
+          return buildStatePayload(state, puzzle, undefined, undefined, { includeItems: false, leaderboard: lbPayload })
         }
 
         const isSynonym = isPuzzleSynonym(puzzle, guess)
 
         if (!guess || (guess.length !== puzzle.word.length && !isSynonym)) {
-          state.lastMessage = GAME_MESSAGES.invalidLength(puzzle.word.length)
-          state.version = (state.version || 0) + 1
-          state.updatedAt = new Date().toISOString()
-          await kvPut(c.env, stateKey, state)
-          return buildStatePayload(state, puzzle, state.lastMessage)
+          const errMsg = GAME_MESSAGES.invalidLength(puzzle.word.length)
+          const errorState = {
+            ...state,
+            lastMessage: errMsg,
+            version: state.version || 0,
+            updatedAt: new Date().toISOString(),
+          }
+          return buildStatePayload(errorState, puzzle, errMsg, undefined, { includeItems: false })
         }
 
         const alreadyGuessed = (state.guessedWords || []).some(
@@ -115,11 +311,14 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         )
 
         if (alreadyGuessed) {
-          state.lastMessage = GAME_MESSAGES.alreadyGuessed(guess)
-          state.version = (state.version || 0) + 1
-          state.updatedAt = new Date().toISOString()
-          await kvPut(c.env, stateKey, state)
-          return buildStatePayload(state, puzzle, state.lastMessage)
+          const errMsg = GAME_MESSAGES.alreadyGuessed(guess)
+          const errorState = {
+            ...state,
+            lastMessage: errMsg,
+            version: state.version || 0,
+            updatedAt: new Date().toISOString(),
+          }
+          return buildStatePayload(errorState, puzzle, errMsg, undefined, { includeItems: false })
         }
 
         const statuses = evaluateGuess(puzzle.word, guess)
@@ -144,9 +343,7 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         state.letterMask = newMask
         state.version = (state.version || 0) + 1
         state.updatedAt = new Date().toISOString()
-        await recordUserSubmission(c.env, userEmail, puzzle.id)
 
-        let userStreak: number | undefined = undefined
         if (isCorrect) {
           state.hasWon = true
           state.revealedCount = puzzle.definitions.length
@@ -159,8 +356,8 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
           state.letterMask = puzzle.word.split('')
           state.lastMessage = GAME_MESSAGES.puzzleSolved(puzzle.word, state.guessCount, state.score)
 
-          const userSettings = await getUserSettings(c.env, userEmail)
-          const activeLb = getEffectiveLeaderboard(userSettings, requestedDomain)
+          const profile = await recordUserSubmission(hotStorage, userEmail, puzzle.id, { puzzle })
+          const activeLb = getEffectiveLeaderboard(profile, requestedDomain)
 
           const leaderboardEntry: LeaderboardEntry = {
             email: userEmail,
@@ -171,34 +368,53 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
             wonAt: new Date().toISOString(),
           }
 
-          await updateDomainLeaderboard(
-            c.env,
-            activeLb.key,
-            puzzle.id,
-            leaderboardEntry
-          )
+          const [topList, userStreak] = await Promise.all([
+            updateDomainLeaderboard(
+              hotStorage,
+              activeLb.key,
+              puzzle.id,
+              leaderboardEntry
+            ),
+            getUserStreak(hotStorage, userEmail, puzzle.id, { preloadedSettings: profile }),
+          ])
 
-          userStreak = await getUserStreak(c.env, userEmail, puzzle.id)
           state.shareText = buildShareText(state, puzzle, userStreak)
-        } else {
-          if (state.revealedCount < puzzle.definitions.length) {
-            state.revealedCount += 1
-          }
-          state.score = calculateScore(
-            state.guessCount,
-            state.hintsUsed,
-            state.synonymGuessesCount || 0,
-            false
-          )
-          if (isSynonym) {
-            state.lastMessage = GAME_MESSAGES.synonymGuess(guess)
-          } else {
-            state.lastMessage = GAME_MESSAGES.incorrectGuess(guess)
-          }
+
+          const [, lbPayload] = await Promise.all([
+            kvPut(hotStorage, stateKey, state),
+            buildLeaderboardPayload(hotStorage, userEmail, puzzle, requestedDomain, {
+              preloadedSettings: profile,
+              preloadedLeaderboard: topList,
+              currentPlayerStreak: userStreak,
+              hasWonOverride: true,
+              isDev,
+            }),
+          ])
+
+          return buildStatePayload(state, puzzle, undefined, userStreak, {
+            includeItems: false,
+            leaderboard: lbPayload,
+          })
         }
 
-        await kvPut(c.env, stateKey, state)
-        return buildStatePayload(state, puzzle, undefined, userStreak)
+        if (state.revealedCount < puzzle.definitions.length) {
+          state.revealedCount += 1
+        }
+        state.score = calculateScore(
+          state.guessCount,
+          state.hintsUsed,
+          state.synonymGuessesCount || 0,
+          false
+        )
+        if (isSynonym) {
+          state.lastMessage = GAME_MESSAGES.synonymGuess(guess)
+        } else {
+          state.lastMessage = GAME_MESSAGES.incorrectGuess(guess)
+        }
+
+        await kvPut(hotStorage, stateKey, state)
+        await scheduleBackground(c, () => recordUserSubmission(hotStorage, userEmail, puzzle.id, { puzzle }))
+        return buildStatePayload(state, puzzle, undefined, undefined, { includeItems: false })
       })
 
       return c.json(payload)
@@ -211,25 +427,24 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
   // Request Letter Hint
   app.post('/api/hint', async (c) => {
     try {
+      const hotStorage = getHotStorage(c.env)
       const body = await c.req.parseBody()
       const userEmail = await getUserEmail(c, body)
       const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id') || (body['puzzle'] as string) || (body['puzzleId'] as string) || (body['id'] as string)
       const dateParam = c.req.query('date') || (body['date'] as string)
-      const target = resolveGameTarget(c, puzzleParam, dateParam)
-      const isDev = await isDevTester(c.env, userEmail)
-      const puzzle = getDailyPuzzle(target, { isDev })
+      const { puzzle, isDev, target } = await resolveGamePuzzle(c, hotStorage, userEmail, puzzleParam, dateParam)
       const stateKey = `game:${puzzle.date}:${userEmail}`
 
       const payload = await withKeyLock(stateKey, async () => {
         const { state } = await getOrCreateGameState(
-          c.env,
+          hotStorage,
           userEmail,
           target,
-          { isDev }
+          { isDev, puzzle }
         )
 
         if (state.hasWon) {
-          return buildStatePayload(state, puzzle)
+          return buildStatePayload(state, puzzle, undefined, undefined, { includeItems: false })
         }
 
         const unrevealedIndices: number[] = []
@@ -240,11 +455,13 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         }
 
         if (unrevealedIndices.length === 0) {
-          state.lastMessage = GAME_MESSAGES.allLettersRevealed
-          state.version = (state.version || 0) + 1
-          state.updatedAt = new Date().toISOString()
-          await kvPut(c.env, stateKey, state)
-          return buildStatePayload(state, puzzle)
+          const allRevState = {
+            ...state,
+            lastMessage: GAME_MESSAGES.allLettersRevealed,
+            version: state.version || 0,
+            updatedAt: new Date().toISOString(),
+          }
+          return buildStatePayload(allRevState, puzzle, undefined, undefined, { includeItems: false })
         }
 
         const targetIdx = unrevealedIndices[0]
@@ -262,10 +479,10 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         state.lastMessage = GAME_MESSAGES.hintRevealed(targetIdx + 1, puzzle.word[targetIdx])
         state.version = (state.version || 0) + 1
         state.updatedAt = new Date().toISOString()
-        await recordUserSubmission(c.env, userEmail, puzzle.id)
 
-        await kvPut(c.env, stateKey, state)
-        return buildStatePayload(state, puzzle)
+        await kvPut(hotStorage, stateKey, state)
+        await scheduleBackground(c, () => recordUserSubmission(hotStorage, userEmail, puzzle.id, { puzzle }))
+        return buildStatePayload(state, puzzle, undefined, undefined, { includeItems: false })
       })
 
       return c.json(payload)
@@ -278,99 +495,16 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
   // Endpoint to fetch domain leaderboard directly (with privacy filter check)
   app.get('/api/leaderboard', async (c) => {
     try {
+      const hotStorage = getHotStorage(c.env)
       const userEmail = await getUserEmail(c)
       const requestedDomain = c.req.query('domain')
-      const isDev = await isDevTester(c.env, userEmail)
       const puzzleIdParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
       const dateParam = c.req.query('date')
 
-      let puzzle: DailyPuzzle
-      if (puzzleIdParam) {
-        puzzle = getDailyPuzzle(puzzleIdParam, { isDev }) || getPuzzleById(puzzleIdParam)
-      } else {
-        puzzle = getDailyPuzzle(resolveGameTarget(c, undefined, dateParam), { isDev })
-      }
+      const { puzzle, isDev } = await resolveGamePuzzle(c, hotStorage, userEmail, puzzleIdParam, dateParam)
+      const resolvedPuzzle = puzzle || (puzzleIdParam ? getPuzzleById(puzzleIdParam) : undefined) || getDailyPuzzle(resolveGameTarget(c, undefined, dateParam))
 
-      const userSettings = await getUserSettings(c.env, userEmail)
-      const activeLb = getEffectiveLeaderboard(userSettings, requestedDomain)
-      const domain = activeLb.key
-      const displayDomain = activeLb.name
-
-      const leaderboard = await getDomainLeaderboard(c.env, domain, puzzle.id, puzzle.date)
-
-      // Filter out users who chose to hide themselves from the leaderboard
-      const visibleEntriesWithSettings = await Promise.all(
-        leaderboard.map(async (entry) => {
-          const entrySettings = await getUserSettings(c.env, entry.email)
-          return {
-            entry,
-            showOnLeaderboard: entrySettings.showOnLeaderboard,
-            hideEmailOnLeaderboard: Boolean(entrySettings.hideEmailOnLeaderboard),
-          }
-        })
-      )
-
-      const allItems = visibleEntriesWithSettings
-        .filter(item => item.showOnLeaderboard)
-        .map((item, index) => {
-          const isCurrentPlayer = item.entry.email.toLowerCase() === userEmail.toLowerCase()
-          const displayEmail = item.hideEmailOnLeaderboard
-            ? 'Anonymous Player'
-            : formatDisplayEmail(item.entry.email)
-          return {
-            rank: index + 1,
-            displayEmail,
-            score: `${item.entry.score} points`,
-            email: item.hideEmailOnLeaderboard ? 'Anonymous Player' : item.entry.email,
-            rawEmail: item.entry.email,
-            isCurrentPlayer,
-          }
-        })
-
-      const top5 = allItems.slice(0, 5)
-      const currentPlayerItem = allItems.find(item => item.isCurrentPlayer)
-
-      const visibleItems = [...top5]
-      if (currentPlayerItem && !top5.some(item => item.isCurrentPlayer)) {
-        visibleItems.push(currentPlayerItem)
-      }
-
-      const items = await Promise.all(
-        visibleItems.map(async ({ rawEmail, ...publicItem }) => {
-          const userStreak = await getUserStreak(c.env, rawEmail, puzzle.id)
-          const hasStreak = userStreak >= 2
-          return {
-            ...publicItem,
-            hasStreak,
-            ...(hasStreak ? { streak: userStreak, streakBadge: `🔥 ${userStreak}` } : {}),
-          }
-        })
-      )
-
-      const { state: userState } = await getOrCreateGameState(c.env, userEmail, puzzle.date, { isDev })
-
-      const hasWon = Boolean(userState.hasWon || currentPlayerItem)
-      const isSoloDomainPlayer = activeLb.type === 'domain' && allItems.length === 1 && Boolean(currentPlayerItem)
-      const soloNudgeText = isSoloDomainPlayer
-        ? `You're #1 at ${displayDomain} (only player today) — forward this email to challenge a coworker!`
-        : ''
-      const leaderboardTitle =
-        activeLb.type === 'custom'
-          ? 'Custom Leaderboard'
-          : activeLb.type === 'domain'
-          ? 'Domain Leaderboard'
-          : 'Global Leaderboard'
-
-      const payload = {
-        domain: displayDomain,
-        leaderboardTitle,
-        date: puzzle.date,
-        puzzleId: puzzle.id,
-        hasWon,
-        isSoloDomainPlayer,
-        soloNudgeText,
-        players: items
-      }
+      const payload = await buildLeaderboardPayload(hotStorage, userEmail, resolvedPuzzle, requestedDomain, { isDev })
 
       return c.json({
         items: [payload],

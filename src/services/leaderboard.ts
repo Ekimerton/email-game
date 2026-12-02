@@ -1,5 +1,6 @@
 import {
   kvGet,
+  kvGetMany,
   kvPut,
   withKeyLock,
   getLeaderboardDomain,
@@ -97,8 +98,7 @@ export async function getDomainLeaderboard(
 ): Promise<LeaderboardEntry[]> {
   const domainKey = getLeaderboardDomain(domain)
   const primaryKey = `leaderboard:${domainKey}:${puzzleIdentifier}`
-  const data = await kvGet(kv, primaryKey)
-  let list: LeaderboardEntry[] = Array.isArray(data) ? [...data] : []
+  const keysToFetch: string[] = [primaryKey]
 
   // Fallback: If fallbackDate is provided or puzzleIdentifier is a date string (YYYY-MM-DD), check legacy date key
   const legacyKey = fallbackDate
@@ -106,39 +106,32 @@ export async function getDomainLeaderboard(
     : (/^\d{4}-\d{2}-\d{2}$/.test(puzzleIdentifier) ? `leaderboard:${domainKey}:${puzzleIdentifier}` : null)
 
   if (legacyKey && legacyKey !== primaryKey) {
-    const legacyData = await kvGet(kv, legacyKey)
-    if (Array.isArray(legacyData) && legacyData.length > 0) {
-      for (const entry of legacyData) {
-        if (!list.some(e => e.email.toLowerCase().trim() === entry.email.toLowerCase().trim())) {
-          list.push(entry)
-        }
-      }
-    }
+    keysToFetch.push(legacyKey)
   }
 
   // If general leaderboard, also merge any legacy records under gmail.com, googlemail.com, and yahoo.com
   if (domainKey === 'general') {
     const legacyDomains = ['gmail.com', 'googlemail.com', 'yahoo.com']
     for (const legDomain of legacyDomains) {
-      const legPuzKey = `leaderboard:${legDomain}:${puzzleIdentifier}`
-      const legPuzData = await kvGet(kv, legPuzKey)
-      if (Array.isArray(legPuzData)) {
-        for (const entry of legPuzData) {
-          if (!list.some(e => e.email.toLowerCase().trim() === entry.email.toLowerCase().trim())) {
-            list.push(entry)
-          }
-        }
-      }
+      keysToFetch.push(`leaderboard:${legDomain}:${puzzleIdentifier}`)
       if (fallbackDate) {
-        const legDateKey = `leaderboard:${legDomain}:${fallbackDate}`
-        const legDateData = await kvGet(kv, legDateKey)
-        if (Array.isArray(legDateData)) {
-          for (const entry of legDateData) {
-            if (!list.some(e => e.email.toLowerCase().trim() === entry.email.toLowerCase().trim())) {
-              list.push(entry)
-            }
-          }
-        }
+        keysToFetch.push(`leaderboard:${legDomain}:${fallbackDate}`)
+      }
+    }
+  }
+
+  const batch = await kvGetMany(kv, keysToFetch)
+  const list: LeaderboardEntry[] = []
+  const seenEmails = new Set<string>()
+
+  for (const key of keysToFetch) {
+    const entries = batch.get(key)
+    if (!Array.isArray(entries)) continue
+    for (const entry of entries) {
+      const cleanEmail = entry?.email?.toLowerCase().trim()
+      if (cleanEmail && !seenEmails.has(cleanEmail)) {
+        seenEmails.add(cleanEmail)
+        list.push(entry)
       }
     }
   }

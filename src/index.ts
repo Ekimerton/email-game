@@ -105,6 +105,7 @@ app.use('/api/*', async (c, next) => {
   c.header('Access-Control-Allow-Headers', 'Content-Type, AMP-Same-Origin, Authorization, x-user-email')
   c.header('Access-Control-Expose-Headers', 'AMP-Access-Control-Allow-Source-Origin')
   c.header('Access-Control-Allow-Credentials', 'true')
+  c.header('Access-Control-Max-Age', '86400')
   c.header('AMP-Access-Control-Allow-Source-Origin', sourceOrigin)
   c.header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
   c.header('Pragma', 'no-cache')

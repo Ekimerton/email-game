@@ -1186,6 +1186,22 @@ describe('Cold Start & Network Resilience Handling', () => {
     expect(email.ampHtml).toContain('"wordLength": 4')
     expect(email.ampHtml).toContain('The volume of work required to be performed.')
   })
+
+  it('should eliminate post-submit stateList/leaderboardList refreshes and bind clue/leaderboard directly in AMP HTML', () => {
+    const guessFormBlock = EMAIL_HTML.match(/<form id="guess-form"[\s\S]*?<\/form>/)?.[0] || ''
+    const hintFormBlock = EMAIL_HTML.match(/<form id="hint-form"[\s\S]*?<\/form>/)?.[0] || ''
+
+    expect(guessFormBlock).toContain('<input type="hidden" name="puzzle" value="USER_PUZZLE_ID_PLACEHOLDER">')
+    expect(guessFormBlock).toContain('guess-form.clear;')
+    expect(guessFormBlock).not.toContain('stateList.refresh')
+    expect(guessFormBlock).not.toContain('leaderboardList.refresh')
+
+    expect(hintFormBlock).toContain('<input type="hidden" name="puzzle" value="USER_PUZZLE_ID_PLACEHOLDER">')
+    expect(hintFormBlock).not.toContain('stateList.refresh')
+
+    expect(EMAIL_HTML).toContain('class="clue-text-static" [hidden]="gameState.definitions != null"')
+    expect(EMAIL_HTML).toContain('class="clue-text-live" hidden [hidden]="gameState.definitions == null"')
+  })
 })
 
 describe('Puzzle ID Support Across Game API Endpoints', () => {

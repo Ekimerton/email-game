@@ -707,7 +707,13 @@ export const SHARED_GAME_CSS = `
         .form-container[hidden],
         .how-to-play[hidden],
         .leaderboard-items[hidden],
-        .leaderboard-lock-banner[hidden] {
+        .leaderboard-lock-banner[hidden],
+        .clue-text-static[hidden],
+        .clue-text-live[hidden],
+        .leaderboard-item[hidden],
+        .leaderboard-empty[hidden],
+        .solo-domain-nudge[hidden],
+        .streak-text[hidden] {
             display: none;
         }
 
