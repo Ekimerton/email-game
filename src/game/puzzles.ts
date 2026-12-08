@@ -36,7 +36,7 @@ export const PUZZLES: DailyPuzzle[] = [
     "definitions": [
       "To exchange for something of equal value.",
       "To induce (someone) to adopt a particular religion, faith, ideology or belief.",
-      "The equivalent of a conversion in rugby.",
+      "An extra score kicked after a try in rugby or after a touchdown.",
       "To transform or change (something) into another form, substance, state, or product.",
       "A person who is now in favour of something that he or she previously opposed or disliked."
     ],
@@ -831,7 +831,7 @@ export const PUZZLES: DailyPuzzle[] = [
     "word": "CODE",
     "definitions": [
       "A particular lect or language variety.",
-      "To categorise by assigning identifiers from a schedule, for example CPT coding for medical insurance purposes.",
+      "To categorise by assigning identifiers from a schedule, as for medical insurance billing.",
       "A body of law, sanctioned by legislation, in which the rules of law to be specifically applied by the courts are set.",
       "To write software programs.",
       "A short symbol, often with little relation to the item it represents."
@@ -841,7 +841,6 @@ export const PUZZLES: DailyPuzzle[] = [
       "cypher",
       "inscribe",
       "encrypt",
-      "codification",
       "encipher"
     ]
   },
@@ -1239,7 +1238,7 @@ export const PUZZLES: DailyPuzzle[] = [
     "date": "2026-10-20",
     "word": "DRIVE",
     "definitions": [
-      "An act of driving animals forward, as to be captured, hunted etc.",
+      "A device that reads and writes data on a disk or other digital storage medium.",
       "To direct a vehicle powered by a horse, ox or similar animal.",
       "Violent or rapid motion; a rushing onward or away; especially, a forced or hurried dispatch of business.",
       "To provide an impetus for motion or other physical change, to move an object by means of the provision of force thereto.",
@@ -1327,7 +1326,7 @@ export const PUZZLES: DailyPuzzle[] = [
       "To discard, set aside, especially something abstract (a thought, feeling, etc.).",
       "(at some public schools) A division of the school, especially the form prior to last.",
       "To dismiss a batsman.",
-      "The act of removing something."
+      "To take away, eliminate, or clear away from a location."
     ],
     "synonyms": [
       "take",
@@ -1401,7 +1400,6 @@ export const PUZZLES: DailyPuzzle[] = [
       "The spectral composition of visible light."
     ],
     "synonyms": [
-      "colour",
       "complexion",
       "ethnicity",
       "race",
@@ -1435,7 +1433,7 @@ export const PUZZLES: DailyPuzzle[] = [
     "word": "SPEAK",
     "definitions": [
       "To produce a sound; to sound.",
-      "Speech, conversation.",
+      "To deliver a formal address or lecture before an audience.",
       "To communicate with one's voice, to say words out loud.",
       "Language, jargon, or terminology used uniquely in a particular environment or group."
     ],
@@ -1676,7 +1674,7 @@ export const PUZZLES: DailyPuzzle[] = [
       "An expression of annoyance or impatience.",
       "Used as an affirmative to an offer.",
       "Used to make a polite request.",
-      "To make happy or satisfy; to give pleasure to."
+      "To make happy or satisfy; to give delight or enjoyment to."
     ],
     "synonyms": [
       "desire",
@@ -1822,11 +1820,11 @@ export const PUZZLES: DailyPuzzle[] = [
     "date": "2026-11-18",
     "word": "EXPLORE",
     "definitions": [
-      "To be engaged exploring in any of the above senses.",
+      "To probe a wound or cavity medically using a surgical instrument.",
       "To travel somewhere in search of discovery.",
       "To examine or investigate something systematically.",
       "To seek for something or after someone.",
-      "An exploration; a tour of a place to see what it is like."
+      "A tour or expedition through an unfamiliar area to see what it is like."
     ],
     "synonyms": [
       "delve",
@@ -2076,7 +2074,7 @@ export const PUZZLES: DailyPuzzle[] = [
       "A pledge of loyalty or faith.",
       "Faithfulness, fidelity.",
       "To make exact; to correct for inaccuracy.",
-      "True facts, genuine depiction or statements of reality."
+      "Factual accuracy; genuine depiction or statements of reality."
     ],
     "synonyms": [
       "accuracy",
@@ -2252,7 +2250,7 @@ export const PUZZLES: DailyPuzzle[] = [
     "word": "ROMANCE",
     "definitions": [
       "A strong obsession or attachment for something or someone.",
-      "To write or tell romantic stories, poetry, letters, etc.",
+      "To exaggerate, embellish, or invent fanciful tales.",
       "An intimate relationship between two people; a love affair.",
       "To woo; to court.",
       "A story relating to chivalry; a story involving knights, heroes, adventures, quests, etc."
@@ -2458,6 +2456,2053 @@ export const PUZZLES: DailyPuzzle[] = [
       "aspiration",
       "woolgather",
       "stargaze"
+    ]
+  },
+  {
+    "id": "125",
+    "date": "2026-12-19",
+    "word": "GARDEN",
+    "definitions": [
+      "A cluster; a bunch.",
+      "The twentieth Lenormand card.",
+      "The grounds at the front or back of a house.",
+      "Common, ordinary, domesticated.",
+      "An outdoor area containing one or more types of plants, usually plants grown for food or ornamental purposes."
+    ],
+    "synonyms": [
+      "park",
+      "yard",
+      "farm"
+    ]
+  },
+  {
+    "id": "126",
+    "date": "2026-12-20",
+    "word": "RACK",
+    "definitions": [
+      "A set of antlers (as on deer, moose or elk).",
+      "To stretch or strain; to harass, or oppress by extortion.",
+      "Any of various kinds of frame for holding luggage or other objects on a vehicle or vessel.",
+      "To cause (someone) to suffer pain.",
+      "A series of one or more shelves, stacked one above the other."
+    ],
+    "synonyms": [
+      "shear",
+      "excruciate",
+      "extort",
+      "gouge",
+      "scud",
+      "stand",
+      "torment",
+      "torture"
+    ]
+  },
+  {
+    "id": "127",
+    "date": "2026-12-21",
+    "word": "MEAL",
+    "definitions": [
+      "A speck or spot.",
+      "The coarse-ground edible part of various grains often used to feed animals; flour or a coarser blend than flour.",
+      "A time or an occasion.",
+      "To defile or taint.",
+      "Food served or eaten as a repast."
+    ],
+    "synonyms": [
+      "repast"
+    ]
+  },
+  {
+    "id": "128",
+    "date": "2026-12-22",
+    "word": "COMMAND",
+    "definitions": [
+      "To exact, compel or secure by influence; to deserve, claim.",
+      "To dominate through ability, resources, position etc.; to overlook.",
+      "Dominating situation; range or control or oversight; extent of view or outlook.",
+      "To have or exercise supreme power, control or authority over, especially military; to have under direction or control.",
+      "An order to do something."
+    ],
+    "synonyms": [
+      "decree",
+      "order",
+      "bid",
+      "bidding",
+      "compel",
+      "control",
+      "dictation",
+      "dominate"
+    ]
+  },
+  {
+    "id": "129",
+    "date": "2026-12-23",
+    "word": "CORD",
+    "definitions": [
+      "The distance between the leading and trailing edge of a wing, measured in the direction of the normal airflow.",
+      "A horizontal member of a truss.",
+      "A straight line between two points of a curve.",
+      "To flatten a book during binding.",
+      "A harmonic set of three or more notes that is heard as if sounding simultaneously."
+    ],
+    "synonyms": [
+      "cable",
+      "twine",
+      "flex"
+    ]
+  },
+  {
+    "id": "130",
+    "date": "2026-12-24",
+    "word": "BREAD",
+    "definitions": [
+      "A piece of embroidery; a braid.",
+      "To form in meshes; net.",
+      "Food; sustenance; support of life, in general.",
+      "To make broad; spread.",
+      "A foodstuff made by baking dough made from cereals."
+    ],
+    "synonyms": [
+      "dough",
+      "lolly",
+      "paper",
+      "spondulicks",
+      "wonga",
+      "cabbage",
+      "dinero",
+      "gelt"
+    ]
+  },
+  {
+    "id": "131",
+    "date": "2026-12-25",
+    "word": "STAR",
+    "definitions": [
+      "An asterisk (*).",
+      "An exceptionally talented or famous person, often in a specific field; a celebrity.",
+      "An actor in a leading role.",
+      "To appear as a featured performer or headliner, especially in an entertainment program.",
+      "A concave polygon with regular, pointy protrusions and indentations, generally with five or six points."
+    ],
+    "synonyms": [
+      "ace",
+      "adept",
+      "asterisk",
+      "genius",
+      "headliner",
+      "hotshot",
+      "lead",
+      "leading"
+    ]
+  },
+  {
+    "id": "132",
+    "date": "2026-12-26",
+    "word": "CHAMBER",
+    "definitions": [
+      "The area holding the ammunition round at the initiation of its discharge.",
+      "To create or modify a gun to be a specific caliber.",
+      "An enlarged space in an underground tunnel of a burrowing animal.",
+      "To enclose in a room.",
+      "The legislature or division of the legislature itself."
+    ],
+    "synonyms": [
+      "blissom",
+      "lust",
+      "bedroom"
+    ]
+  },
+  {
+    "id": "133",
+    "date": "2026-12-27",
+    "word": "WING",
+    "definitions": [
+      "Either of the two side petals of a papilionaceous flower.",
+      "Any membranaceous expansion, such as that along the sides of certain stems, or of a fruit of the kind called samara.",
+      "One of the broad, thin, anterior lobes of the foot of a pteropod, used as an organ in swimming.",
+      "To traverse by flying.",
+      "Part of an aircraft that produces the lift for rising into the air."
+    ],
+    "synonyms": [
+      "delta",
+      "garrison",
+      "fender",
+      "guard",
+      "forward",
+      "annex",
+      "annexe",
+      "backstage"
+    ]
+  },
+  {
+    "id": "134",
+    "date": "2026-12-28",
+    "word": "TOOTH",
+    "definitions": [
+      "The rough surface of some kinds of cel or other films that allows better adhesion of artwork.",
+      "To lock into each other, like gear wheels.",
+      "A sharp projection on the blade of a saw or similar implement.",
+      "To indent; to jag.",
+      "A hard, calcareous structure present in the mouth of many vertebrate animals, generally used for eating."
+    ],
+    "synonyms": [
+      "appetite",
+      "fondness",
+      "palate",
+      "taste"
+    ]
+  },
+  {
+    "id": "135",
+    "date": "2026-12-29",
+    "word": "TOGETHER",
+    "definitions": [
+      "Without intermission or interruption; continuously; uninterruptedly.",
+      "In a relationship or partnership, for example a business relationship or a romantic partnership.",
+      "Into one place; into a single thing; combined.",
+      "At the same time, in the same place; in close association or proximity.",
+      "Coherent; well organized."
+    ],
+    "synonyms": [
+      "concurrently",
+      "collectively",
+      "jointly",
+      "assembled",
+      "conjointly",
+      "unitedly",
+      "unneurotic"
+    ]
+  },
+  {
+    "id": "136",
+    "date": "2026-12-30",
+    "word": "STRAIGHT",
+    "definitions": [
+      "Perfectly horizontal or vertical; not diagonal or oblique.",
+      "Five cards in sequence.",
+      "Continuously; without interruption or pause.",
+      "(of a path, trajectory, etc.) Direct, undeviating.",
+      "Something that is not crooked or bent such as a part of a road or track."
+    ],
+    "synonyms": [
+      "breeder",
+      "hetero",
+      "aboveboard",
+      "accurate",
+      "aligned",
+      "consecutive",
+      "continuous",
+      "conventional"
+    ]
+  },
+  {
+    "id": "137",
+    "date": "2026-12-31",
+    "word": "MINUS",
+    "definitions": [
+      "A downside or disadvantage.",
+      "Without; deprived of.",
+      "That is below zero by (a specified amount) on a scale.",
+      "To subtract.",
+      "A negative quantity."
+    ],
+    "synonyms": [
+      "defect",
+      "deficiency",
+      "drawback",
+      "flaw",
+      "shortcoming",
+      "negative",
+      "below",
+      "zero"
+    ]
+  },
+  {
+    "id": "138",
+    "date": "2027-01-01",
+    "word": "BOLD",
+    "definitions": [
+      "Presumptuous, forward or impudent.",
+      "(of typefaces) Having thicker strokes than the ordinary form of the typeface.",
+      "Visually striking; conspicuous.",
+      "Courageous, daring.",
+      "A dwelling; habitation; building."
+    ],
+    "synonyms": [
+      "audacious",
+      "brave",
+      "courageous",
+      "daring",
+      "doughty",
+      "forward",
+      "bluff",
+      "brash"
+    ]
+  },
+  {
+    "id": "139",
+    "date": "2027-01-02",
+    "word": "FOUL",
+    "definitions": [
+      "To clog or obstruct.",
+      "(of words or a way of speaking) obscene, vulgar or abusive.",
+      "To besmirch.",
+      "A (usually accidental) contact between a bowler and the lane before the bowler has released the ball.",
+      "Covered with, or containing unclean matter; dirty."
+    ],
+    "synonyms": [
+      "odious",
+      "shameful",
+      "wretched",
+      "cheating",
+      "choke",
+      "clog",
+      "congest",
+      "contaminate"
+    ]
+  },
+  {
+    "id": "140",
+    "date": "2027-01-03",
+    "word": "TAKE",
+    "definitions": [
+      "A scene recorded (filmed) at one time, without an interruption or break; a recording of such a scene.",
+      "To receive or accept (something) (especially something given or bestowed, awarded, etc).",
+      "An approach, a (distinct) treatment.",
+      "To get into one's hands, possession or control, with or without force.",
+      "An interpretation or view, opinion or assessment; perspective."
+    ],
+    "synonyms": [
+      "capture",
+      "conquer",
+      "seize",
+      "ingest",
+      "swallow",
+      "beat",
+      "confiscate",
+      "grab"
+    ]
+  },
+  {
+    "id": "141",
+    "date": "2027-01-04",
+    "word": "FLUSH",
+    "definitions": [
+      "To cleanse by flooding with generous quantities of a fluid.",
+      "Particularly, such a cleansing of a toilet.",
+      "Smooth, even, aligned; not sticking out.",
+      "To cause to take flight from concealment.",
+      "A group of birds that have suddenly started up from undergrowth, trees etc."
+    ],
+    "synonyms": [
+      "forced",
+      "justified",
+      "blush",
+      "affluent",
+      "bang",
+      "bloom",
+      "blossom",
+      "buff"
+    ]
+  },
+  {
+    "id": "142",
+    "date": "2027-01-05",
+    "word": "PROMISE",
+    "definitions": [
+      "A placeholder object representing the eventual result of an asynchronous operation.",
+      "Reason to expect improvement or success; potential.",
+      "To give grounds for expectation, especially of something good.",
+      "An oath or affirmation; a vow."
+    ],
+    "synonyms": [
+      "deferred",
+      "delay",
+      "future",
+      "halsen",
+      "anticipate",
+      "assure",
+      "call",
+      "forebode"
+    ]
+  },
+  {
+    "id": "143",
+    "date": "2027-01-06",
+    "word": "AUDIT",
+    "definitions": [
+      "A general receptacle or receiver.",
+      "To attend an academic class on a not-for-academic-credit basis.",
+      "Spiritual counseling, which forms the core of Dianetics.",
+      "To examine and adjust (e.g. an account).",
+      "A judicial examination."
+    ],
+    "synonyms": [
+      "inspect",
+      "scrutinize"
+    ]
+  },
+  {
+    "id": "144",
+    "date": "2027-01-07",
+    "word": "KIND",
+    "definitions": [
+      "One's inherent nature; character, natural disposition.",
+      "Mild, gentle, forgiving.",
+      "A makeshift or otherwise atypical specimen.",
+      "Affectionate.",
+      "A type, race or category; a group of entities that have common characteristics such that they may be grouped together."
+    ],
+    "synonyms": [
+      "child",
+      "derivative",
+      "generation",
+      "genre",
+      "offspring",
+      "sort",
+      "type",
+      "benevolent"
+    ]
+  },
+  {
+    "id": "145",
+    "date": "2027-01-08",
+    "word": "ANIMAL",
+    "definitions": [
+      "A person of a particular type.",
+      "Pertaining to the spirit or soul; relating to sensation or innervation.",
+      "A person who behaves wildly; a bestial, brutal, brutish, cruel, or inhuman person.",
+      "Raw, base, unhindered by social codes.",
+      "In non-scientific usage, any land-living vertebrate (i.e. not fishes, insects, etc.)."
+    ],
+    "synonyms": [
+      "beast",
+      "creature",
+      "brute",
+      "monster",
+      "savage",
+      "beastly",
+      "bestial",
+      "untamed"
+    ]
+  },
+  {
+    "id": "146",
+    "date": "2027-01-09",
+    "word": "PULSE",
+    "definitions": [
+      "To operate a blender in short bursts, to break down ingredients without liquidizing them.",
+      "To emit in discrete quantities.",
+      "An autosoliton.",
+      "To flow, particularly of blood.",
+      "A normally regular beat felt when arteries are depressed, caused by the pumping action of the heart."
+    ],
+    "synonyms": [
+      "beat",
+      "heartbeat",
+      "throb"
+    ]
+  },
+  {
+    "id": "147",
+    "date": "2027-01-10",
+    "word": "DEFINE",
+    "definitions": [
+      "To state the meaning of a word, phrase, sign, or symbol.",
+      "To express the essential nature of something.",
+      "To settle, decide (an argument etc.).",
+      "To determine with precision; to mark out with distinctness; to ascertain or exhibit clearly.",
+      "A kind of macro in source code that replaces one text string with another wherever it occurs."
+    ],
+    "synonyms": [
+      "delimit",
+      "delimitate",
+      "delineate",
+      "specify"
+    ]
+  },
+  {
+    "id": "148",
+    "date": "2027-01-11",
+    "word": "FREE",
+    "definitions": [
+      "Certain or honourable; the opposite of base.",
+      "Without needing to pay.",
+      "(social) Unconstrained.",
+      "To rid of something that confines or oppresses."
+    ],
+    "synonyms": [
+      "emancipate",
+      "liberate",
+      "manumit",
+      "release",
+      "unchain",
+      "unfetter",
+      "unshackle",
+      "gratis"
+    ]
+  },
+  {
+    "id": "149",
+    "date": "2027-01-12",
+    "word": "GOSSIP",
+    "definitions": [
+      "A familiar acquaintance.",
+      "To enjoy oneself during festivities, to make merry.",
+      "Idle conversation in general.",
+      "To stand godfather to; to provide godparents for.",
+      "Someone who likes to talk about other people's private or personal business."
+    ],
+    "synonyms": [
+      "busybody",
+      "meddler",
+      "rumormonger",
+      "chat",
+      "chinwag",
+      "natter",
+      "dirt",
+      "hearsay"
+    ]
+  },
+  {
+    "id": "150",
+    "date": "2027-01-13",
+    "word": "ELDER",
+    "definitions": [
+      "A clergyman authorized to administer all the sacraments.",
+      "Tiresome after prolonged repetition.",
+      "An officer of a church, sometimes having teaching responsibilities.",
+      "Of an object, concept, relationship, etc., having existed for a relatively long period of time.",
+      "An older person or an older member, usually a leader, of some community."
+    ],
+    "synonyms": [
+      "mzee",
+      "senior",
+      "antecessor",
+      "forerunner",
+      "erstwhile",
+      "former",
+      "past",
+      "ancient"
+    ]
+  },
+  {
+    "id": "151",
+    "date": "2027-01-14",
+    "word": "TRUST",
+    "definitions": [
+      "To risk; to venture confidently.",
+      "Dependence upon something in the future; hope.",
+      "Secure, safe.",
+      "To give credence to; to believe; to credit.",
+      "Confidence in or reliance on some person or quality."
+    ],
+    "synonyms": [
+      "belief",
+      "confidence",
+      "expectation",
+      "faith",
+      "hope",
+      "bank",
+      "believe",
+      "cartel"
+    ]
+  },
+  {
+    "id": "152",
+    "date": "2027-01-15",
+    "word": "RIGHT",
+    "definitions": [
+      "Immediately, directly.",
+      "Appropriate, perfectly suitable; fit for purpose.",
+      "That which complies with justice, law or reason.",
+      "Exactly, precisely.",
+      "Straight, not bent."
+    ],
+    "synonyms": [
+      "correct",
+      "just",
+      "conservative",
+      "dexter",
+      "dextral",
+      "correctly",
+      "properly",
+      "exactly"
+    ]
+  },
+  {
+    "id": "153",
+    "date": "2027-01-16",
+    "word": "JOURNAL",
+    "definitions": [
+      "The part of a shaft or axle that rests on bearings.",
+      "A newspaper or magazine dealing with a particular subject.",
+      "To scrapbook.",
+      "A diary or daily record of a person, organization, vessel etc.; daybook."
+    ],
+    "synonyms": [
+      "daybook",
+      "diary"
+    ]
+  },
+  {
+    "id": "154",
+    "date": "2027-01-17",
+    "word": "DEPOSIT",
+    "definitions": [
+      "A sum of money or other asset given as an initial payment, to show good faith, or to reserve something for purchase.",
+      "Anything left behind on a surface.",
+      "To lay down; to place; to put.",
+      "That which is placed anywhere, or in anyone's hands, for safekeeping; something entrusted to the care of another."
+    ],
+    "synonyms": [
+      "alluviation",
+      "bank",
+      "fix",
+      "lodge",
+      "pose",
+      "repository",
+      "sediment",
+      "sedimentation"
+    ]
+  },
+  {
+    "id": "155",
+    "date": "2027-01-18",
+    "word": "QUERY",
+    "definitions": [
+      "To send a private message to (a user on IRC).",
+      "A set of instructions passed to a database.",
+      "To ask, inquire.",
+      "A question, an inquiry (US), an enquiry (UK)."
+    ],
+    "synonyms": [
+      "enquiry",
+      "inquiry",
+      "question"
+    ]
+  },
+  {
+    "id": "156",
+    "date": "2027-01-19",
+    "word": "DOCTOR",
+    "definitions": [
+      "Any mechanical contrivance intended to remedy a difficulty or serve some purpose in an exigency.",
+      "To take medicine.",
+      "A nickname for a person who has special knowledge or talents to manipulate or arrange transactions.",
+      "To physically alter (medically or surgically) a living being in order to change growth or behavior.",
+      "A veterinarian; a medical practitioner who treats non-human animals."
+    ],
+    "synonyms": [
+      "doc",
+      "medic",
+      "physician",
+      "sawbones",
+      "surgeon",
+      "vet",
+      "veterinarian",
+      "veterinary"
+    ]
+  },
+  {
+    "id": "157",
+    "date": "2027-01-20",
+    "word": "ANNEX",
+    "definitions": [
+      "To join; to be united.",
+      "To attach or connect, as a consequence, condition, etc.",
+      "An appendix to a book or document.",
+      "To add something to another thing, especially territory; to incorporate.",
+      "An addition, an extension."
+    ],
+    "synonyms": [
+      "underjoin",
+      "extension",
+      "wing"
+    ]
+  },
+  {
+    "id": "158",
+    "date": "2027-01-21",
+    "word": "STAY",
+    "definitions": [
+      "To stop; detain; keep back; delay; hinder.",
+      "A postponement, especially of an execution or other punishment.",
+      "Steep; ascending.",
+      "To prop; support; sustain; hold up; steady.",
+      "Continuance or a period of time spent in a place; abode for an indefinite time; sojourn."
+    ],
+    "synonyms": [
+      "endure",
+      "resist",
+      "cancel",
+      "cease",
+      "discontinue",
+      "halt",
+      "stop",
+      "terminate"
+    ]
+  },
+  {
+    "id": "159",
+    "date": "2027-01-22",
+    "word": "STAGE",
+    "definitions": [
+      "A place of rest on a regularly travelled road; a station; a place appointed for a relay of horses.",
+      "To orchestrate; to carry out.",
+      "A floor or storey of a house.",
+      "To demonstrate in a deceptive manner.",
+      "A platform; a surface, generally elevated, upon which show performances or other public events are given."
+    ],
+    "synonyms": [
+      "level",
+      "tier",
+      "area",
+      "board",
+      "map",
+      "phase",
+      "track",
+      "world"
+    ]
+  },
+  {
+    "id": "160",
+    "date": "2027-01-23",
+    "word": "GRAB",
+    "definitions": [
+      "A sound bite.",
+      "To grip the attention of; to enthrall or interest.",
+      "An acquisition by violent or unjust means.",
+      "To restrain someone; to arrest.",
+      "A sudden snatch at something."
+    ],
+    "synonyms": [
+      "catch",
+      "clutch",
+      "grasp",
+      "seize",
+      "snatch",
+      "snaffle",
+      "snap"
+    ]
+  },
+  {
+    "id": "161",
+    "date": "2027-01-24",
+    "word": "AWAY",
+    "definitions": [
+      "Aside, so as to discard something.",
+      "At a specified distance in space, time, or figuratively.",
+      "From a place, hence.",
+      "Not here, gone, absent, unavailable, traveling; on vacation.",
+      "To depart; to go to another place."
+    ],
+    "synonyms": [
+      "off",
+      "aside",
+      "departed",
+      "forth",
+      "gone",
+      "inaccurate",
+      "out",
+      "outside"
+    ]
+  },
+  {
+    "id": "162",
+    "date": "2027-01-25",
+    "word": "HASH",
+    "definitions": [
+      "A stupid fellow.",
+      "The # symbol (octothorpe, pound).",
+      "A confused mess.",
+      "To make a quick, rough version.",
+      "Food, especially meat and potatoes, chopped and mixed together."
+    ],
+    "synonyms": [
+      "checksum",
+      "octothorn",
+      "octothorpe",
+      "pound",
+      "square"
+    ]
+  },
+  {
+    "id": "163",
+    "date": "2027-01-26",
+    "word": "JUNIOR",
+    "definitions": [
+      "Of or pertaining to a third academic year in a four-year high school (eleventh grade) or university.",
+      "A name suffix used after a son's name when his father has the same name (abbreviations: Jnr., Jr., Jun.).",
+      "Low in rank; having a subordinate role, job, or situation.",
+      "A younger person."
+    ],
+    "synonyms": [
+      "immature",
+      "inferior",
+      "jnr",
+      "lower",
+      "lowly",
+      "secondary",
+      "subaltern",
+      "subordinate"
+    ]
+  },
+  {
+    "id": "164",
+    "date": "2027-01-27",
+    "word": "CAREER",
+    "definitions": [
+      "The flight of a hawk.",
+      "A short gallop of a horse.",
+      "A jouster's path during a joust.",
+      "To move rapidly straight ahead, especially in an uncontrolled way.",
+      "One's calling in life; a person's occupation; one's profession."
+    ],
+    "synonyms": [
+      "calling",
+      "vocation"
+    ]
+  },
+  {
+    "id": "165",
+    "date": "2027-01-28",
+    "word": "INDEX",
+    "definitions": [
+      "A sign; an indication; a token.",
+      "A symbol resembling a pointing hand, used to direct particular attention to a note or paragraph.",
+      "A movable finger on a gauge, scale, etc.",
+      "To inventory, to take stock.",
+      "An alphabetical listing of items and their location."
+    ],
+    "synonyms": [
+      "manicule",
+      "exponent",
+      "forefinger",
+      "indicant",
+      "indicator",
+      "power"
+    ]
+  },
+  {
+    "id": "166",
+    "date": "2027-01-29",
+    "word": "SIZE",
+    "definitions": [
+      "A number of edges in a graph.",
+      "To swell; to increase the bulk of.",
+      "The dimensions or magnitude of a thing; how big something is.",
+      "(Cambridge University) To order food or drink from the buttery; hence, to enter a score, as upon the buttery book.",
+      "A regulation determining the amount of money paid in fees, taxes etc."
+    ],
+    "synonyms": []
+  },
+  {
+    "id": "167",
+    "date": "2027-01-30",
+    "word": "PLANT",
+    "definitions": [
+      "Anyone assigned to behave as a member of the public during a covert operation (as in a police investigation).",
+      "To place or set something firmly or with conviction.",
+      "A factory or other industrial or institutional building or facility.",
+      "To place (an object, or sometimes a person), often with the implication of intending deceit.",
+      "Now specifically, a multicellular eukaryote that includes chloroplasts in its cells, which have a cell wall."
+    ],
+    "synonyms": [
+      "constitute",
+      "embed",
+      "engraft",
+      "establish",
+      "flora",
+      "found",
+      "imbed",
+      "institute"
+    ]
+  },
+  {
+    "id": "168",
+    "date": "2027-01-31",
+    "word": "NAME",
+    "definitions": [
+      "A person (or legal person).",
+      "To identify as relevant or important.",
+      "An abusive or insulting epithet.",
+      "To mention, specify.",
+      "Any nounal word or phrase which indicates a particular person, place, class, or thing."
+    ],
+    "synonyms": [
+      "designate",
+      "dub",
+      "advert",
+      "appoint",
+      "call",
+      "cite",
+      "constitute",
+      "describe"
+    ]
+  },
+  {
+    "id": "169",
+    "date": "2027-02-01",
+    "word": "GENTLE",
+    "definitions": [
+      "Soft and mild rather than hard or severe.",
+      "A maggot used as bait by anglers.",
+      "Tender and amiable; of a considerate or kindly disposition.",
+      "(animal husbandry) to break; to tame; to domesticate.",
+      "A person of high birth."
+    ],
+    "synonyms": [
+      "friendly",
+      "kind",
+      "polite",
+      "respectful",
+      "appease",
+      "aristocratic",
+      "aristocratical",
+      "assuage"
+    ]
+  },
+  {
+    "id": "170",
+    "date": "2027-02-02",
+    "word": "TERM",
+    "definitions": [
+      "Relations among people.",
+      "Any of the binding conditions or promises in a legal contract.",
+      "A chronological limitation or restriction.",
+      "To phrase a certain way; to name or call.",
+      "That which limits the extent of anything; limit, extremity, bound, boundary."
+    ],
+    "synonyms": [
+      "designate",
+      "dub",
+      "name",
+      "axe",
+      "fire",
+      "sack",
+      "condition"
+    ]
+  },
+  {
+    "id": "171",
+    "date": "2027-02-03",
+    "word": "MEAN",
+    "definitions": [
+      "Low in quality or degree; inferior; poor; shabby.",
+      "(usually with to) To be of some level of importance.",
+      "(now chiefly in the plural) A method or course of action used to achieve some result.",
+      "Common; general.",
+      "To have conviction in (something said or expressed); to be sincere in (what one says)."
+    ],
+    "synonyms": [
+      "cause",
+      "convey",
+      "indicate",
+      "signify",
+      "imply",
+      "intend",
+      "serious",
+      "base"
+    ]
+  },
+  {
+    "id": "172",
+    "date": "2027-02-04",
+    "word": "WITHIN",
+    "definitions": [
+      "Before the specified duration ends.",
+      "In the scope or range of.",
+      "In or into the interior; inside.",
+      "In the context of which the present document or ruling is made."
+    ],
+    "synonyms": [
+      "inside"
+    ]
+  },
+  {
+    "id": "173",
+    "date": "2027-02-05",
+    "word": "IMPACT",
+    "definitions": [
+      "To stamp or impress onto something.",
+      "To compress; to compact; to press into something or pack together.",
+      "A significant or strong influence; an effect.",
+      "To collide or strike, the act of impinging.",
+      "The striking of one body against another; collision."
+    ],
+    "synonyms": [
+      "affect",
+      "encroachment",
+      "impingement",
+      "shock",
+      "touch"
+    ]
+  },
+  {
+    "id": "174",
+    "date": "2027-02-06",
+    "word": "STRESS",
+    "definitions": [
+      "The thing taken by distraining; that which is seized to procure satisfaction.",
+      "To emphasise (a syllable of a word).",
+      "Serious danger.",
+      "To apply force to (a body or structure) causing strain.",
+      "(Cause of) discomfort."
+    ],
+    "synonyms": [
+      "emphasis",
+      "accent",
+      "emphasise",
+      "emphasize",
+      "underline",
+      "accentuate",
+      "accentuation",
+      "focus"
+    ]
+  },
+  {
+    "id": "175",
+    "date": "2027-02-07",
+    "word": "SINK",
+    "definitions": [
+      "A place that absorbs resources or energy.",
+      "To conceal and appropriate.",
+      "A drain for carrying off wastewater.",
+      "(heading, physical) To move or be moved into something.",
+      "A basin used for holding water for washing."
+    ],
+    "synonyms": [
+      "basin",
+      "washbasin",
+      "descend",
+      "dip",
+      "dunk",
+      "submerge",
+      "bury",
+      "cesspit"
+    ]
+  },
+  {
+    "id": "176",
+    "date": "2027-02-08",
+    "word": "SLOT",
+    "definitions": [
+      "The barrel or tube of a wave.",
+      "To put something where it belongs.",
+      "A channel opening in the stator or rotor of a rotating machine for ventilation and insertion of windings.",
+      "To shut with violence; to slam.",
+      "A broad, flat, wooden bar, a slat, especially as used to secure a door, window, etc."
+    ],
+    "synonyms": [
+      "berth",
+      "office",
+      "place",
+      "position",
+      "post",
+      "situation",
+      "spot"
+    ]
+  },
+  {
+    "id": "177",
+    "date": "2027-02-09",
+    "word": "DROP",
+    "definitions": [
+      "A release (of music, a vdeo game, etc).",
+      "To lower; to move to a lower position.",
+      "(now especially with \"the\") Alcoholic spirits in general.",
+      "Generally, to fall (straight down).",
+      "A very small quantity of liquid, or (by extension) of anything."
+    ],
+    "synonyms": [
+      "bead",
+      "cast",
+      "dangle",
+      "degenerate",
+      "deteriorate",
+      "dismiss",
+      "driblet",
+      "expend"
+    ]
+  },
+  {
+    "id": "178",
+    "date": "2027-02-10",
+    "word": "FOOT",
+    "definitions": [
+      "The end of a rectangular table opposite the head.",
+      "To tread to measure or music; to dance; to trip; to skip.",
+      "The base or bottom of anything.",
+      "To pay (a bill).",
+      "(often used attributively) Travel by walking."
+    ],
+    "synonyms": [
+      "base",
+      "foundation",
+      "fundament",
+      "groundwork",
+      "hoof",
+      "infantry",
+      "pick",
+      "substructure"
+    ]
+  },
+  {
+    "id": "179",
+    "date": "2027-02-11",
+    "word": "GROUND",
+    "definitions": [
+      "To forbid (an aircraft or pilot) to fly.",
+      "The bottom of a body of water.",
+      "Crushed, or reduced to small particles.",
+      "To punish, especially a child or teenager, by forcing him/her to stay at home and/or give up certain privileges.",
+      "Soil, earth."
+    ],
+    "synonyms": [
+      "earth",
+      "gate",
+      "milled",
+      "anchor",
+      "base",
+      "basis",
+      "broken",
+      "crushed"
+    ]
+  },
+  {
+    "id": "180",
+    "date": "2027-02-12",
+    "word": "BLUE",
+    "definitions": [
+      "Pale, without redness or glare; said of a flame.",
+      "A member of law enforcement.",
+      "Depressed, melancholic, sad.",
+      "To spend (money) extravagantly; to blow.",
+      "Any of several processes to protect metal against rust."
+    ],
+    "synonyms": [
+      "adult",
+      "amytal",
+      "aristocratic",
+      "aristocratical",
+      "blasphemous",
+      "cheerless",
+      "chromatic",
+      "colored"
+    ]
+  },
+  {
+    "id": "181",
+    "date": "2027-02-13",
+    "word": "EXACT",
+    "definitions": [
+      "To inflict; to forcibly obtain or produce.",
+      "Precisely or definitely conceived or stated; strict.",
+      "To make desirable or necessary.",
+      "Habitually careful to agree with a standard, a rule, or a promise; accurate; methodical; punctual.",
+      "To demand and enforce the payment or performance of, sometimes in a forcible or imperious way."
+    ],
+    "synonyms": [
+      "correct",
+      "perfect",
+      "precise",
+      "true",
+      "strict",
+      "accurately",
+      "just",
+      "precisely"
+    ]
+  },
+  {
+    "id": "182",
+    "date": "2027-02-14",
+    "word": "UGLY",
+    "definitions": [
+      "Unpleasant; disagreeable; likely to cause trouble or loss.",
+      "Ill-natured; crossgrained; quarrelsome.",
+      "Offensive to one's sensibilities or morality.",
+      "Displeasing to the eye; not aesthetically pleasing.",
+      "A shade for the face, projecting from a bonnet."
+    ],
+    "synonyms": [
+      "displeasing",
+      "repulsive",
+      "unattractive",
+      "hideous",
+      "homely",
+      "uncomely",
+      "unsightly",
+      "corrupt"
+    ]
+  },
+  {
+    "id": "183",
+    "date": "2027-02-15",
+    "word": "DEAD",
+    "definitions": [
+      "(often with \"the\") Time when coldness, darkness, or stillness is most intense.",
+      "(degree) Exactly.",
+      "No longer living.",
+      "To prevent by disabling; stop.",
+      "(with \"the\", a demonstrative, or a possessive) Those who have died."
+    ],
+    "synonyms": [
+      "deceased",
+      "abruptly",
+      "absolutely",
+      "assassinated",
+      "barren",
+      "beat",
+      "bloodless",
+      "breathless"
+    ]
+  },
+  {
+    "id": "184",
+    "date": "2027-02-16",
+    "word": "BRIEF",
+    "definitions": [
+      "To write a legal argument and submit it to a court.",
+      "A memorandum of points of fact or of law for use in conducting a case.",
+      "Of short duration; happening quickly.",
+      "To summarize a recent development to some person with decision-making power.",
+      "A writ summoning one to answer to any action."
+    ],
+    "synonyms": [
+      "abbreviated",
+      "concise",
+      "little",
+      "short"
+    ]
+  },
+  {
+    "id": "185",
+    "date": "2027-02-17",
+    "word": "WISH",
+    "definitions": [
+      "To recommend; to seek confidence or favour on behalf of.",
+      "A water meadow.",
+      "(ditransitive) To bestow (a thought or gesture) towards (someone or something).",
+      "A desire, hope, or longing for something or for something to happen."
+    ],
+    "synonyms": [
+      "bid",
+      "care",
+      "compliments",
+      "like",
+      "regard",
+      "want",
+      "will"
+    ]
+  },
+  {
+    "id": "186",
+    "date": "2027-02-18",
+    "word": "PATIENT",
+    "definitions": [
+      "Physically able to suffer or bear.",
+      "Constant in pursuit or exertion; persevering; calmly diligent.",
+      "One who, or that which, is passively affected; a passive recipient.",
+      "(of a person) Willing to wait if necessary; not losing one's temper while waiting.",
+      "A person or animal who receives treatment from a doctor or other medically educated person."
+    ],
+    "synonyms": [
+      "composed",
+      "diligent",
+      "enduring",
+      "forbearing",
+      "longanimous",
+      "persevering",
+      "tolerant",
+      "uncomplaining"
+    ]
+  },
+  {
+    "id": "187",
+    "date": "2027-02-19",
+    "word": "KILL",
+    "definitions": [
+      "(north-east US) A creek; a body of water; a channel or arm of the sea.",
+      "To amaze, exceed, stun or otherwise incapacitate.",
+      "The grounding of the ball on the opponent's court, winning the rally.",
+      "To render inoperative.",
+      "Specifically, the death blow."
+    ],
+    "synonyms": [
+      "annihilate",
+      "assassinate",
+      "dispatch",
+      "ice",
+      "liquidate",
+      "murder",
+      "slaughter",
+      "slay"
+    ]
+  },
+  {
+    "id": "188",
+    "date": "2027-02-20",
+    "word": "WEATHER",
+    "definitions": [
+      "To endure or survive an event or action without undue damage.",
+      "A situation.",
+      "Facing towards the flow of a fluid, usually air.",
+      "To pass to windward in a vessel, especially to beat 'round.",
+      "Unpleasant or destructive atmospheric conditions, and their effects."
+    ],
+    "synonyms": [
+      "meteorology",
+      "windward",
+      "brave",
+      "endure",
+      "upwind"
+    ]
+  },
+  {
+    "id": "189",
+    "date": "2027-02-21",
+    "word": "CONTROL",
+    "definitions": [
+      "An interface element that a computer user interacts with, such as a window or a text box.",
+      "A duplicate book, register, or account, kept to correct or check another account or register.",
+      "(construed with for) To design (an experiment) so that the effects of one or more variables are reduced or eliminated.",
+      "Influence or authority over something."
+    ],
+    "synonyms": [
+      "widget",
+      "besteer",
+      "bewield",
+      "manage",
+      "puppeteer",
+      "rule",
+      "ascendance",
+      "ascendancy"
+    ]
+  },
+  {
+    "id": "190",
+    "date": "2027-02-22",
+    "word": "PERSONAL",
+    "definitions": [
+      "Relating to an individual, their character, conduct, motives, or private affairs, in an invidious and offensive manner.",
+      "Pertaining to the external or bodily appearance; corporeal.",
+      "A movable; a chattel.",
+      "Pertaining to human beings as distinct from things.",
+      "An advertisement by which individuals attempt to meet others with similar interests."
+    ],
+    "synonyms": [
+      "ain",
+      "individualized",
+      "intimate",
+      "physical",
+      "private",
+      "subjective"
+    ]
+  },
+  {
+    "id": "191",
+    "date": "2027-02-23",
+    "word": "CAST",
+    "definitions": [
+      "The collective group of actors performing a play or production together. Contrasted with crew.",
+      "To direct (one's eyes, gaze etc.).",
+      "Something which has been thrown, dispersed etc.",
+      "(physical) To move, or be moved, away.",
+      "An act of throwing."
+    ],
+    "synonyms": [
+      "barf",
+      "cat",
+      "chuck",
+      "contrive",
+      "couch",
+      "disgorge",
+      "draw",
+      "drift"
+    ]
+  },
+  {
+    "id": "192",
+    "date": "2027-02-24",
+    "word": "SOAP",
+    "definitions": [
+      "Money, specially when used as a bribe.",
+      "To flatter; to wheedle.",
+      "Flattery or excessively complacent conversation.",
+      "To be discreet about (a topic).",
+      "A metallic salt derived from a fatty acid."
+    ],
+    "synonyms": [
+      "downplay",
+      "lather"
+    ]
+  },
+  {
+    "id": "193",
+    "date": "2027-02-25",
+    "word": "SPAN",
+    "definitions": [
+      "To rotate, revolve, gyrate (usually quickly); to partially or completely rotate to face another direction.",
+      "To fetter, as a horse; to hobble.",
+      "A portion of something by length; a subsequence.",
+      "To be matched, as horses.",
+      "The space from the thumb to the end of the little finger when extended; nine inches; an eighth of a fathom."
+    ],
+    "synonyms": [
+      "blandish",
+      "gild",
+      "sugarcoat",
+      "whitewash",
+      "brace",
+      "bridge",
+      "couple",
+      "couplet"
+    ]
+  },
+  {
+    "id": "194",
+    "date": "2027-02-26",
+    "word": "SILVER",
+    "definitions": [
+      "(of commercial services) Premium, but inferior to gold.",
+      "A shiny gray color.",
+      "Denoting the twenty-fifth anniversary, especially of a wedding.",
+      "A lustrous, white, metallic element, atomic number 47, atomic weight 107.87, symbol Ag."
+    ],
+    "synonyms": [
+      "achromatic",
+      "argent",
+      "articulate",
+      "bright",
+      "colorless",
+      "eloquent",
+      "facile",
+      "flatware"
+    ]
+  },
+  {
+    "id": "195",
+    "date": "2027-02-27",
+    "word": "LOOSE",
+    "definitions": [
+      "To set sail.",
+      "A state of laxity or indulgence; unrestrained freedom, abandonment.",
+      "Not fixed in place tightly or firmly.",
+      "Of a grip or hold, to let go.",
+      "The release of an arrow."
+    ],
+    "synonyms": [
+      "fire",
+      "shoot",
+      "free",
+      "release",
+      "relax",
+      "slacken",
+      "unbind",
+      "undo"
+    ]
+  },
+  {
+    "id": "196",
+    "date": "2027-02-28",
+    "word": "SMELL",
+    "definitions": [
+      "To give heed to.",
+      "To exercise sagacity.",
+      "A conclusion or intuition that a situation is wrong, more complex than it seems, or otherwise inappropriate.",
+      "To have a particular tincture or smack of any quality; to savour.",
+      "The sense that detects odours."
+    ],
+    "synonyms": [
+      "olfaction",
+      "detect",
+      "sense",
+      "pong",
+      "reek",
+      "stink",
+      "whiff",
+      "aroma"
+    ]
+  },
+  {
+    "id": "197",
+    "date": "2027-03-01",
+    "word": "RESERVE",
+    "definitions": [
+      "A preparation used on an object being electroplated to fix the limits of the deposit.",
+      "To make an exception of; to except.",
+      "(calico printing) A resist.",
+      "To keep back; to retain.",
+      "(behaviour) Restriction."
+    ],
+    "synonyms": [
+      "tavr",
+      "terriers",
+      "territorials",
+      "reticence",
+      "taciturnity",
+      "substitute",
+      "res",
+      "rez"
+    ]
+  },
+  {
+    "id": "198",
+    "date": "2027-03-02",
+    "word": "SHOP",
+    "definitions": [
+      "Discussion of business or professional affairs.",
+      "To report the criminal activities or whereabouts of someone to an authority.",
+      "A variety of classes taught in junior or senior high school that teach vocational skill.",
+      "To purchase products from (a range or catalogue, etc.).",
+      "A large garage where vehicle mechanics work."
+    ],
+    "synonyms": [
+      "garage",
+      "boutique",
+      "outlet",
+      "retail",
+      "store",
+      "metalwork",
+      "atelier",
+      "studio"
+    ]
+  },
+  {
+    "id": "199",
+    "date": "2027-03-03",
+    "word": "CREAM",
+    "definitions": [
+      "The chrism or consecrated oil used in anointing ceremonies.",
+      "To obliterate, to defeat decisively.",
+      "The best part of something.",
+      "To puree, to blend with a liquifying process.",
+      "The butterfat/milkfat part of milk which rises to the top; this part when separated from the remainder."
+    ],
+    "synonyms": [
+      "emollient",
+      "ointment",
+      "pick",
+      "skim",
+      "soupy"
+    ]
+  },
+  {
+    "id": "200",
+    "date": "2027-03-04",
+    "word": "RATIONAL",
+    "definitions": [
+      "Expressing the type, structure, relations, and reactions of a compound; graphic; said of formulae.",
+      "(of a person or personal characteristics) Healthy or balanced intellectually; exhibiting reasonableness.",
+      "Logically sound; not contradictory or otherwise absurd.",
+      "The breastplate worn by Israelite high priests.",
+      "Capable of reasoning."
+    ],
+    "synonyms": [
+      "coherent",
+      "demythologized",
+      "intellectual",
+      "intelligent",
+      "logical",
+      "lucid",
+      "mental",
+      "reasonable"
+    ]
+  },
+  {
+    "id": "201",
+    "date": "2027-03-05",
+    "word": "PARTIAL",
+    "definitions": [
+      "(forensics) An incomplete fingerprint.",
+      "Biased in favor of a person, side, or point of view, especially when dealing with a competition or dispute.",
+      "Dentures that replace only some of the natural teeth.",
+      "Describing a property that holds only when an algorithm terminates.",
+      "Any of the sine waves which make up a complex tone; often an overtone or harmonic of the fundamental."
+    ],
+    "synonyms": [
+      "fond",
+      "biased",
+      "colored",
+      "incomplete",
+      "slanted",
+      "uncomplete",
+      "unfair"
+    ]
+  },
+  {
+    "id": "202",
+    "date": "2027-03-06",
+    "word": "RENEW",
+    "definitions": [
+      "To extend a period of loan, especially a library book that is due to be returned.",
+      "To begin again; to recommence.",
+      "An offensive action made immediately after a parried one.",
+      "To make (something) new again; to restore to freshness or original condition."
+    ],
+    "synonyms": [
+      "regenerate"
+    ]
+  },
+  {
+    "id": "203",
+    "date": "2027-03-07",
+    "word": "SAMPLE",
+    "definitions": [
+      "Example; pattern.",
+      "Gratuitous borrowing of easily recognised phases (or moments) from other music (or movies) in a recording.",
+      "To reduce a continuous signal (such as a sound wave) to a discrete signal.",
+      "A small quantity of food for tasting, typically given away for free."
+    ],
+    "synonyms": [
+      "example",
+      "specimen",
+      "taste",
+      "try"
+    ]
+  },
+  {
+    "id": "204",
+    "date": "2027-03-08",
+    "word": "ZONE",
+    "definitions": [
+      "A series of planes having mutually parallel intersections.",
+      "To girdle or encircle.",
+      "A band or stripe extending around a body.",
+      "To enter a daydream state temporarily, for instance as a result of boredom, fatigue, or intoxication; to doze off.",
+      "Any given region or area of the world."
+    ],
+    "synonyms": [
+      "area",
+      "belt",
+      "district",
+      "region",
+      "section",
+      "sector",
+      "sphere",
+      "territory"
+    ]
+  },
+  {
+    "id": "205",
+    "date": "2027-03-09",
+    "word": "OPPOSITE",
+    "definitions": [
+      "Facing in the other direction.",
+      "An additive inverse.",
+      "In a complementary role to.",
+      "Located directly across from something else, or from each other.",
+      "An opponent."
+    ],
+    "synonyms": [
+      "antonym",
+      "contrary",
+      "diametric",
+      "diametrical",
+      "different",
+      "inverse",
+      "opponent",
+      "other"
+    ]
+  },
+  {
+    "id": "206",
+    "date": "2027-03-10",
+    "word": "ROUGH",
+    "definitions": [
+      "To break in (a horse, etc.), especially for military purposes.",
+      "A rude fellow; a coarse bully; a rowdy.",
+      "Not smooth; uneven.",
+      "To create in an approximate form.",
+      "The unmowed part of a golf course."
+    ],
+    "synonyms": [
+      "abrasive",
+      "aggressive",
+      "alligatored",
+      "angulate",
+      "approximate",
+      "approximative",
+      "barky",
+      "bidentate"
+    ]
+  },
+  {
+    "id": "207",
+    "date": "2027-03-11",
+    "word": "CHASE",
+    "definitions": [
+      "A rectangular steel or iron frame into which pages or columns of type are locked for printing or plate-making.",
+      "To swing at a pitch outside of the strike zone, typically an outside pitch.",
+      "One or more riders who are ahead of the peloton and trying to join the race or stage leaders.",
+      "To attempt to win by scoring the required number of runs in the final innings.",
+      "A large country estate where game may be shot or hunted."
+    ],
+    "synonyms": [
+      "game",
+      "pursue",
+      "chamfer",
+      "dog",
+      "following",
+      "furrow",
+      "pursuit",
+      "tag"
+    ]
+  },
+  {
+    "id": "208",
+    "date": "2027-03-12",
+    "word": "TYPE",
+    "definitions": [
+      "Preferred sort of person; sort of person that one is attracted to.",
+      "A letter or character used for printing, historically a cast or engraved block.",
+      "To enter text or commands into a computer using a keyboard.",
+      "A grouping based on shared characteristics; a class."
+    ],
+    "synonyms": [
+      "category",
+      "class",
+      "genre",
+      "group",
+      "kind",
+      "nature",
+      "sort",
+      "stripe"
+    ]
+  },
+  {
+    "id": "209",
+    "date": "2027-03-13",
+    "word": "UNIQUE",
+    "definitions": [
+      "Of a rare quality, unusual.",
+      "Particular, characteristic.",
+      "Of a feature, such that only one holder has it.",
+      "Being the only one of its kind; unequaled, unparalleled or unmatched.",
+      "A thing without a like; something unequalled or unparallelled."
+    ],
+    "synonyms": [
+      "singular",
+      "alone",
+      "incomparable",
+      "uncomparable",
+      "unequaled",
+      "unequalled",
+      "unparalleled",
+      "unusual"
+    ]
+  },
+  {
+    "id": "210",
+    "date": "2027-03-14",
+    "word": "PLAY",
+    "definitions": [
+      "A major move by a business or investor.",
+      "To act as the indicated role, especially in a performance.",
+      "A literary composition, intended to be represented by actors impersonating the characters and speaking the dialogue.",
+      "To perform in (a sport); to participate in (a game).",
+      "Activity for amusement only, especially among the young."
+    ],
+    "synonyms": [
+      "drama",
+      "listen",
+      "view",
+      "move",
+      "defraud",
+      "act",
+      "bid",
+      "bring"
+    ]
+  },
+  {
+    "id": "211",
+    "date": "2027-03-15",
+    "word": "LEGAL",
+    "definitions": [
+      "Somebody who immigrated lawfully.",
+      "A spy who is attached to, and ostensibly employed by, an embassy, military outpost, etc.",
+      "Relating to the law or to lawyers.",
+      "Paper in sheets 8½ in × 14 in (215.9 mm × 355.6 mm)."
+    ],
+    "synonyms": [
+      "eligible",
+      "ineligible",
+      "judicial",
+      "jural",
+      "juristic",
+      "lawful",
+      "legitimate",
+      "licit"
+    ]
+  },
+  {
+    "id": "212",
+    "date": "2027-03-16",
+    "word": "SQUIRT",
+    "definitions": [
+      "An annoyingly pretentious person; a whippersnapper.",
+      "A burst of noise.",
+      "(hydrodynamics) The whole system of flow in the vicinity of a source.",
+      "To throw out or utter words rapidly; to prate.",
+      "An instrument from which a liquid is forcefully ejected in a small, quick stream."
+    ],
+    "synonyms": [
+      "anklebiter",
+      "eject",
+      "jet",
+      "spirt",
+      "spurt"
+    ]
+  },
+  {
+    "id": "213",
+    "date": "2027-03-17",
+    "word": "SPLIT",
+    "definitions": [
+      "(of a couple) To separate.",
+      "A breach or separation, as in a political party; a division.",
+      "(of a short exact sequence) Having the middle group equal to the direct product of the others.",
+      "Of something solid, to divide fully or partly along a more or less straight line.",
+      "A crack or longitudinal fissure."
+    ],
+    "synonyms": [
+      "cleave",
+      "break",
+      "broken",
+      "burst",
+      "cut",
+      "disconnected",
+      "dissever",
+      "disunited"
+    ]
+  },
+  {
+    "id": "214",
+    "date": "2027-03-18",
+    "word": "INNER",
+    "definitions": [
+      "The 2nd circle on a target, between the bull (or bull's eye) and magpie.",
+      "One who supports remaining in the European Union.",
+      "A thin glove worn inside batting gloves or wicket-keeping gloves.",
+      "Close to the centre, located near or closer to center.",
+      "A duvet, excluding the cover."
+    ],
+    "synonyms": [
+      "interior",
+      "internal",
+      "exclusive",
+      "inside",
+      "intimate",
+      "intrinsic",
+      "intrinsical",
+      "inward"
+    ]
+  },
+  {
+    "id": "215",
+    "date": "2027-03-19",
+    "word": "BOOK",
+    "definitions": [
+      "(usually in the plural) Records of the accounts of a business.",
+      "To issue with a caution, usually a yellow card, or a red card if a yellow card has already been issued.",
+      "The script of a musical or opera.",
+      "To reserve (something) for future use.",
+      "A major division of a long work."
+    ],
+    "synonyms": [
+      "account",
+      "record",
+      "libretto",
+      "tome",
+      "volume",
+      "bomb",
+      "hurtle",
+      "rocket"
+    ]
+  },
+  {
+    "id": "216",
+    "date": "2027-03-20",
+    "word": "DOMESTIC",
+    "definitions": [
+      "Internal to a specific country.",
+      "(of an animal) Kept by someone, for example as a farm animal or a pet.",
+      "Of or relating to the home.",
+      "A house servant; a maid; a household worker."
+    ],
+    "synonyms": [
+      "bourgeois",
+      "civilized",
+      "comfortable",
+      "household",
+      "housewifely",
+      "husbandly",
+      "internal",
+      "municipal"
+    ]
+  },
+  {
+    "id": "217",
+    "date": "2027-03-21",
+    "word": "CROP",
+    "definitions": [
+      "The lashing end of a whip.",
+      "To cut (especially hair or an animal's tail or ears) short.",
+      "A group, cluster or collection of things occurring at the same time.",
+      "To mow, reap or gather.",
+      "A plant, especially a cereal, grown to be harvested as food, livestock fodder or fuel or for any other economic purpose."
+    ],
+    "synonyms": [
+      "craw",
+      "harvest",
+      "yield",
+      "bat",
+      "whip",
+      "browse",
+      "clip",
+      "cultivate"
+    ]
+  },
+  {
+    "id": "218",
+    "date": "2027-03-22",
+    "word": "LABOR",
+    "definitions": [
+      "The pitching or tossing of a vessel which results in the straining of timbers and rigging.",
+      "To pitch or roll heavily, as a ship in a turbulent sea.",
+      "The act of a mother giving birth.",
+      "To suffer the pangs of childbirth.",
+      "Effort expended on a particular task; toil, work."
+    ],
+    "synonyms": [
+      "childbed",
+      "confinement",
+      "dig",
+      "drive",
+      "drudge",
+      "grind",
+      "moil",
+      "parturiency"
+    ]
+  },
+  {
+    "id": "219",
+    "date": "2027-03-23",
+    "word": "FARE",
+    "definitions": [
+      "A paying passenger, especially in a taxi.",
+      "To happen well, or ill.",
+      "Money paid for a transport ticket.",
+      "To eat, dine.",
+      "A going; journey; travel; voyage; course; passage."
+    ],
+    "synonyms": [
+      "come",
+      "menu"
+    ]
+  },
+  {
+    "id": "220",
+    "date": "2027-03-24",
+    "word": "FLESH",
+    "definitions": [
+      "The evil and corrupting principle working in man.",
+      "Bare arms, bare legs, bare torso.",
+      "The skin of a human or animal.",
+      "To inure or habituate someone in or to a given practice.",
+      "The soft tissue of the body, especially muscle and fat."
+    ],
+    "synonyms": [
+      "anatomy",
+      "bod",
+      "build",
+      "chassis",
+      "figure",
+      "form",
+      "frame",
+      "physique"
+    ]
+  },
+  {
+    "id": "221",
+    "date": "2027-03-25",
+    "word": "PEER",
+    "definitions": [
+      "A comrade; a companion; an associate.",
+      "Somebody who is, or something that is, at a level or of a value equal (to that of something else).",
+      "To come in sight; to appear.",
+      "A look; a glance."
+    ],
+    "synonyms": [
+      "equal",
+      "match"
+    ]
+  },
+  {
+    "id": "222",
+    "date": "2027-03-26",
+    "word": "BRAND",
+    "definitions": [
+      "A torch used for signaling.",
+      "To make an indelible impression on the memory or senses.",
+      "A piece of burning wood or peat, or a glowing cinder.",
+      "To burn the flesh with a hot iron, either as a marker (for criminals, slaves etc.) or to cauterise a wound.",
+      "A conflagration; a flame."
+    ],
+    "synonyms": [
+      "logo",
+      "marque",
+      "trademark",
+      "tradename",
+      "name",
+      "repute",
+      "blade",
+      "denounce"
+    ]
+  },
+  {
+    "id": "223",
+    "date": "2027-03-27",
+    "word": "CHAT",
+    "definitions": [
+      "Any savory snack, sold from a roadside stall in India, or served as a starter in an Indian restaurant.",
+      "(local use) Mining waste from lead and zinc mines.",
+      "Any of several small Australian honeyeaters in the genus Epthianura.",
+      "To talk more than a few words.",
+      "Informal conversation."
+    ],
+    "synonyms": [
+      "chaffer",
+      "claver",
+      "confab",
+      "confabulate",
+      "confabulation",
+      "gossip",
+      "jaw",
+      "natter"
+    ]
+  },
+  {
+    "id": "224",
+    "date": "2027-03-28",
+    "word": "LIGHT",
+    "definitions": [
+      "(in the plural) Facts; pieces of information; ideas, concepts.",
+      "Carrying little.",
+      "Pale or whitish in color; highly luminous and more or less deficient in chroma.",
+      "To start (a fire).",
+      "A source of illumination."
+    ],
+    "synonyms": [
+      "conflagrate",
+      "ignite",
+      "kindle",
+      "illuminate",
+      "set",
+      "bright",
+      "pale",
+      "cream"
     ]
   }
 ]

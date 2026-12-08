@@ -6,7 +6,11 @@ import {
   getWordStemsAndVariants,
   isSynonymValid,
   filterSynonyms,
-  fetchSynonymsForWord
+  fetchSynonymsForWord,
+  selectDiverseDefinitions,
+  cleanDefinitionText,
+  isInvalidDefinition,
+  looksInflected
 } from '../scripts/helpers/generatePuzzles'
 
 describe('Daily Puzzles Module', () => {
@@ -15,6 +19,7 @@ describe('Daily Puzzles Module', () => {
 
     const ids = new Set<string>()
     const dates = new Set<string>()
+    const words = new Set<string>()
 
     for (let i = 0; i < PUZZLES.length; i++) {
       const puzzle = PUZZLES[i]
@@ -25,11 +30,13 @@ describe('Daily Puzzles Module', () => {
       expect(puzzle.definitions.length).toBeGreaterThanOrEqual(4)
       expect(puzzle.definitions.length).toBeLessThanOrEqual(5)
 
-      // Ensure unique IDs and sequential dates
+      // Ensure unique IDs, sequential dates, and unique words
       expect(ids.has(puzzle.id)).toBe(false)
       expect(dates.has(puzzle.date)).toBe(false)
+      expect(words.has(puzzle.word)).toBe(false)
       ids.add(puzzle.id)
       dates.add(puzzle.date)
+      words.add(puzzle.word)
     }
   })
 
@@ -53,6 +60,17 @@ describe('Daily Puzzles Module', () => {
           mentions,
           `Puzzle word "${puzzle.word}" is mentioned or leaked in definition: "${def}"`
         ).toBe(false)
+      }
+    }
+  })
+
+  it('should not have any synonym leaking the target word or its stem/inflections', () => {
+    for (const puzzle of PUZZLES) {
+      for (const syn of puzzle.synonyms ?? []) {
+        expect(
+          isSynonymValid(syn, puzzle.word),
+          `Puzzle word "${puzzle.word}" has invalid/leaking synonym: "${syn}"`
+        ).toBe(true)
       }
     }
   })
@@ -170,11 +188,145 @@ describe('Puzzle Generation Leak & Similarity Detection Unit Tests', () => {
     expect(definitionMentionsWordOrStem('A time of silence.', 'SILENT')).toBe(true)
   })
 
-  it('should allow legitimate clean definitions that do not mention the word', () => {
+  it('should detect silent-e inflections, derivations, and prefixed variants', () => {
+    expect(definitionMentionsWordOrStem('An act of driving animals forward, as to be captured, hunted etc.', 'DRIVE')).toBe(true)
+    expect(definitionMentionsWordOrStem("A driver's license.", 'DRIVE')).toBe(true)
+    expect(definitionMentionsWordOrStem('A self-driving vehicle.', 'DRIVE')).toBe(true)
+    expect(definitionMentionsWordOrStem('Overdriving an engine.', 'DRIVE')).toBe(true)
+    expect(definitionMentionsWordOrStem('A vehicle driven down a mountain road.', 'DRIVE')).toBe(true)
+    expect(definitionMentionsWordOrStem('They drove across the valley.', 'DRIVE')).toBe(true)
+
+    expect(definitionMentionsWordOrStem('Medical CPT coding.', 'CODE')).toBe(true)
+    expect(definitionMentionsWordOrStem('Encoding binary data.', 'CODE')).toBe(true)
+    expect(definitionMentionsWordOrStem('Decoding a secret signal.', 'CODE')).toBe(true)
+    expect(definitionMentionsWordOrStem('A codification of statutes.', 'CODE')).toBe(true)
+
+    expect(definitionMentionsWordOrStem('The act of removing something.', 'REMOVE')).toBe(true)
+    expect(definitionMentionsWordOrStem('A surgical removal.', 'REMOVE')).toBe(true)
+    expect(definitionMentionsWordOrStem('An irremovable stain.', 'REMOVE')).toBe(true)
+
+    expect(definitionMentionsWordOrStem('To be engaged exploring in any of the above senses.', 'EXPLORE')).toBe(true)
+    expect(definitionMentionsWordOrStem('An exploration of a cave.', 'EXPLORE')).toBe(true)
+    expect(definitionMentionsWordOrStem('Exploratory surgery.', 'EXPLORE')).toBe(true)
+    expect(definitionMentionsWordOrStem('Unexplored territory.', 'EXPLORE')).toBe(true)
+
+    expect(definitionMentionsWordOrStem('To give pleasure to someone.', 'PLEASE')).toBe(true)
+    expect(definitionMentionsWordOrStem('A pleasant evening.', 'PLEASE')).toBe(true)
+    expect(definitionMentionsWordOrStem('A look of displeasure.', 'PLEASE')).toBe(true)
+
+    expect(definitionMentionsWordOrStem('To write or tell romantic stories.', 'ROMANCE')).toBe(true)
+    expect(definitionMentionsWordOrStem('A romantically charged scene.', 'ROMANCE')).toBe(true)
+    expect(definitionMentionsWordOrStem('An unromantic gesture.', 'ROMANCE')).toBe(true)
+
+    expect(definitionMentionsWordOrStem('The separation of church and state.', 'SEPARATE')).toBe(true)
+    expect(definitionMentionsWordOrStem('Creative energy.', 'CREATE')).toBe(true)
+    expect(definitionMentionsWordOrStem('A doubly reinforced wall.', 'DOUBLE')).toBe(true)
+  })
+
+  it('should detect irregular, -y->-i, -f->-ves, -sion, compound, and US/UK spelling leaks', () => {
+    expect(definitionMentionsWordOrStem('The equivalent of a conversion in rugby.', 'CONVERT')).toBe(true)
+    expect(definitionMentionsWordOrStem('Reconversion of assets.', 'CONVERT')).toBe(true)
+    expect(definitionMentionsWordOrStem('Speech, conversation.', 'SPEAK')).toBe(true)
+    expect(definitionMentionsWordOrStem('An outspoken critic.', 'SPEAK')).toBe(true)
+    expect(definitionMentionsWordOrStem('True facts of reality.', 'TRUTH')).toBe(true)
+    expect(definitionMentionsWordOrStem('An untrue claim.', 'TRUTH')).toBe(true)
+
+    expect(definitionMentionsWordOrStem('A document that was copied.', 'COPY')).toBe(true)
+    expect(definitionMentionsWordOrStem('Multiple copies of a page.', 'COPY')).toBe(true)
+    expect(definitionMentionsWordOrStem('A photocopier machine.', 'COPY')).toBe(true)
+    expect(definitionMentionsWordOrStem('Items carried on a wagon.', 'CARRY')).toBe(true)
+    expect(definitionMentionsWordOrStem('A horse-drawn carriage.', 'CARRY')).toBe(true)
+
+    expect(definitionMentionsWordOrStem('A variety of a colour.', 'COLOR')).toBe(true)
+    expect(definitionMentionsWordOrStem('A colourful painting.', 'COLOR')).toBe(true)
+    expect(definitionMentionsWordOrStem('Practising a musical scale.', 'PRACTICE')).toBe(true)
+    expect(definitionMentionsWordOrStem('A medical practitioner.', 'PRACTICE')).toBe(true)
+    expect(definitionMentionsWordOrStem('Centred around an axis.', 'CENTER')).toBe(true)
+    expect(definitionMentionsWordOrStem('A defence mechanism.', 'DEFENSE')).toBe(true)
+
+    expect(definitionMentionsWordOrStem('Falling leaves in autumn.', 'LEAF')).toBe(true)
+    expect(definitionMentionsWordOrStem('Sharp kitchen knives.', 'KNIFE')).toBe(true)
+    expect(definitionMentionsWordOrStem('An island near the shores.', 'OFFSHORE')).toBe(true)
+  })
+
+  it('should allow legitimate clean definitions and avoid false positives on unrelated words', () => {
     expect(definitionMentionsWordOrStem('A visible impression on a surface.', 'PRINT')).toBe(false)
     expect(definitionMentionsWordOrStem('To transform or change into another form.', 'CONVERT')).toBe(false)
     expect(definitionMentionsWordOrStem('A burden; a weight to be carried.', 'LOAD')).toBe(false)
     expect(definitionMentionsWordOrStem('An optical or other graphic representation.', 'IMAGE')).toBe(false)
+
+    expect(definitionMentionsWordOrStem('A fish such as Atlantic cod.', 'CODE')).toBe(false)
+    expect(definitionMentionsWordOrStem('To coddle a fragile child.', 'CODE')).toBe(false)
+    expect(definitionMentionsWordOrStem('A police cop patrolling the street.', 'COPY')).toBe(false)
+    expect(definitionMentionsWordOrStem('A bright orange carrot.', 'CARRY')).toBe(false)
+    expect(definitionMentionsWordOrStem('A fast motor car on the highway.', 'CARRY')).toBe(false)
+    expect(definitionMentionsWordOrStem('To place in an attitude or fixed position.', 'POSE')).toBe(false)
+    expect(definitionMentionsWordOrStem('A positive electric charge.', 'POSE')).toBe(false)
+    expect(definitionMentionsWordOrStem('A tall wooden post.', 'POSE')).toBe(false)
+    expect(definitionMentionsWordOrStem('A thrilling adventure story.', 'STORE')).toBe(false)
+    expect(definitionMentionsWordOrStem('A violent summer storm.', 'STORE')).toBe(false)
+    expect(definitionMentionsWordOrStem('A sharp metal blade.', 'SHARE')).toBe(false)
+    expect(definitionMentionsWordOrStem('A large ocean shark.', 'SHARE')).toBe(false)
+    expect(definitionMentionsWordOrStem('High social status.', 'STATE')).toBe(false)
+    expect(definitionMentionsWordOrStem('A bronze statue in the park.', 'STATE')).toBe(false)
+    expect(definitionMentionsWordOrStem('To provide assistance to others.', 'PROVE')).toBe(false)
+    expect(definitionMentionsWordOrStem('A flowing river in spring.', 'FLOWER')).toBe(false)
+    expect(definitionMentionsWordOrStem('Showing great courage.', 'SHOWER')).toBe(false)
+    expect(definitionMentionsWordOrStem('A layout of cards arranged for a reading.', 'SPREAD')).toBe(false)
+    expect(definitionMentionsWordOrStem('A vague notion of the truth.', 'NOTE')).toBe(false)
+    expect(definitionMentionsWordOrStem('Nothing of importance or notice.', 'NOTE')).toBe(false)
+  })
+
+  it('should filter leaked definitions and invalid stubs inside selectDiverseDefinitions', () => {
+    const rawDefs = [
+      { text: 'An act of driving animals forward, as to be captured, hunted etc.', pos: 'noun' },
+      { text: 'Ability; specifically:', pos: 'noun' },
+      { text: 'To be engaged exploring in any of the above senses.', pos: 'verb' },
+      { text: 'A device that reads and writes data on a disk or storage medium.', pos: 'noun' },
+      { text: 'Motivation to achieve something; ambition and energy.', pos: 'noun' },
+      { text: 'To direct a vehicle powered by a horse, ox or similar animal.', pos: 'verb' },
+      { text: 'To provide an impetus for motion or physical change.', pos: 'verb' },
+    ]
+
+    const selected = selectDiverseDefinitions(rawDefs, 'DRIVE')
+    expect(selected).not.toBeNull()
+    expect(selected!.length).toBe(4)
+    expect(selected!.some(d => d.text.includes('driving'))).toBe(false)
+    expect(selected!.some(d => d.text.endsWith(':'))).toBe(false)
+    expect(selected!.some(d => d.text.includes('above senses'))).toBe(false)
+  })
+
+  it('should clean punctuation spacing and reject invalid Wiktionary stub patterns', () => {
+    expect(cleanDefinitionText('Ability ; specifically :')).toBe('Ability; specifically:')
+    expect(cleanDefinitionText('The swell of the sea ..')).toBe('The swell of the sea.')
+    expect(cleanDefinitionText('Wait...')).toBe('Wait...')
+
+    expect(isInvalidDefinition('Ability; specifically:')).toBe(true)
+    expect(isInvalidDefinition('Ability; specifically:.')).toBe(true)
+    expect(isInvalidDefinition('To act in any of the above senses.')).toBe(true)
+    expect(isInvalidDefinition('Definitions related to standing nearby.')).toBe(true)
+    expect(isInvalidDefinition('A marine reptile. See also.')).toBe(true)
+    expect(isInvalidDefinition('A subset thereof:.')).toBe(true)
+    expect(isInvalidDefinition('Plural of widget.')).toBe(true)
+    expect(isInvalidDefinition('Meanings relating to a wind instrument.')).toBe(true)
+    expect(isInvalidDefinition('Any of various figurative meanings, regularly dead metaphors.')).toBe(true)
+    expect(isInvalidDefinition('To engage in sexual intercourse.')).toBe(true)
+    expect(isInvalidDefinition("A man's genitalia.")).toBe(true)
+    expect(isInvalidDefinition("To kick someone's ass or chew someone out.")).toBe(true)
+    expect(isInvalidDefinition('A sturdy wooden table with four legs.')).toBe(false)
+  })
+
+  it('should filter out inflected words while allowing base words via looksInflected', () => {
+    const sampleWordList = new Set(['age', 'low', 'mat', 'put', 'fire', 'line', 'eat', 'type', 'zone', 'field', 'speed', 'spring', 'forest', 'status', 'pass'])
+    for (const inflected of ['mats', 'puts', 'fired', 'lined', 'eating', 'typing', 'zoning', 'born']) {
+      expect(looksInflected(inflected, sampleWordList), `Expected ${inflected} to be flagged`).toBe(true)
+    }
+    expect(looksInflected('aging', sampleWordList)).toBe(true)
+    expect(looksInflected('lowest', sampleWordList)).toBe(true)
+
+    for (const baseWord of ['field', 'speed', 'spring', 'forest', 'status', 'pass']) {
+      expect(looksInflected(baseWord, sampleWordList), `Expected ${baseWord} to be allowed`).toBe(false)
+    }
   })
 
   it('should detect near-duplicate definitions', () => {
@@ -205,7 +357,7 @@ describe('Synonym Validation and Filtering Unit Tests', () => {
     expect(isSynonymValid('gain', 'GAIN')).toBe(false)
   })
 
-  it('should reject inflections and stem derivations of target word', () => {
+  it('should reject inflections, silent-e stems, irregulars, derivations, US/UK variants, and blocked words', () => {
     expect(isSynonymValid('wounds', 'WOUND')).toBe(false)
     expect(isSynonymValid('wounding', 'WOUND')).toBe(false)
     expect(isSynonymValid('wounded', 'WOUND')).toBe(false)
@@ -217,6 +369,16 @@ describe('Synonym Validation and Filtering Unit Tests', () => {
     expect(isSynonymValid('silence', 'SILENT')).toBe(false)
     expect(isSynonymValid('silently', 'SILENT')).toBe(false)
     expect(isSynonymValid('bloodying', 'BLOODY')).toBe(false)
+    expect(isSynonymValid('driving', 'DRIVE')).toBe(false)
+    expect(isSynonymValid('drove', 'DRIVE')).toBe(false)
+    expect(isSynonymValid('codification', 'CODE')).toBe(false)
+    expect(isSynonymValid('colour', 'COLOR')).toBe(false)
+    expect(isSynonymValid('conversion', 'CONVERT')).toBe(false)
+    expect(isSynonymValid('pleasure', 'PLEASE')).toBe(false)
+    expect(isSynonymValid('fag', 'SMOKE')).toBe(false)
+    expect(isSynonymValid('shag', 'BEAT')).toBe(false)
+    expect(isSynonymValid('arse', 'REAR')).toBe(false)
+    expect(isSynonymValid('boob', 'BREAST')).toBe(false)
   })
 
   it('should reject invalid formats (multi-word phrases, non-alphabetic characters, out of range lengths)', () => {

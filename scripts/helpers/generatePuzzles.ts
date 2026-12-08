@@ -18,6 +18,7 @@
  */
 
 import { writeFileSync } from 'fs'
+import { PUZZLES } from '../../src/game/puzzles'
 
 const WORD_LIST_URL = 'https://www.mit.edu/~ecprice/wordlist.10000'
 const DICT_API = 'https://api.dictionaryapi.dev/api/v2/entries/en'
@@ -30,15 +31,23 @@ const MAX_SYNONYMS = 8
 const MIN_POS_VARIETY = 2
 const MAX_DEFINITION_LENGTH = 120
 const MIN_DEFINITION_LENGTH = 12
-const RATE_LIMIT_MS = 120
+const RATE_LIMIT_MS = 150
+
+const BLOCKED_WORDS = new Set([
+  'anal', 'arse', 'ass', 'bastard', 'bdsm', 'bitch', 'boob', 'boobs', 'cock', 'crap', 'cunt',
+  'dick', 'dildo', 'erotic', 'fag', 'fetish', 'fuck', 'hentai', 'horny', 'incest', 'kinky',
+  'knocker', 'milf', 'nazi', 'nsfw', 'nude', 'orgy', 'penis', 'piss', 'porn', 'pussy', 'rape',
+  'sexy', 'shag', 'shit', 'slut', 'suck', 'tits', 'vagina', 'whore',
+])
 
 const args = process.argv.slice(2)
-const seedArg   = args.find(a => a.startsWith('--seed='))
-const targetArg = args.find(a => a.startsWith('--target='))
-const outArg    = args.find(a => a.startsWith('--out='))
-const SEED      = seedArg   ? parseInt(seedArg.split('=')[1], 10)   : 1337
-const TARGET    = targetArg ? parseInt(targetArg.split('=')[1], 10) : 50
-const OUT_FILE  = outArg ? outArg.split('=')[1] : null
+const seedArg         = args.find(a => a.startsWith('--seed='))
+const targetArg       = args.find(a => a.startsWith('--target='))
+const outArg          = args.find(a => a.startsWith('--out='))
+const INCLUDE_EXISTING = args.includes('--include-existing')
+const SEED            = seedArg   ? parseInt(seedArg.split('=')[1], 10)   : 1337
+const TARGET          = targetArg ? parseInt(targetArg.split('=')[1], 10) : 50
+const OUT_FILE        = outArg ? outArg.split('=')[1] : null
 
 // ── Seeded pseudo-random (mulberry32) ────────────────────────────────────────
 function mulberry32(seed: number) {
@@ -61,69 +70,517 @@ function shuffle<T>(arr: T[], rng: () => number): T[] {
 
 // ── Inflection filter for target words ──────────────────────────────────────
 const INFLECTION_SUFFIXES = ['ings', 'tion', 'tions', 'ness', 'nesses', 'ment', 'ments']
+const NON_INFLECTED_ING_WORDS = new Set([
+  'bring', 'spring', 'string', 'thing', 'swing', 'sting', 'sling', 'cling', 'fling', 'wring',
+  'ceiling', 'morning', 'evening', 'darling', 'sterling', 'shilling', 'sibling', 'pudding',
+  'wedding', 'lightning', 'nothing',
+])
+const NON_SUPERLATIVE_EST_WORDS = new Set([
+  'forest', 'modest', 'protest', 'contest', 'earnest', 'tempest', 'interest', 'manifest',
+  'honest', 'digest', 'invest', 'arrest', 'harvest', 'attest', 'detest', 'request',
+])
+const IRREGULAR_INFLECTED_WORDS = new Set([
+  'born', 'went', 'gone', 'done', 'been', 'seen', 'paid', 'said', 'made', 'came', 'took', 'gave',
+  'knew', 'grew', 'wrote', 'spoke', 'broke', 'drove', 'built', 'heard', 'bought', 'brought',
+  'caught', 'taught', 'thought', 'taken', 'given', 'known', 'grown', 'written', 'spoken',
+  'broken', 'chosen', 'driven', 'eaten', 'fallen', 'forgotten', 'hidden', 'stolen', 'frozen',
+  'sworn', 'worn', 'torn', 'woken', 'bitten', 'shaken', 'flown', 'thrown', 'blown', 'drawn',
+  'shown', 'drunk', 'drank', 'sang', 'sung', 'swam', 'swum', 'began', 'begun', 'slept', 'swept',
+  'kept', 'held', 'sent', 'spent', 'felt', 'sold', 'told', 'stood', 'fought', 'sought',
+])
 const INFLECTION_PATTERNS = [
-  /^(.{4,})s$/,
-  /^(.{4,})es$/,
-  /^(.{4,})ies$/,
-  /^(.{4,})ed$/,
-  /^(.{4,})ing$/,
-  /^(.{4,})ers$/,
-  /^(.{4,})est$/,
+  /^(.{2,}[^su])s$/,
+  /^(.{3,})es$/,
+  /^(.{3,})ies$/,
+  /^(.{2,}[^e])ed$/,
+  /^(.{3,})ers$/,
   /^(.{4,})ly$/,
 ]
 
-function looksInflected(word: string): boolean {
-  if (INFLECTION_SUFFIXES.some(s => word.endsWith(s))) return true
-  return INFLECTION_PATTERNS.some(p => p.test(word))
+export function looksInflected(word: string, wordList?: Set<string>): boolean {
+  const w = word.toLowerCase().trim()
+  if (IRREGULAR_INFLECTED_WORDS.has(w)) return true
+  if (INFLECTION_SUFFIXES.some(s => w.endsWith(s))) return true
+
+  if (w.endsWith('ing') && !NON_INFLECTED_ING_WORDS.has(w)) {
+    if (w.length >= 6) return true
+    if (wordList && w.length >= 5) {
+      const base = w.slice(0, -3)
+      if (
+        wordList.has(base) ||
+        wordList.has(base + 'e') ||
+        (base.length >= 3 && base[base.length - 1] === base[base.length - 2] && wordList.has(base.slice(0, -1)))
+      ) {
+        return true
+      }
+    }
+  }
+
+  if (w.endsWith('est') && !NON_SUPERLATIVE_EST_WORDS.has(w)) {
+    if (w.length >= 7) return true
+    if (wordList && w.length >= 6) {
+      if (wordList.has(w.slice(0, -3)) || wordList.has(w.slice(0, -2))) return true
+    }
+  }
+
+  return INFLECTION_PATTERNS.some(p => p.test(w))
 }
 
-// ── Stem and Substring Extraction ───────────────────────────────────────────
-const STRIP_SUFFIXES = [
-  'ings', 'ing', 'tion', 'tions', 'sion', 'sions', 'ness', 'nesses', 'ment', 'ments',
-  'able', 'ible', 'ities', 'ity', 'ers', 'er', 'est', 'ies', 'es', 'ed', 'ly', 'al',
-  'ial', 'ical', 'ous', 'ious', 'ful', 'less', 'ish', 'ees', 'ee', 'ive', 'ate', 'ize', 'ise', 'en', 'y', 's'
+// ── Stem, Lemma, Spelling Variant, and Substring Extraction ─────────────────
+const IRREGULAR_WORD_FAMILIES: string[][] = [
+  ['drive', 'drove', 'driven'],
+  ['speak', 'spoke', 'spoken', 'speech', 'speeches'],
+  ['break', 'broke', 'broken'],
+  ['steal', 'stole', 'stolen'],
+  ['choose', 'chose', 'chosen', 'choice', 'choices'],
+  ['write', 'wrote', 'written'],
+  ['ride', 'rode', 'ridden'],
+  ['rise', 'rose', 'risen'],
+  ['blow', 'blew', 'blown'],
+  ['grow', 'grew', 'grown', 'growth'],
+  ['know', 'knew', 'known'],
+  ['throw', 'threw', 'thrown'],
+  ['draw', 'drew', 'drawn'],
+  ['wear', 'wore', 'worn'],
+  ['tear', 'tore', 'torn'],
+  ['swear', 'swore', 'sworn'],
+  ['bear', 'bore', 'borne', 'born'],
+  ['eat', 'ate', 'eaten'],
+  ['take', 'took', 'taken'],
+  ['shake', 'shook', 'shaken'],
+  ['give', 'gave', 'given'],
+  ['fall', 'fell', 'fallen'],
+  ['hold', 'held'],
+  ['keep', 'kept'],
+  ['sleep', 'slept'],
+  ['sweep', 'swept'],
+  ['creep', 'crept'],
+  ['weep', 'wept'],
+  ['feel', 'felt'],
+  ['kneel', 'knelt'],
+  ['deal', 'dealt'],
+  ['mean', 'meant'],
+  ['leave', 'left'],
+  ['lose', 'lost', 'loss', 'losses'],
+  ['shoot', 'shot', 'shots'],
+  ['meet', 'met'],
+  ['feed', 'fed'],
+  ['bleed', 'bled', 'blood', 'bloody'],
+  ['breed', 'bred'],
+  ['lead', 'led'],
+  ['speed', 'sped'],
+  ['slide', 'slid'],
+  ['hide', 'hid', 'hidden'],
+  ['bite', 'bit', 'bitten'],
+  ['find', 'found'],
+  ['bind', 'bound'],
+  ['grind', 'ground'],
+  ['wind', 'wound'],
+  ['stand', 'stood'],
+  ['send', 'sent'],
+  ['spend', 'spent'],
+  ['lend', 'lent'],
+  ['bend', 'bent'],
+  ['build', 'built'],
+  ['catch', 'caught'],
+  ['teach', 'taught'],
+  ['think', 'thought'],
+  ['fight', 'fought'],
+  ['bring', 'brought'],
+  ['seek', 'sought'],
+  ['sell', 'sold'],
+  ['tell', 'told'],
+  ['make', 'made'],
+  ['come', 'came'],
+  ['swim', 'swam', 'swum'],
+  ['sing', 'sang', 'sung', 'song', 'songs'],
+  ['ring', 'rang', 'rung'],
+  ['sink', 'sank', 'sunk', 'sunken'],
+  ['drink', 'drank', 'drunk', 'drunken'],
+  ['shrink', 'shrank', 'shrunk', 'shrunken'],
+  ['spring', 'sprang', 'sprung'],
+  ['stink', 'stank', 'stunk'],
+  ['begin', 'began', 'begun'],
+  ['strike', 'struck', 'stricken'],
+  ['stick', 'stuck'],
+  ['hang', 'hung'],
+  ['swing', 'swung'],
+  ['cling', 'clung'],
+  ['fling', 'flung'],
+  ['sling', 'slung'],
+  ['sting', 'stung'],
+  ['wring', 'wrung'],
+  ['spin', 'spun'],
+  ['shine', 'shone'],
+  ['hear', 'heard'],
+  ['freeze', 'froze', 'frozen'],
+  ['weave', 'wove', 'woven'],
+  ['wake', 'woke', 'woken'],
+  ['stride', 'strode', 'stridden'],
+  ['strive', 'strove', 'striven'],
+  ['tread', 'trod', 'trodden'],
+  ['forget', 'forgot', 'forgotten'],
+  ['forbid', 'forbade', 'forbidden'],
+  ['forgive', 'forgave', 'forgiven'],
+  ['prove', 'proven', 'proof', 'proofs'],
+  ['swell', 'swollen'],
+  ['spit', 'spat'],
+  ['fly', 'flew', 'flown', 'flight', 'flights'],
+  ['truth', 'true', 'truly', 'truer', 'truest'],
+  ['high', 'height', 'heights', 'heighten'],
+  ['long', 'length', 'lengths', 'lengthen'],
+  ['wide', 'width', 'widths', 'widen'],
+  ['broad', 'breadth', 'broaden'],
+  ['deep', 'depth', 'depths', 'deepen'],
+  ['strong', 'strength', 'strengthen'],
+  ['young', 'youth', 'youths', 'youthful'],
+  ['proud', 'pride'],
+  ['dead', 'death', 'deaths', 'die', 'dying'],
+  ['live', 'life', 'lives'],
+  ['believe', 'belief', 'beliefs'],
+  ['relieve', 'relief'],
+  ['grieve', 'grief'],
+  ['deceive', 'deceit', 'deception'],
+  ['receive', 'receipt', 'reception'],
+  ['conceive', 'conceit', 'conception'],
+  ['perceive', 'perception'],
+  ['explain', 'explanation', 'explanatory'],
+  ['maintain', 'maintenance'],
+  ['retain', 'retention'],
+  ['detain', 'detention'],
+  ['pronounce', 'pronunciation'],
+  ['denounce', 'denunciation'],
+  ['solve', 'solution', 'solutions'],
+  ['resolve', 'resolution'],
+  ['dissolve', 'dissolution'],
+  ['evolve', 'evolution'],
+  ['revolve', 'revolution'],
+  ['destroy', 'destruction', 'destructive'],
+  ['describe', 'description', 'descriptive'],
+  ['prescribe', 'prescription'],
+  ['subscribe', 'subscription'],
+  ['produce', 'production', 'product', 'products', 'productive'],
+  ['reduce', 'reduction', 'reductive'],
+  ['induce', 'induction'],
+  ['deduce', 'deduction'],
+  ['seduce', 'seduction'],
+  ['consume', 'consumption'],
+  ['assume', 'assumption'],
+  ['presume', 'presumption'],
+  ['resume', 'resumption'],
+  ['absorb', 'absorption'],
+  ['apply', 'application', 'applicable', 'applicant'],
+  ['imply', 'implication', 'implicit'],
+  ['comply', 'compliance', 'compliant'],
+  ['repeat', 'repetition', 'repetitive'],
+  ['compete', 'competition', 'competitive', 'competitor'],
+  ['practice', 'practise', 'practitioner', 'practitioners'],
+  ['child', 'children'],
+  ['foot', 'feet'],
+  ['tooth', 'teeth'],
+  ['goose', 'geese'],
+  ['mouse', 'mice'],
+  ['woman', 'women'],
+  ['wolf', 'wolves'],
+  ['leaf', 'leaves'],
+  ['loaf', 'loaves'],
+  ['calf', 'calves'],
+  ['half', 'halves'],
+  ['self', 'selves'],
+  ['shelf', 'shelves'],
+  ['thief', 'thieves', 'thieve'],
+  ['knife', 'knives'],
+  ['wife', 'wives'],
+  ['scarf', 'scarves'],
+  ['trust', 'trustee', 'trustees'],
+  ['silent', 'silence'],
+  ['gray', 'grey'],
+  ['mold', 'mould'],
+  ['plow', 'plough'],
+  ['check', 'cheque'],
+  ['tire', 'tyre'],
+  ['curb', 'kerb'],
+  ['draft', 'draught'],
+  ['cozy', 'cosy'],
+  ['skeptic', 'sceptic'],
+  ['sulfur', 'sulphur'],
+  ['aging', 'ageing'],
+  ['judgment', 'judgement'],
+  ['program', 'programme'],
 ]
 
+const IRREGULAR_WORD_MAP = new Map<string, Set<string>>()
+for (const family of IRREGULAR_WORD_FAMILIES) {
+  for (const term of family) {
+    if (!IRREGULAR_WORD_MAP.has(term)) {
+      IRREGULAR_WORD_MAP.set(term, new Set<string>())
+    }
+    const group = IRREGULAR_WORD_MAP.get(term)!
+    for (const member of family) {
+      group.add(member)
+    }
+  }
+}
+
+export function getSpellingVariants(word: string): Set<string> {
+  const w = word.toLowerCase().trim()
+  const variants = new Set<string>([w])
+  if (w.endsWith('our') && w.length >= 5) variants.add(w.slice(0, -3) + 'or')
+  if (w.endsWith('or') && w.length >= 4) variants.add(w.slice(0, -2) + 'our')
+  if (w.endsWith('ise') && w.length >= 5) variants.add(w.slice(0, -3) + 'ize')
+  if (w.endsWith('ize') && w.length >= 5) variants.add(w.slice(0, -3) + 'ise')
+  if (w.endsWith('yse') && w.length >= 5) variants.add(w.slice(0, -3) + 'yze')
+  if (w.endsWith('yze') && w.length >= 5) variants.add(w.slice(0, -3) + 'yse')
+  if (w.endsWith('ence') && w.length >= 6) variants.add(w.slice(0, -4) + 'ense')
+  if (w.endsWith('ense') && w.length >= 6) variants.add(w.slice(0, -4) + 'ence')
+  if (w.endsWith('ice') && w.length >= 6) variants.add(w.slice(0, -3) + 'ise')
+  if (w.endsWith('ise') && w.length >= 6) variants.add(w.slice(0, -3) + 'ice')
+  if (/(?:tre|bre|gre|vre)$/.test(w) && w.length >= 5) variants.add(w.slice(0, -2) + 'er')
+  if (/(?:ter|ber|ger|ver)$/.test(w) && w.length >= 5) variants.add(w.slice(0, -2) + 're')
+  if (w.endsWith('logue') && w.length >= 7) variants.add(w.slice(0, -2))
+  if (w.endsWith('log') && w.length >= 5) variants.add(w + 'ue')
+  return variants
+}
+
+const VOWEL_SILENT_E_SUFFIXES = [
+  'ifications', 'ification', 'izations', 'ization', 'isations', 'isation',
+  'abilities', 'ability', 'ibilities', 'ibility',
+  'ingly', 'ings', 'ing', 'ations', 'ation', 'atory', 'ators', 'ator', 'atively', 'ative',
+  'able', 'ably', 'ible', 'ibly', 'ally', 'ially', 'ual', 'ually', 'ial', 'al', 'als',
+  'ances', 'ance', 'ancy', 'antly', 'ants', 'ant', 'ences', 'ence', 'ency', 'ently', 'ents', 'ent',
+  'ages', 'age', 'urability', 'urably', 'urable', 'ures', 'ure', 'ural', 'urous',
+  'ified', 'ifies', 'ifying', 'ify', 'ized', 'izes', 'izing', 'ize', 'ised', 'ises', 'ising', 'ise',
+  'ously', 'ousness', 'ous', 'iously', 'ious', 'eously', 'eous',
+  'ities', 'ity', 'ary', 'ory', 'ery', 'ish', 'ists', 'ist', 'isms', 'ism',
+  'ically', 'ical', 'ics', 'ic', 'ily', 'iness',
+  'inary', 'ination', 'ining', 'ined', 'ine'
+]
+
+const NON_SILENT_E_Y_WORDS = new Set([
+  'story', 'glory', 'ivory', 'sorry', 'worry', 'curry', 'hurry', 'berry', 'ferry',
+  'merry', 'marry', 'carry', 'parry', 'tarry', 'flurry', 'scurry'
+])
+
+const GENERAL_TOKEN_SUFFIXES = [
+  'ings', 'ing', 'ingly', 'ers', 'er', 'est', 'ed', 'edly', 'es', 's', 'ly',
+  'ful', 'less', 'ness', 'nesses', 'ment', 'ments', 'able', 'ible', 'al', 'als',
+  'ate', 'ated', 'ating', 'ates'
+]
+
+const VOWEL_INITIAL_TOKEN_SUFFIXES = new Set([
+  'ed', 'edly', 'er', 'ers', 'est', 'es', 'ing', 'ings', 'ingly',
+  'able', 'ible', 'ate', 'ated', 'ating', 'ates'
+])
+
+const I_TO_Y_SUFFIXES = [
+  'ied', 'ies', 'ier', 'iers', 'iest', 'ily', 'iness', 'inesses', 'iless',
+  'iment', 'iments', 'iage', 'iages', 'iability', 'iabilities', 'ial', 'ious',
+  'iously', 'iful', 'iance', 'iant', 'iable', 'ication', 'ications',
+  'ifier', 'ifiers', 'ifying'
+]
+
+const TARGET_STRIP_SUFFIXES = [
+  'ings', 'ing', 'tions', 'tion', 'sions', 'sion', 'nesses', 'ness', 'ments', 'ment',
+  'abilities', 'ability', 'ities', 'ity', 'able', 'ible', 'ful', 'less', 'ees', 'ee',
+  'est', 'ies', 'ed', 'ly', 'ize', 'ise', 'ous', 'ious', 'ive', 'ish'
+]
+
+const COMMON_PREFIXES = [
+  'counter', 'under', 'inter', 'super', 'trans', 'multi', 'micro', 'macro', 'photo', 'hyper',
+  'over', 'self', 'semi', 'anti', 'auto', 'tele', 'post', 'fore', 'back', 'down', 'hard', 'soft',
+  'out', 'off', 'pre', 'sub', 'non', 'dis', 'mis', 'bio', 'geo',
+  're', 'un', 'in', 'im', 'ir', 'il', 'de', 'en', 'em', 'ex', 'co', 'on', 'up'
+]
+
+export function getTokenCandidateLemmas(token: string): Set<string> {
+  const t = token.toLowerCase().trim()
+  const lemmas = new Set<string>([t])
+
+  const addWithDedouble = (base: string) => {
+    if (base.length >= 3) {
+      lemmas.add(base)
+      if (base.length >= 4 && base[base.length - 1] === base[base.length - 2]) {
+        lemmas.add(base.slice(0, -1))
+      }
+    }
+  }
+
+  // 1. Silent-e restoration from vowel suffixes (e.g. driving -> drive, removal -> remove)
+  for (const suf of VOWEL_SILENT_E_SUFFIXES) {
+    if (t.endsWith(suf) && t.length - suf.length >= 3) {
+      lemmas.add(t.slice(0, -suf.length) + 'e')
+    }
+  }
+
+  // 2. -ate/-ute/-ite/-ote -> -ion/-ive/-or (e.g. creation -> create, separation -> separate)
+  for (const suf of ['ions', 'ion', 'ively', 'iveness', 'ive', 'ors', 'or']) {
+    if (t.endsWith(suf) && t.length - suf.length >= 5) {
+      const base = t.slice(0, -suf.length)
+      if (/(?:at|ut|it|ot)$/.test(base)) {
+        lemmas.add(base + 'e')
+      }
+    }
+  }
+
+  // 3. Silent-e -y adjectives (e.g. shady -> shade, stony -> stone)
+  if (t.endsWith('y') && t.length >= 5 && !NON_SILENT_E_Y_WORDS.has(t)) {
+    const base = t.slice(0, -1)
+    if (base.length >= 4) {
+      lemmas.add(base + 'e')
+    }
+  }
+
+  // 4. -ly -> -le (e.g. doubly -> double, simply -> simple, gently -> gentle)
+  if (t.endsWith('ly') && !t.endsWith('lly') && t.length >= 5) {
+    const base = t.slice(0, -2)
+    if (/[bcdfgkptz]$/.test(base)) {
+      lemmas.add(base + 'le')
+    }
+  }
+
+  // 5. General inflection stripping + consonant dedoubling + silent-e restoration
+  for (const suf of GENERAL_TOKEN_SUFFIXES) {
+    if (t.endsWith(suf) && t.length - suf.length >= 3) {
+      const base = t.slice(0, -suf.length)
+      addWithDedouble(base)
+      if (VOWEL_INITIAL_TOKEN_SUFFIXES.has(suf)) {
+        lemmas.add(base + 'e')
+      }
+    }
+  }
+
+  // 6. -i -> -y restoration (e.g. copied -> copy, carriage -> carry)
+  for (const suf of I_TO_Y_SUFFIXES) {
+    if (t.endsWith(suf) && t.length - suf.length >= 3) {
+      lemmas.add(t.slice(0, -suf.length) + 'y')
+    }
+  }
+
+  // 7. -ic/-ical/-ically -> -y (e.g. historic -> history, strategic -> strategy)
+  for (const suf of ['ically', 'ical', 'ic']) {
+    if (t.endsWith(suf) && t.length - suf.length >= 4) {
+      lemmas.add(t.slice(0, -suf.length) + 'y')
+    }
+  }
+
+  // 8. -ying -> -ie (e.g. dying -> die, lying -> lie)
+  if (t.endsWith('ying') && t.length >= 5) {
+    lemmas.add(t.slice(0, -4) + 'ie')
+  }
+
+  // 9. -ves -> -f/-fe/-ve (e.g. wolves -> wolf, knives -> knife, leaves -> leaf/leave)
+  if (t.endsWith('ves') && t.length >= 5) {
+    const base = t.slice(0, -3)
+    lemmas.add(base + 'f')
+    lemmas.add(base + 'fe')
+    lemmas.add(base + 've')
+  }
+
+  // 10. -tic / -tial -> -ce and -acy -> -ate (e.g. romantic -> romance, substantial -> substance, privacy -> private)
+  for (const suf of ['tically', 'ticize', 'ticise', 'ticism', 'tics', 'tic']) {
+    if (t.endsWith(suf) && t.length - suf.length >= 4) {
+      lemmas.add(t.slice(0, -suf.length) + 'ce')
+    }
+  }
+  for (const suf of ['tially', 'tial']) {
+    if (t.endsWith(suf) && t.length - suf.length >= 4) {
+      lemmas.add(t.slice(0, -suf.length) + 'ce')
+    }
+  }
+  if (t.endsWith('acy') && t.length - 3 >= 3) {
+    lemmas.add(t.slice(0, -3) + 'ate')
+  }
+
+  // 11. -ance/-ant and -ence/-ent alternations
+  for (const [from, to] of [
+    ['ances', 'ant'], ['ance', 'ant'], ['ancy', 'ant'], ['antly', 'ance'], ['ants', 'ance'], ['ant', 'ance'],
+    ['ences', 'ent'], ['ence', 'ent'], ['ency', 'ent'], ['ently', 'ence'], ['ents', 'ence'], ['ent', 'ence'],
+  ]) {
+    if (t.endsWith(from) && t.length - from.length >= 3) {
+      lemmas.add(t.slice(0, -from.length) + to)
+    }
+  }
+
+  // 12. -ssion/-ssive -> -t, -ss, -de, -ed
+  for (const suf of ['ssions', 'ssion', 'ssively', 'ssive']) {
+    if (t.endsWith(suf) && t.length - suf.length >= 3) {
+      const base = t.slice(0, -suf.length)
+      lemmas.add(base + 't')
+      lemmas.add(base + 'ss')
+      lemmas.add(base + 'de')
+      lemmas.add(base + 'ed')
+    }
+  }
+
+  // 13. -sion/-sive -> -t, -d, -de, -se (e.g. conversion -> convert, decision -> decide)
+  for (const suf of ['sions', 'sion', 'sively', 'sive']) {
+    if (t.endsWith(suf) && !t.endsWith('s' + suf) && t.length - suf.length >= 4) {
+      const base = t.slice(0, -suf.length)
+      lemmas.add(base + 't')
+      lemmas.add(base + 'd')
+      lemmas.add(base + 'de')
+      lemmas.add(base + 'se')
+    }
+  }
+
+  // Expand spelling variants and irregular families for every lemma
+  const expanded = new Set<string>(lemmas)
+  for (const lemma of lemmas) {
+    for (const sv of getSpellingVariants(lemma)) {
+      expanded.add(sv)
+    }
+    const irrGroup = IRREGULAR_WORD_MAP.get(lemma)
+    if (irrGroup) {
+      for (const irr of irrGroup) {
+        expanded.add(irr)
+      }
+    }
+  }
+
+  return expanded
+}
+
 export function getWordStemsAndVariants(word: string): Set<string> {
-  const w = word.toLowerCase()
+  const w = word.toLowerCase().trim()
   const variants = new Set<string>([w])
 
-  for (const suffix of STRIP_SUFFIXES) {
-    if (w.endsWith(suffix) && w.length - suffix.length >= 3) {
+  for (const sv of getSpellingVariants(w)) {
+    variants.add(sv)
+  }
+
+  const irrGroup = IRREGULAR_WORD_MAP.get(w)
+  if (irrGroup) {
+    for (const irr of irrGroup) {
+      variants.add(irr)
+    }
+  }
+
+  for (const suffix of TARGET_STRIP_SUFFIXES) {
+    if (w.endsWith(suffix) && w.length - suffix.length >= 4) {
       const stem = w.slice(0, w.length - suffix.length)
       variants.add(stem)
-      if (stem.length >= 4 && stem[stem.length - 1] === stem[stem.length - 2]) {
+      if (stem.length >= 5 && stem[stem.length - 1] === stem[stem.length - 2]) {
         variants.add(stem.slice(0, -1))
       }
     }
   }
 
-  // Handle common irregular/special stems & derivations
-  if (w === 'bloody' || w === 'blood') { variants.add('blood'); variants.add('bleed'); variants.add('bloody') }
-  if (w === 'silent' || w === 'silence') { variants.add('silent'); variants.add('silence'); variants.add('silen') }
-  if (w === 'wound' || w === 'wind') { variants.add('wound'); variants.add('wind') }
-  if (w === 'trustee' || w === 'trust') { variants.add('trust'); variants.add('trustee') }
-
   return variants
 }
 
 export function definitionMentionsWordOrStem(defText: string, word: string): boolean {
+  if (!defText || !word) return false
   const cleanDef = defText.toLowerCase()
-  const target = word.toLowerCase()
-  const stems = getWordStemsAndVariants(word)
+  const target = word.toLowerCase().trim()
+  if (!target) return false
 
-  // 1. Direct regex match on any stem variant as whole word or prefix
-  for (const stem of stems) {
-    if (stem.length >= 3) {
-      if (new RegExp(`\\b${stem}\\b`, 'i').test(cleanDef)) return true
-      if (stem.length >= 4 && new RegExp(`\\b${stem}[a-z]*\\b`, 'i').test(cleanDef)) return true
-    }
-  }
-
-  // 2. Token-level analysis
+  const targetVariants = getWordStemsAndVariants(target)
   const tokens = cleanDef.replace(/[^a-z0-9\s-]/g, ' ').split(/[\s-]+/).filter(Boolean)
+
   for (const token of tokens) {
-    if (stems.has(token)) return true
+    if (token.length < 3) continue
+
+    if (targetVariants.has(token)) return true
 
     // Target is substring of token (e.g. token "paragraphs" contains "paragraph", "gaining" contains "gain")
     if (target.length >= 4 && token.includes(target)) return true
@@ -131,9 +588,33 @@ export function definitionMentionsWordOrStem(defText: string, word: string): boo
     // Token is substring of target (e.g. target "offshore" contains token "shore")
     if (token.length >= 4 && target.includes(token)) return true
 
-    // Stems substring check
-    for (const stem of stems) {
-      if (stem.length >= 4 && token.includes(stem)) return true
+    // Target stems/variants substring check
+    for (const tv of targetVariants) {
+      if (tv.length >= 4 && token.includes(tv)) return true
+    }
+
+    // Prefix-stripped & lemmatized token checks
+    const tokenCandidates = [token]
+    for (const prefix of COMMON_PREFIXES) {
+      if (token.startsWith(prefix) && token.length - prefix.length >= 4) {
+        tokenCandidates.push(token.slice(prefix.length))
+      }
+    }
+
+    for (const candidate of tokenCandidates) {
+      const lemmas = getTokenCandidateLemmas(candidate)
+      for (const lemma of lemmas) {
+        if (targetVariants.has(lemma)) return true
+
+        // Compound target with known prefix (e.g. target "offshore" vs token "shores" -> lemma "shore")
+        if (
+          lemma.length >= 4 &&
+          target.endsWith(lemma) &&
+          COMMON_PREFIXES.includes(target.slice(0, target.length - lemma.length))
+        ) {
+          return true
+        }
+      }
     }
   }
 
@@ -231,14 +712,22 @@ export function cleanDefinitionText(text: string): string {
 
   // Clean trailing punctuation and normalize spacing
   cleaned = cleaned.replace(/\s+/g, ' ').trim()
+  cleaned = cleaned.replace(/\s+([.,;:!?])/g, '$1')
+  cleaned = cleaned.replace(/(?<!\.)\.\.$/, '.')
 
   // Capitalize first letter
   if (cleaned.length > 0) {
     cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1)
   }
 
-  // Ensure trailing period
-  if (!cleaned.endsWith('.') && !cleaned.endsWith('!') && !cleaned.endsWith('?')) {
+  // Ensure trailing period (unless already ending with terminal punctuation or a dangling colon)
+  if (
+    cleaned.length > 0 &&
+    !cleaned.endsWith('.') &&
+    !cleaned.endsWith('!') &&
+    !cleaned.endsWith('?') &&
+    !cleaned.endsWith(':')
+  ) {
     cleaned += '.'
   }
 
@@ -261,10 +750,25 @@ const INVALID_START_PATTERNS = [
   /^the capital of/i,
 ]
 
+const INVALID_CONTENT_PATTERNS = [
+  /:\s*\.?$/,
+  /\b(?:in any of the above|the above senses?|any of the above)\b/i,
+  /^definitions? related to\b/i,
+  /^meanings? relating to\b/i,
+  /^any of various figurative meanings\b/i,
+  /\bsee also\b\.?$/i,
+  /^a subset thereof\b/i,
+  /^(?:plural|past tense|past participle|present participle|third-person singular|simple past|comparative|superlative|gerund|inflection|diminutive|feminine|masculine) of\b/i,
+  /\b(?:sexual intercourse|sexual activity|genitalia|genitals|copulate|copulation|masturbat\w*|ejaculat\w*|orgasm\w*|prostitut\w*|pornograph\w*|penis|vagina|testicle\w*|clitoris|erection|urinate\w*|defecat\w*|feces|faeces|excrement|someone'?s ass|bullshit|fuck\w*|shit\w*|bitch\w*|whore\w*|slut\w*|cunt\w*|dildo\w*|one-night stands?|recreational drugs?)\b/i,
+]
+
 export function isInvalidDefinition(text: string): boolean {
   const t = text.trim()
   if (t.length < MIN_DEFINITION_LENGTH || t.length > MAX_DEFINITION_LENGTH) return true
-  return INVALID_START_PATTERNS.some(p => p.test(t))
+  return (
+    INVALID_START_PATTERNS.some(p => p.test(t)) ||
+    INVALID_CONTENT_PATTERNS.some(p => p.test(t))
+  )
 }
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -307,26 +811,12 @@ export function isSynonymValid(synonym: string, word: string): boolean {
   // Must be single word with alphabetic characters only
   if (!/^[a-z]+$/i.test(s)) return false
 
-  // Length constraints
+  // Length constraints and work-safety blocklist
   if (s.length < 3 || s.length > 20) return false
+  if (BLOCKED_WORDS.has(s)) return false
 
-  // Prevent leak of target word, its stems or inflections
-  const targetStems = getWordStemsAndVariants(target)
-  if (targetStems.has(s)) return false
-
-  for (const stem of targetStems) {
-    if (stem.length >= 3 && s.includes(stem)) return false
-  }
-
-  // Prevent synonym stem leaking the target
-  const synStems = getWordStemsAndVariants(s)
-  if (synStems.has(target)) return false
-
-  for (const stem of synStems) {
-    if (stem.length >= 3 && target.includes(stem)) return false
-  }
-
-  return true
+  // Prevent leak of target word, its stems, inflections, derivations, or spelling variants
+  return !(definitionMentionsWordOrStem(s, target) || definitionMentionsWordOrStem(target, s))
 }
 
 export function filterSynonyms(rawSynonyms: string[], word: string, maxCount: number = MAX_SYNONYMS): string[] {
@@ -378,10 +868,17 @@ export async function fetchSynonymsForWord(
 // ── Fetch & Parse Definitions and Synonyms from Dictionary API ───────────────
 export async function getRawWordData(word: string): Promise<WordApiResponse | null> {
   try {
-    const res = await fetch(`${DICT_API}/${encodeURIComponent(word)}`, {
-      signal: AbortSignal.timeout(3500)
-    })
-    if (!res.ok) return null
+    let res: Response | null = null
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      res = await fetch(`${DICT_API}/${encodeURIComponent(word)}`, {
+        signal: AbortSignal.timeout(3500)
+      })
+      if (res.status !== 429) break
+      if (attempt <= 3) {
+        await sleep(2000 * attempt)
+      }
+    }
+    if (!res || !res.ok) return null
 
     const data = await res.json() as any[]
     if (!Array.isArray(data) || data.length === 0) return null
@@ -445,9 +942,12 @@ export function selectDiverseDefinitions(
   rawDefs: RawDefinition[],
   word: string
 ): RawDefinition[] | null {
-  // 1. Group by Part of Speech
+  // 1. Filter out invalid or word-leaking definitions and group by Part of Speech
   const byPos = new Map<string, RawDefinition[]>()
   for (const def of rawDefs) {
+    if (!def?.text || isInvalidDefinition(def.text) || definitionMentionsWordOrStem(def.text, word)) {
+      continue
+    }
     if (!byPos.has(def.pos)) byPos.set(def.pos, [])
     byPos.get(def.pos)!.push(def)
   }
@@ -494,27 +994,44 @@ async function main() {
   const wordListText = await wordListRes.text()
 
   const rng = mulberry32(SEED)
+  const existingWords = INCLUDE_EXISTING
+    ? new Set<string>()
+    : new Set(PUZZLES.map(p => p.word.toLowerCase()))
+
+  const rawLines = wordListText
+    .split('\n')
+    .map(w => w.trim().toLowerCase())
+    .filter(Boolean)
+  const allWordsSet = new Set(rawLines)
 
   const words = shuffle(
-    wordListText
-      .split('\n')
-      .map(w => w.trim().toLowerCase())
-      .filter(w =>
-        w.length >= MIN_WORD_LENGTH &&
-        w.length <= MAX_WORD_LENGTH &&
-        /^[a-z]+$/.test(w) &&
-        !looksInflected(w)
-      ),
+    rawLines.filter(w =>
+      w.length >= MIN_WORD_LENGTH &&
+      w.length <= MAX_WORD_LENGTH &&
+      /^[a-z]+$/.test(w) &&
+      !looksInflected(w, allWordsSet) &&
+      !BLOCKED_WORDS.has(w) &&
+      !existingWords.has(w)
+    ),
     rng
   )
 
-  console.log(`${words.length} eligible words after inflection & length filter. Scanning until ${TARGET} candidates found...\n`)
+  console.log(`${words.length} eligible words after inflection, length, blocklist & existing filter. Scanning until ${TARGET} candidates found...\n`)
 
   const candidates: PuzzleCandidate[] = []
+  const usedWords: string[] = Array.from(existingWords)
   let processed = 0
 
   for (const word of words) {
     if (candidates.length >= TARGET) break
+
+    if (
+      usedWords.some(
+        u => u === word || definitionMentionsWordOrStem(word, u) || definitionMentionsWordOrStem(u, word)
+      )
+    ) {
+      continue
+    }
 
     processed++
     process.stdout.write(
@@ -529,9 +1046,11 @@ async function main() {
     const selectedDefs = selectDiverseDefinitions(rawData.definitions, word)
     if (!selectedDefs || selectedDefs.length < MIN_DEFINITIONS) continue
 
-    // Fetch complementary synonyms (secondary clue: candidates are never filtered out if they have few or no synonyms)
-    const mergedSynonyms = await fetchSynonymsForWord(word, MAX_SYNONYMS)
+    // Fetch complementary synonyms from Datamuse (reusing already-fetched Dictionary API synonyms)
+    const datamuseSyns = await fetchDatamuseSynonyms(word)
+    const mergedSynonyms = filterSynonyms([...rawData.synonyms, ...datamuseSyns], word, MAX_SYNONYMS)
 
+    usedWords.push(word)
     candidates.push({
       word: word.toUpperCase(),
       synonyms: mergedSynonyms,
