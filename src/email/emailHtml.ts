@@ -54,8 +54,8 @@ export const EMAIL_CSS_TEMPLATE = `:root {
 
         .email-wrapper {
             margin: 0 auto;
-            max-width: 480px;
-            padding: 0;
+            max-width: 460px;
+            padding: 10px 8px 12px 8px;
             background-color: var(--color-white);
         }
 
@@ -965,8 +965,8 @@ export const EMAIL_HTML = `<!doctype html>
 
         .email-wrapper {
             margin: 0 auto;
-            max-width: 480px;
-            padding: 0;
+            max-width: 460px;
+            padding: 10px 8px 12px 8px;
             background-color: #ffffff;
         }
 
