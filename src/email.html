@@ -447,7 +447,7 @@
 
         /* Leaderboard Section */
         .leaderboard-section {
-            margin-bottom: 10px;
+            margin-bottom: 14px;
         }
 
         .leaderboard-heading {
@@ -683,78 +683,57 @@
             cursor: pointer;
         }
 
-        /* Updates & Patch Notes Strip */
-        .news-ticker-container {
-            width: 100%;
-            margin: 14px 0 0 0;
-            padding: 0;
-            box-sizing: border-box;
-            flex-shrink: 0;
+        /* Updates & Patch Notes Card */
+        .update-section {
+            margin: 0 0 14px 0;
         }
 
-        .news-ticker-box {
+        .update-card {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            width: 100%;
+            padding: 10px 14px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        .update-card-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            width: 100%;
-            padding: 9px 0;
-            background-color: transparent;
-            border-top: 1px solid #e2e8f0;
-            border-bottom: 1px solid #e2e8f0;
-            border-left: none;
-            border-right: none;
-            border-radius: 0;
-            text-align: left;
-            box-sizing: border-box;
         }
 
-        .news-ticker-content {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            min-width: 0;
-            overflow: hidden;
-            text-align: left;
+        .update-card-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            line-height: 1.3;
         }
 
-        .news-ticker-badge {
-            display: inline-block;
-            padding: 1px 6px;
-            border-radius: 4px;
-            background-color: #bfdbfe;
-            color: #000000;
-            font-size: 9.5px;
-            font-weight: 800;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
-            line-height: 1.4;
+        .update-card-link {
+            color: #0b57d0;
+            font-size: 11.5px;
+            font-weight: 700;
+            line-height: 1.3;
+            text-decoration: none;
+            white-space: nowrap;
             flex-shrink: 0;
-            white-space: nowrap;
         }
 
-        .news-ticker-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            color: #111827;
-            font-weight: 600;
-            font-size: 11px;
-            line-height: 1.3;
-        }
-
-        .news-ticker-link {
-            color: #2563eb;
-            font-size: 11px;
-            font-weight: 600;
-            line-height: 1.3;
+        .update-card-link:hover {
+            color: #0842a0;
             text-decoration: underline;
-            white-space: nowrap;
-            flex-shrink: 0;
         }
 
-        .news-ticker-link:hover {
-            color: #1d4ed8;
+        .update-card-text {
+            color: #111827;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.35;
         }
 
         /* Footer & Source Attribution */
@@ -1573,16 +1552,16 @@
                     </div>
                 </amp-list>
             </div>
+        </div>
 
-            <!-- Updates / Patch Notes Card -->
-            <div class="news-ticker-container">
-                <div class="news-ticker-box">
-                    <span class="news-ticker-content">
-                        <span class="news-ticker-badge">Update</span>
-                        <span class="news-ticker-text">Puzzles will now only send on weekdays + streak updates!</span>
-                    </span>
-                    <a href="https://inboxed.fun/updates" class="news-ticker-link" target="_blank" aria-label="Update: Puzzles will now only send on weekdays + streak updates!">Read more</a>
+        <!-- Updates & Patch Notes Card -->
+        <div class="update-section">
+            <div class="update-card">
+                <div class="update-card-header">
+                    <span class="update-card-label">Update</span>
+                    <a href="https://inboxed.fun/updates" class="update-card-link" target="_blank" aria-label="Update: Puzzles will now only send on weekdays + streak updates! Read more">Read more &rarr;</a>
                 </div>
+                <div class="update-card-text">Puzzles will now only send on weekdays + streak updates!</div>
             </div>
         </div>
 
