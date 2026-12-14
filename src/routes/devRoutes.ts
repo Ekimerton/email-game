@@ -1,8 +1,39 @@
 import type { Hono } from 'hono'
-import { generateConfirmationToken, generateAccountToken, kvPut, withKeyLock, type Bindings, type SubscriberEntry } from '../core'
-import { getPuzzleDateForSendCron } from '../game'
+import {
+  extractEmailDomain,
+  generateAccountToken,
+  generateConfirmationToken,
+  isGeneralLeaderboardDomain,
+  kvPut,
+  withKeyLock,
+  type Bindings,
+  type SubscriberEntry,
+  type UserSettings,
+} from '../core'
+import {
+  getPuzzleDateForSendCron,
+  getSurveyPoolSummary,
+  MIN_SURVEY_SUBMISSIONS,
+  resolveDailyAssignment,
+  seedSurveyVotes,
+} from '../game'
 import { buildPuzzleEmailContent, renderConfirmationEmailHtml, renderInactivityWarningEmailHtml, renderInactivityUnsubscribeEmailHtml } from '../email'
-import { getUserEmail, getSubscribers, addSubscriber, unsubscribeUser, getDevTesters, addDevTester, removeDevTester, isDevTester, getDashboardStats, computeDailyActiveUsers, updateUserProfileSettings } from '../services'
+import {
+  addDevTester,
+  addSubscriber,
+  computeDailyActiveUsers,
+  getDashboardStats,
+  getDevTesters,
+  getSubscribers,
+  getUserEmail,
+  getUserSettings,
+  isDevTester,
+  removeDevTester,
+  unsubscribeUser,
+  updatePercentimateLeaderboards,
+  updateUserProfileSettings,
+  updateUserSettings,
+} from '../services'
 import {
   getDevWorkbenchHtml,
   getDevSubscribersPageHtml,
@@ -968,6 +999,123 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
       }
     } catch (err: any) {
       return c.json({ success: false, error: err.message || 'Failed to update user settings' }, 500)
+    }
+  })
+
+  // Development-only API to seed realistic Global & Domain demo leaderboard scores for Step 3 testing
+  app.post('/dev/api/seed-leaderboard', async (c) => {
+    if (!isDevelopment(c)) {
+      return c.text('Not Found', 404)
+    }
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
+      const userEmail = String(body.email || c.req.query('email') || 'player@acme.co').toLowerCase().trim()
+      const puzzleParam = body.puzzle || c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
+      const dateParam = body.date || c.req.query('date')
+      const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+      const target = puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
+      const isDev = await isDevTester(c.env, userEmail)
+      const assignment = await resolveDailyAssignment(c.env, target, { isDev })
+
+      const userDomain = extractEmailDomain(userEmail)
+      const hasOrgDomain = !isGeneralLeaderboardDomain(userDomain)
+      const demoPlayers: Array<{ email: string; score: number; anonymous?: boolean }> = [
+        { email: hasOrgDomain ? `maya@${userDomain}` : 'maya@acme.co', score: 98 },
+        { email: 'anon-top2@demo.inboxed.fun', score: 96, anonymous: true },
+        { email: 'alex@studio.io', score: 94 },
+        { email: 'priya@north.edu', score: 92 },
+        { email: 'anon-top5@demo.inboxed.fun', score: 90, anonymous: true },
+        ...(hasOrgDomain
+          ? [
+              { email: `jordan@${userDomain}`, score: 87 },
+              { email: `sam@${userDomain}`, score: 83 },
+            ]
+          : []),
+        { email: 'taylor@startup.dev', score: 81 },
+      ]
+
+      const now = Date.now()
+      for (let i = 0; i < demoPlayers.length; i++) {
+        const p = demoPlayers[i]
+        const existing = await getUserSettings(c.env, p.email)
+        const settings: UserSettings = {
+          ...existing,
+          showOnLeaderboard: true,
+          hideEmailOnLeaderboard: Boolean(p.anonymous),
+        }
+        await updateUserSettings(c.env, settings)
+        const offBy = Math.max(0, 100 - p.score)
+        const guess = Math.max(0, Math.min(100, assignment.actualPercent - offBy))
+        await updatePercentimateLeaderboards(c.env, assignment.id, settings, {
+          email: p.email,
+          displayEmail: p.email,
+          score: p.score,
+          offBy,
+          guess,
+          wonAt: new Date(now - (demoPlayers.length - i) * 60_000).toISOString(),
+        })
+      }
+
+      return c.json({
+        success: true,
+        puzzleId: assignment.id,
+        date: assignment.date,
+        domain: hasOrgDomain ? userDomain : 'global',
+        seededCount: demoPlayers.length,
+        message: `Seeded ${demoPlayers.length} demo leaderboard entries for Puzzle #${assignment.id}!`,
+      })
+    } catch (err: any) {
+      return c.json({ success: false, error: err.message || 'Failed to seed demo leaderboard' }, 500)
+    }
+  })
+
+  // Development-only API to inspect crowdsourced survey pool counts & graduation status
+  app.get('/dev/api/surveys', async (c) => {
+    if (!isDevelopment(c)) {
+      return c.text('Not Found', 404)
+    }
+    const surveys = await getSurveyPoolSummary(c.env)
+    return c.json({
+      success: true,
+      minSubmissions: MIN_SURVEY_SUBMISSIONS,
+      surveys,
+    })
+  })
+
+  // Development-only API to boost survey responses for testing the 100-submission threshold
+  app.post('/dev/api/surveys/boost', async (c) => {
+    if (!isDevelopment(c)) {
+      return c.text('Not Found', 404)
+    }
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
+      const summaryBefore = await getSurveyPoolSummary(c.env)
+      const requestedId = typeof body.surveyId === 'string' ? body.surveyId.trim() : ''
+      const targetSurvey =
+        (requestedId ? summaryBefore.find((s) => s.surveyId === requestedId) : undefined) ||
+        summaryBefore.find((s) => !s.graduated) ||
+        summaryBefore[0]
+
+      if (!targetSurvey) {
+        return c.json({ success: false, error: 'No survey prompts available.' }, 404)
+      }
+
+      const count = Number.isFinite(Number(body.count)) ? Number(body.count) : 100
+      const yesRatio = Number.isFinite(Number(body.yesRatio)) ? Number(body.yesRatio) : 0.62
+      const survey = await seedSurveyVotes(c.env, targetSurvey.surveyId, count, yesRatio)
+      const surveys = await getSurveyPoolSummary(c.env)
+
+      return c.json({
+        success: true,
+        surveyId: survey.surveyId,
+        totalResponses: survey.totalResponses,
+        graduated: Boolean(survey.graduatedAt),
+        survey,
+        surveys,
+        message: `Added ${count} votes to "${survey.surveyId}" (${survey.totalResponses}/${MIN_SURVEY_SUBMISSIONS})`,
+      })
+    } catch (err: any) {
+      return c.json({ success: false, error: err.message || 'Failed to boost survey votes' }, 500)
     }
   })
 }

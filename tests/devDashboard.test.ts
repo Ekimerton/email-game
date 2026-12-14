@@ -104,33 +104,33 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
       ]
       MEMORY_STORE.set('subscribers:list', subscribers)
 
-      // Seed Alice's game (won today's puzzle in 2 guesses with score 975)
-      const aliceState: Partial<GameState> = {
+      // Seed Alice's game (completed today's puzzle with score 97)
+      const aliceState: any = {
         puzzleId: todayPuzzle.id,
         date: todayPuzzle.date,
-        guessCount: 2,
-        guessedWords: ['TRADE', todayPuzzle.word],
-        score: 975,
+        step: 'result',
+        guess: todayPuzzle.actualPercent - 3,
+        actualPercent: todayPuzzle.actualPercent,
+        offBy: 3,
+        score: 97,
         hasWon: true,
-        hintsUsed: 0,
-        revealedCount: 1,
         updatedAt: '2026-09-29T14:30:00.000Z'
       }
-      MEMORY_STORE.set(`game:${todayPuzzle.date}:alice@google.com`, aliceState)
+      MEMORY_STORE.set(`pct:game:${todayPuzzle.date}:alice@google.com`, aliceState)
 
-      // Seed Bob's game (in progress, 3 guesses with score 500)
-      const bobState: Partial<GameState> = {
+      // Seed Bob's game (in progress Step 2 survey)
+      const bobState: any = {
         puzzleId: todayPuzzle.id,
         date: todayPuzzle.date,
-        guessCount: 3,
-        guessedWords: ['WRONG', 'GUESS', 'TESTS'],
-        score: 500,
+        step: 'survey',
+        guess: 50,
+        actualPercent: null,
+        offBy: null,
+        score: 0,
         hasWon: false,
-        hintsUsed: 1,
-        revealedCount: 2,
         updatedAt: '2026-09-29T15:00:00.000Z'
       }
-      MEMORY_STORE.set(`game:${todayPuzzle.date}:bob@apple.com`, bobState)
+      MEMORY_STORE.set(`pct:game:${todayPuzzle.date}:bob@apple.com`, bobState)
 
       const res = await app.request('/api/admin/dashboard-data')
       expect(res.status).toBe(200)
@@ -149,46 +149,46 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
       expect(data.todayStats.totalWon).toBe(1)
       expect(data.todayStats.totalPlaying).toBe(1)
       expect(data.todayStats.winRate).toBe(50)
-      expect(data.todayStats.topScore).toBe(975)
+      expect(data.todayStats.topScore).toBe(97)
       expect(data.todayStats.topPlayer).toBe('alice@google.com')
 
       // Verify Individual Player Score Records
       expect(data.selectedPlays.length).toBe(2)
       const aliceRecord = data.selectedPlays.find((p: any) => p.email === 'alice@google.com')
       expect(aliceRecord).toBeDefined()
-      expect(aliceRecord.score).toBe(975)
+      expect(aliceRecord.score).toBe(97)
       expect(aliceRecord.hasWon).toBe(true)
-      expect(aliceRecord.guessCount).toBe(2)
-      expect(aliceRecord.guesses).toEqual(['TRADE', todayPuzzle.word])
+      expect(aliceRecord.guessCount).toBe(1)
+      expect(aliceRecord.guesses).toEqual([`${todayPuzzle.actualPercent - 3}%`])
       expect(aliceRecord.domain).toBe('google.com')
 
       const bobRecord = data.selectedPlays.find((p: any) => p.email === 'bob@apple.com')
       expect(bobRecord).toBeDefined()
-      expect(bobRecord.score).toBe(500)
+      expect(bobRecord.score).toBe(0)
       expect(bobRecord.hasWon).toBe(false)
       expect(bobRecord.status).toBe('playing')
-      expect(bobRecord.hintsUsed).toBe(1)
+      expect(bobRecord.guesses).toEqual(['50%'])
 
       // Verify Domain rankings
       const googleDomain = data.domainRankings.find((d: any) => d.domain === 'google.com')
       expect(googleDomain).toBeDefined()
       expect(googleDomain.playerCount).toBe(1)
       expect(googleDomain.subscriberCount).toBe(2)
-      expect(googleDomain.topScore).toBe(975)
+      expect(googleDomain.topScore).toBe(97)
     })
 
     it('should support filtering scores and stats by specific puzzle number', async () => {
-      // Seed puzzle #1 play
-      const p1State: Partial<GameState> = {
+      MEMORY_STORE.set('pct:game:2026-09-28:winner@corp.com', {
         puzzleId: '1',
         date: '2026-09-28',
-        guessCount: 1,
-        guessedWords: ['LOAD'],
-        score: 1000,
+        step: 'result',
+        guess: 41,
+        actualPercent: 41,
+        offBy: 0,
+        score: 100,
         hasWon: true,
         updatedAt: '2026-09-28T09:15:00.000Z'
-      }
-      MEMORY_STORE.set('game:2026-09-28:winner@corp.com', p1State)
+      })
 
       const res = await app.request('/api/admin/dashboard-data?puzzle=1')
       expect(res.status).toBe(200)
@@ -197,74 +197,68 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
       expect(data.selectedPuzzle.id).toBe('1')
       expect(data.selectedPlays.length).toBe(1)
       expect(data.selectedPlays[0].email).toBe('winner@corp.com')
-      expect(data.selectedPlays[0].score).toBe(1000)
+      expect(data.selectedPlays[0].score).toBe(100)
       expect(data.selectedPuzzleStats.totalWon).toBe(1)
-      expect(data.selectedPuzzleStats.topScore).toBe(1000)
+      expect(data.selectedPuzzleStats.topScore).toBe(100)
     })
 
     it('should pull strictly by game number and never duplicate or merge different puzzles played on the same date', async () => {
-      // User played Puzzle #2 (CONVERT) on 2026-09-29
-      const p2State: Partial<GameState> = {
+      MEMORY_STORE.set('pct:game:2026-09-29:player1@corp.com', {
         puzzleId: '2',
         date: '2026-09-29',
-        guessCount: 2,
-        guessedWords: ['REPLACE', 'CONVERT'],
-        score: 900,
+        step: 'result',
+        guess: 60,
+        actualPercent: 66,
+        offBy: 6,
+        score: 94,
         hasWon: true,
         updatedAt: '2026-09-29T08:04:00.000Z'
-      }
-      MEMORY_STORE.set('game:2026-09-29:player1@corp.com', p2State)
+      })
 
-      // User also played Puzzle #44 (CODE) on the same date 2026-09-29
-      const p44State: Partial<GameState> = {
+      MEMORY_STORE.set('pct:game:2026-09-29:dev:player1@corp.com', {
         puzzleId: '44',
         date: '2026-09-29',
-        guessCount: 4,
-        guessedWords: ['GIST', 'SECT', 'CLAS', 'CODE'],
-        score: 550,
+        step: 'result',
+        guess: 30,
+        actualPercent: 45,
+        offBy: 15,
+        score: 85,
         hasWon: true,
         updatedAt: '2026-09-29T09:40:00.000Z'
-      }
-      MEMORY_STORE.set('game:2026-09-29:dev:player1@corp.com', p44State)
+      })
 
-      // Leaderboard also has player1 for puzzle 2
-      MEMORY_STORE.set('leaderboard:corp.com:2', [
+      MEMORY_STORE.set('pct:lb:domain:corp.com:2', [
         {
           email: 'player1@corp.com',
           displayEmail: 'pl•••1@corp.com',
-          score: 900,
-          guessCount: 2,
-          hintsUsed: 0,
+          score: 94,
+          offBy: 6,
+          guess: 60,
           wonAt: '2026-09-29T08:04:00.000Z'
         }
       ])
 
-      // Query Puzzle #2
       const resP2 = await app.request('/api/admin/dashboard-data?puzzle=2')
       expect(resP2.status).toBe(200)
       const dataP2 = await resP2.json() as any
       expect(dataP2.selectedPuzzle.id).toBe('2')
-      // Player 1 must appear only ONCE under Puzzle #2
       const player1Entries = dataP2.selectedPlays.filter((p: any) => p.email === 'player1@corp.com')
       expect(player1Entries.length).toBe(1)
-      expect(player1Entries[0].score).toBe(900)
-      expect(player1Entries[0].guesses).toEqual(['REPLACE', 'CONVERT'])
+      expect(player1Entries[0].score).toBe(94)
+      expect(player1Entries[0].guesses).toEqual(['60%'])
 
-      // Query Puzzle #44
       const resP44 = await app.request('/api/admin/dashboard-data?puzzle=44')
       expect(resP44.status).toBe(200)
       const dataP44 = await resP44.json() as any
       expect(dataP44.selectedPuzzle.id).toBe('44')
       const p44Plays = dataP44.selectedPlays.filter((p: any) => p.email === 'player1@corp.com')
       expect(p44Plays.length).toBe(1)
-      expect(p44Plays[0].score).toBe(550)
-      expect(p44Plays[0].guesses).toEqual(['GIST', 'SECT', 'CLAS', 'CODE'])
+      expect(p44Plays[0].score).toBe(85)
+      expect(p44Plays[0].guesses).toEqual(['30%'])
     })
 
-    it('should isolate legacy word guesses from current puzzle word and length', async () => {
-      // Puzzle #2 in PUZZLES is "CONVERT" (7 letters)
-      // Legacy test play had puzzleId '2', but word was 'SPRING' (6 letters)
-      const legacyState: Partial<GameState> = {
+    it('should isolate legacy word-game keys from Percentimate pct:game metrics', async () => {
+      MEMORY_STORE.set('game:2:dev:legacy@corp.com', {
         puzzleId: '2',
         date: '2026-08-05',
         guessCount: 2,
@@ -272,42 +266,28 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
         score: 900,
         hasWon: true,
         updatedAt: '2026-08-05T01:17:00.000Z'
-      }
-      MEMORY_STORE.set('game:2:dev:legacy@corp.com', legacyState)
-      MEMORY_STORE.set('leaderboard:corp.com:2', [
-        {
-          email: 'legacy@corp.com',
-          displayEmail: 'le•••y@corp.com',
-          score: 900,
-          guessCount: 2,
-          hintsUsed: 0,
-          wonAt: '2026-08-05T01:17:00.000Z'
-        }
-      ])
+      })
 
-      // Real play on Puzzle #2 with "CONVERT"
-      const realState: Partial<GameState> = {
+      MEMORY_STORE.set('pct:game:2:molly@corp.com', {
         puzzleId: '2',
         date: '2026-08-18',
-        guessCount: 1,
-        guessedWords: ['CONVERT'],
-        score: 1000,
+        step: 'result',
+        guess: 66,
+        actualPercent: 66,
+        offBy: 0,
+        score: 100,
         hasWon: true,
         updatedAt: '2026-08-18T08:39:00.000Z'
-      }
-      MEMORY_STORE.set('game:2:molly@corp.com', realState)
+      })
 
-      // Query Puzzle #2
       const res = await app.request('/api/admin/dashboard-data?puzzle=2')
       expect(res.status).toBe(200)
       const data = await res.json() as any
 
-      // Molly must be present
       const mollyPlay = data.selectedPlays.find((p: any) => p.email === 'molly@corp.com')
       expect(mollyPlay).toBeDefined()
-      expect(mollyPlay.guesses).toEqual(['CONVERT'])
+      expect(mollyPlay.guesses).toEqual(['66%'])
 
-      // Legacy player with SPRING must NOT appear under Puzzle #2 (CONVERT)
       const legacyPlay = data.selectedPlays.find((p: any) => p.email === 'legacy@corp.com')
       expect(legacyPlay).toBeUndefined()
     })
@@ -324,12 +304,13 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
     })
 
     it('should return specific puzzle scores when puzzle param is passed to /dev/dashboard', async () => {
-      // Seed play for puzzle 1
-      MEMORY_STORE.set('game:1:p1@corp.com', {
+      MEMORY_STORE.set('pct:game:1:p1@corp.com', {
         puzzleId: '1',
-        guessCount: 1,
-        guessedWords: ['LOAD'],
-        score: 1000,
+        step: 'result',
+        guess: 41,
+        actualPercent: 41,
+        offBy: 0,
+        score: 100,
         hasWon: true
       })
 
@@ -544,50 +525,60 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
       MEMORY_STORE.set('subscribers:list', subscribers)
 
       // Day 1 (2026-09-28, Puzzle #1): Alice and Bob play for the first time -> 2 New, 0 Returning
-      MEMORY_STORE.set('game:2026-09-28:alice@acme.com', {
+      MEMORY_STORE.set('pct:game:2026-09-28:alice@acme.com', {
         puzzleId: '1',
         date: '2026-09-28',
-        guessCount: 2,
-        guessedWords: ['TEST', 'LOAD'],
-        score: 900,
+        step: 'result',
+        guess: 31,
+        actualPercent: 41,
+        offBy: 10,
+        score: 90,
         hasWon: true,
         updatedAt: '2026-09-28T09:10:00.000Z'
       })
-      MEMORY_STORE.set('game:2026-09-28:bob@acme.com', {
+      MEMORY_STORE.set('pct:game:2026-09-28:bob@acme.com', {
         puzzleId: '1',
         date: '2026-09-28',
-        guessCount: 1,
-        guessedWords: ['LOAD'],
-        score: 1000,
+        step: 'result',
+        guess: 41,
+        actualPercent: 41,
+        offBy: 0,
+        score: 100,
         hasWon: true,
         updatedAt: '2026-09-28T10:15:00.000Z'
       })
 
       // Day 2 (2026-09-29, Puzzle #2): Alice returns, Charlie plays for the first time -> 1 New, 1 Returning
       // Also Alice plays dev prescreen #44 on the same day -> must be deduplicated on 2026-09-29
-      MEMORY_STORE.set('game:2026-09-29:alice@acme.com', {
+      MEMORY_STORE.set('pct:game:2026-09-29:alice@acme.com', {
         puzzleId: '2',
         date: '2026-09-29',
-        guessCount: 1,
-        guessedWords: ['CONVERT'],
-        score: 1000,
+        step: 'result',
+        guess: 66,
+        actualPercent: 66,
+        offBy: 0,
+        score: 100,
         hasWon: true,
         updatedAt: '2026-09-29T09:05:00.000Z'
       })
-      MEMORY_STORE.set('game:2026-09-29:dev:alice@acme.com', {
+      MEMORY_STORE.set('pct:game:2026-09-29:dev:alice@acme.com', {
         puzzleId: '44',
         date: '2026-09-29',
-        guessCount: 2,
-        guessedWords: ['TEST', 'CODE'],
-        score: 900,
+        step: 'result',
+        guess: 30,
+        actualPercent: 40,
+        offBy: 10,
+        score: 90,
         hasWon: true,
         updatedAt: '2026-09-29T09:20:00.000Z'
       })
-      MEMORY_STORE.set('game:2026-09-29:charlie@acme.com', {
+      MEMORY_STORE.set('pct:game:2026-09-29:charlie@acme.com', {
         puzzleId: '2',
         date: '2026-09-29',
-        guessCount: 2,
-        guessedWords: ['XXXXXXX', 'YYYYYYY'],
+        step: 'survey',
+        guess: 22,
+        actualPercent: null,
+        offBy: null,
         score: 0,
         hasWon: false,
         updatedAt: '2026-09-29T11:00:00.000Z'
@@ -601,30 +592,36 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
       expect(openAliceRes.status).toBe(200)
 
       // Day 3 (2026-09-30, Puzzle #3): Alice, Bob, and Charlie all play -> 0 New, 3 Returning (2 Finished, 1 Unfinished)
-      MEMORY_STORE.set('game:2026-09-30:alice@acme.com', {
+      MEMORY_STORE.set('pct:game:2026-09-30:alice@acme.com', {
         puzzleId: '3',
         date: '2026-09-30',
-        guessCount: 1,
-        guessedWords: ['ENTRANCE'],
-        score: 1000,
+        step: 'result',
+        guess: 54,
+        actualPercent: 54,
+        offBy: 0,
+        score: 100,
         hasWon: true,
         updatedAt: '2026-09-30T09:00:00.000Z'
       })
-      MEMORY_STORE.set('game:2026-09-30:bob@acme.com', {
+      MEMORY_STORE.set('pct:game:2026-09-30:bob@acme.com', {
         puzzleId: '3',
         date: '2026-09-30',
-        guessCount: 2,
-        guessedWords: ['TESTINGS', 'BUILDING'],
+        step: 'survey',
+        guess: 15,
+        actualPercent: null,
+        offBy: null,
         score: 0,
         hasWon: false,
         updatedAt: '2026-09-30T10:00:00.000Z'
       })
-      MEMORY_STORE.set('game:2026-09-30:charlie@acme.com', {
+      MEMORY_STORE.set('pct:game:2026-09-30:charlie@acme.com', {
         puzzleId: '3',
         date: '2026-09-30',
-        guessCount: 1,
-        guessedWords: ['ENTRANCE'],
-        score: 1000,
+        step: 'result',
+        guess: 54,
+        actualPercent: 54,
+        offBy: 0,
+        score: 100,
         hasWon: true,
         updatedAt: '2026-09-30T11:00:00.000Z'
       })

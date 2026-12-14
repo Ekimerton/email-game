@@ -1,19 +1,76 @@
-export type LetterStatus = 'correct' | 'present' | 'absent'
-
 export type EmailTheme = 'light' | 'dark'
 
-export interface GuessResult {
-  guess: string
-  statuses: LetterStatus[]
+export type PercentimateStep = 'estimate' | 'survey' | 'result'
+
+export interface CuratedQuestion {
+  id: string
+  question: string
+  actualPercent: number
+  sourceLabel: string
+}
+
+export interface SurveyPromptDefinition {
+  surveyId: string
+  surveyQuestion: string
+  estimationQuestion: string
+}
+
+export interface SurveyTally {
+  surveyId: string
+  surveyQuestion: string
+  estimationQuestion: string
+  yesCount: number
+  noCount: number
+  totalResponses: number
+  voters: Record<string, 'yes' | 'no'>
+  graduatedAt?: string
+  scheduledForPuzzleId?: string
+  lockedActualPercent?: number
+  updatedAt: string
+}
+
+export interface DailyAssignment {
+  id: string
+  date: string
+  questionType: 'curated' | 'crowdsourced'
+  questionId: string
+  question: string
+  actualPercent: number
+  sourceLabel: string
+  sampleSize?: number
+  assignedAt: string
 }
 
 export interface LeaderboardEntry {
   email: string
   displayEmail: string
   score: number
-  guessCount: number
-  hintsUsed: number
+  offBy?: number
+  guess?: number
+  guessCount?: number
+  hintsUsed?: number
   wonAt: string
+}
+
+export interface LeaderboardRowView {
+  rank: number
+  displayName: string
+  score: string
+  scoreNum: number
+  isCurrentPlayer: boolean
+  hasStreak: boolean
+  streak?: number
+  streakBadge?: string
+}
+
+export interface LeaderboardTabData {
+  title: string
+  players: LeaderboardRowView[]
+  totalPlayers: number
+  isEmpty: boolean
+  emptyMessage: string
+  isPublicDomain?: boolean
+  soloNudgeText?: string
 }
 
 export type EmailFrequency = 'daily' | 'weekdays'
@@ -50,23 +107,25 @@ export interface UserSettings {
   customLeaderboardId?: string
 }
 
-export interface GameState {
+export interface PercentimateGameState {
   puzzleId: string
   date: string
-  letterMask: string[]
-  guessesHistory: GuessResult[]
-  guessedWords?: string[]
-  guessCount: number
-  hintsUsed: number
+  step: PercentimateStep
+  guess: number | null
+  actualPercent: number | null
+  offBy: number | null
   score: number
   hasWon: boolean
-  lastMessage: string
+  surveyId: string
+  surveyQuestion: string
+  surveyAnswer: 'yes' | 'no' | null
   shareText: string
-  revealedCount: number
-  synonymGuessesCount?: number
-  version?: number
-  updatedAt?: string
+  completedAt?: string
+  version: number
+  updatedAt: string
 }
+
+export type GameState = PercentimateGameState
 
 export type Bindings = {
   DB?: D1Database

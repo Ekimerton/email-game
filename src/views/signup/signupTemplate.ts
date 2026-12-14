@@ -66,7 +66,7 @@ li {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 22px;
   text-align: left;
 }
 
@@ -87,217 +87,101 @@ li {
   flex-direction: column;
   align-items: flex-end;
   text-align: right;
-  gap: 1px;
+  gap: 2px;
   flex-shrink: 0;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
-.puzzle-number {
-  font-size: 13px;
+.game-brand-name {
+  font-size: 14px;
   font-weight: 800;
-  color: #18181b;
-  letter-spacing: -0.2px;
+  color: #111827;
+  letter-spacing: -0.3px;
 }
 
-.puzzle-date {
-  font-size: 11px;
-  font-weight: 600;
-  color: #71717a;
-}
-
-/* Game Area (matches real Inboxed email) */
-.demo-game {
-  margin-bottom: 14px;
-}
-
-.definitions-section {
-  border: 3px double #d4d4d8;
-  border-radius: 12px;
-  margin-bottom: 22px;
-  position: relative;
-  background: #ffffff;
-  padding-top: 12px;
-}
-
-.active-clue-card {
-  padding: 8px 16px 6px 16px;
-  min-height: 84px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.clue-content {
-  width: 100%;
-  text-align: center;
-}
-
-.clue-text {
-  font-size: 16.5px;
-  font-weight: 500;
-  color: #09090b;
-  line-height: 1.42;
-  text-align: center;
-}
-
-.clue-text.blurred {
-  color: #a1a1aa;
-  letter-spacing: 2px;
-  font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 12px;
-  font-weight: 500;
-  text-align: center;
-}
-
-.clue-tabs-bar {
-  display: flex;
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  top: 12px;
-  background: #ffffff;
-  padding: 0 10px;
-  border-radius: 999px;
-  z-index: 2;
-}
-
-.clue-tab-btn {
-  min-inline-size: 24px;
-  min-block-size: 24px;
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
-  border-radius: 50%;
-  border: none;
-  background: #f4f4f5;
-  color: #71717a;
+.puzzle-meta {
   font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  font-weight: 600;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
 }
 
-.clue-tab-btn.unlocked {
-  background: #f4f4f5;
-  color: #18181b;
+/* Main Game Area (matches Percentimate AMP email) */
+.demo-game {
+  margin-bottom: 20px;
 }
 
-.clue-tab-btn.locked {
-  color: #a1a1aa;
-  background: #f4f4f5;
+.step-panel {
+  width: 100%;
 }
 
-.clue-tab-btn.active {
-  background: #fcd34d;
-  color: #000000;
+.question-heading {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: -0.35px;
+  color: #111827;
+  text-align: left;
+  margin-bottom: 20px;
+  outline: none;
 }
 
-.clue-tab-btn.locked.active {
-  background: #d4d4d8;
-  color: #18181b;
-}
-
-.clue-tab-btn:focus-visible {
-  outline: 2px solid #18181b;
-  outline-offset: 2px;
-}
-
-.message-banner {
-  font-size: 12.5px;
-  font-weight: 500;
-  text-align: center;
-  color: #52525b;
-  line-height: 1.4;
-  margin-bottom: 10px;
-  min-height: 18px;
-}
-
+/* Step 1 Input */
 .guess-form {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
+  align-items: stretch;
 }
 
-.tiles-wrap {
-  position: relative;
-  width: 100%;
+.percent-input-row {
   display: flex;
+  align-items: baseline;
   justify-content: center;
-  cursor: text;
+  gap: 6px;
+  margin: 10px 0 22px;
 }
 
-.tiles-wrap:has(.hidden-guess-input:focus-visible) {
-  outline: 2px solid #18181b;
-  outline-offset: 4px;
-  border-radius: 8px;
-}
-
-.mask-grid {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-  width: 100%;
-}
-
-.mask-tile {
-  flex: 0 1 42px;
-  width: 42px;
-  height: 42px;
-  min-width: 32px;
-  max-width: 42px;
-  border-radius: 6px;
-  background: #ffffff;
-  border: 2px solid #d4d4d8;
-  font-family: ui-monospace, SFMono-Regular, "Roboto Mono", Menlo, Monaco, Consolas, monospace;
-  font-size: 20px;
-  font-weight: 800;
-  color: #18181b;
-  text-transform: uppercase;
-  line-height: 38px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  user-select: none;
-}
-
-.mask-tile.tile-revealed {
-  border-color: #a1a1aa;
-  color: #71717a;
-}
-
-.mask-tile.tile-typed {
-  border-color: #000000;
-  color: #000000;
-}
-
-.hidden-guess-input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.001;
+.percent-input {
+  width: 92px;
+  padding: 4px 4px 6px;
   border: none;
+  border-bottom: 1.5px solid #cbd5e1;
   background: transparent;
-  color: transparent;
-  caret-color: transparent;
-  font-size: 16px; /* Prevents iOS Safari auto-zoom */
-  cursor: text;
+  color: #0b57d0;
+  font-size: 28px;
+  font-weight: 800;
+  text-align: center;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.14s ease;
+}
+
+.percent-input::placeholder {
+  color: #94a3b8;
+}
+
+.percent-input:focus {
+  border-bottom-color: #0b57d0;
+}
+
+.percent-input.invalid-pulse {
+  border-bottom-color: #dc2626;
+  color: #dc2626;
+}
+
+.percent-symbol {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tiles-wrap.shake {
-    animation: tile-shake 0.25s ease;
+  .percent-input-row.shake {
+    animation: input-shake 0.25s ease;
   }
 
-  @keyframes tile-shake {
+  @keyframes input-shake {
     0%, 100% { transform: translateX(0); }
     25% { transform: translateX(-4px); }
     55% { transform: translateX(4px); }
@@ -305,183 +189,403 @@ li {
   }
 }
 
-.action-buttons {
+/* Step 2 Survey Radio Cards */
+.survey-form {
   display: flex;
-  justify-content: center;
-  gap: 8px;
-  height: 34px;
+  flex-direction: column;
+  align-items: stretch;
 }
 
-.btn {
+.survey-fieldset {
   border: none;
-  border-radius: 8px;
-  padding: 8px 18px;
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 18px;
-  height: 34px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.survey-fieldset legend {
+  display: block;
+  width: 100%;
+  padding: 0;
+}
+
+.survey-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.survey-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #f8fafc;
   cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.12s ease;
+  text-align: left;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 
-.btn-primary {
-  background: #fcd34d;
-  color: #000000;
+.survey-option:hover {
+  border-color: #cbd5e1;
 }
 
-.btn-primary:hover {
-  background: #fbbf24;
+.survey-option:has(.survey-radio:checked),
+.survey-option.selected {
+  border-color: #2563eb;
+  background-color: #eff6ff;
 }
 
-.btn-hint {
-  background: #e4e4e7;
-  color: #18181b;
-}
-
-.btn-hint:hover {
-  background: #d4d4d8;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn:focus-visible {
-  outline: 2px solid #18181b;
+.survey-option:has(.survey-radio:focus-visible) {
+  outline: 2px solid #0b57d0;
   outline-offset: 2px;
 }
 
-.reveal-bar {
-  text-align: center;
-  margin-top: 10px;
-}
-
-.reveal-link {
-  background: none;
-  border: none;
-  padding: 2px 4px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #71717a;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.survey-radio {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #0b57d0;
   cursor: pointer;
 }
 
-.reveal-link:hover {
-  color: #18181b;
+.survey-radio-mark {
+  display: none;
 }
 
-/* Win & Reveal States */
-.win-state {
-  min-height: 128px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
+@supports not (accent-color: #0b57d0) {
+  .survey-radio {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+  }
+
+  .survey-radio-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 2px solid #94a3b8;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .survey-radio:checked + .survey-radio-mark {
+    border-color: #0b57d0;
+    background: #0b57d0;
+    box-shadow: inset 0 0 0 3px #ffffff;
+  }
 }
 
-.win-score-card {
-  position: relative;
-  overflow: hidden;
-  border: none;
-  border-radius: 0;
-  background-color: transparent;
-  padding: 8px 16px 10px 16px;
+.survey-option-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+/* Error Banner & Primary Pill CTA */
+.error-banner {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #dc2626;
   text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  margin-bottom: 12px;
 }
 
-.win-congrats-title {
-  position: relative;
-  z-index: 2;
-  font-size: 24px;
-  font-weight: 900;
-  color: #09090b;
-  line-height: 1.2;
-  letter-spacing: -0.4px;
-  margin-bottom: 10px;
-}
-
-.win-score-pill {
-  position: relative;
-  z-index: 2;
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px;
-  background-color: #fcd34d;
-  color: #000000;
-  padding: 6px 18px;
+.btn-pill {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 20px;
+  border: none;
   border-radius: 999px;
-  margin-bottom: 10px;
-}
-
-.win-score-number {
-  font-size: 28px;
-  font-weight: 900;
-  line-height: 1.1;
-  letter-spacing: -0.5px;
-}
-
-.win-score-unit {
+  background-color: #0b57d0;
+  color: #ffffff;
   font-size: 14px;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-weight: 700;
+  text-align: center;
+  line-height: 44px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, opacity 0.12s ease;
 }
 
-.win-score-sub {
+.btn-pill:hover {
+  background-color: #0842a0;
+}
+
+.btn-pill:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-pill:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+/* Step 3 Spectrum Comparison & Stats */
+.spectrum-wrap {
+  margin: 8px 0 22px;
+  padding: 0 2px;
+}
+
+.spectrum-labels-top,
+.spectrum-labels-bottom {
   position: relative;
+  height: 18px;
+  width: 100%;
+}
+
+.spectrum-labels-top {
+  margin-bottom: 4px;
+}
+
+.spectrum-labels-bottom {
+  margin-top: 4px;
+}
+
+.spectrum-label-you,
+.spectrum-label-real {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.spectrum-label-you {
+  color: #0b57d0;
+}
+
+.spectrum-label-real {
+  color: #15803d;
+}
+
+.spectrum-track-wrap {
+  position: relative;
+  height: 14px;
+  width: 100%;
+}
+
+.spectrum-track {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #e2e8f0;
+}
+
+.spectrum-delta {
+  position: absolute;
+  top: 4px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #bfdbfe;
+  z-index: 1;
+}
+
+.spectrum-dot {
+  position: absolute;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-left: -6px;
+  border: 2px solid #ffffff;
   z-index: 2;
-  font-size: 13px;
-  font-weight: 500;
-  color: #52525b;
-  line-height: 1.3;
 }
 
-.reveal-state {
-  border: 1px solid #e4e4e7;
-  border-radius: 10px;
-  padding: 14px 16px;
-  text-align: left;
+.spectrum-dot-you {
+  background-color: #0b57d0;
 }
 
-.reveal-label {
-  font-size: 14px;
-  margin-bottom: 8px;
+.spectrum-dot-real {
+  background-color: #16a34a;
 }
 
-.reveal-defs {
-  padding-left: 18px;
-  font-size: 13px;
-  color: #52525b;
+.stats-grid {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0 4px;
+}
+
+.stat-col {
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.stat-value {
+  font-size: 19px;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: -0.3px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Section Divider */
 .section-divider {
   border: none;
-  border-top: 1px solid #e4e4e7;
-  margin: 0 0 16px;
+  border-top: 1px solid #e2e8f0;
+  margin: 0 0 18px;
 }
 
 .section-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  color: #18181b;
+  color: #111827;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
-/* State 1: How to Play (matches real Inboxed email) */
-.how-to-play .section-title {
+.leaderboard-heading {
+  font-size: 16px;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: -0.25px;
+  text-align: left;
+}
+
+/* Ghost Leaderboard + How to Play (State 1) */
+.how-to-play {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ghost-leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lb-tabs {
+  display: flex;
+  align-items: center;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.lb-tabs-ghost {
+  background-color: #f9fafb;
+}
+
+.lb-tab-ghost {
+  flex: 1 1 0;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-align: center;
+  line-height: 28px;
+}
+
+.lb-tab-ghost-active {
+  background-color: #e5e7eb;
+  color: #64748b;
+}
+
+.lb-tab {
+  flex: 1 1 0;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  text-align: center;
+  line-height: 28px;
+}
+
+.lb-tab.active {
+  background-color: #0b57d0;
+  color: #ffffff;
+}
+
+.lb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lb-row-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #f9fafb;
+}
+
+.lb-row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.lb-rank-ghost {
+  min-width: 18px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-you-ghost {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.skeleton-pill {
+  display: inline-block;
+  height: 10px;
+  border-radius: 999px;
+  background-color: #e5e7eb;
+}
+
+.sk-w-lg { width: 120px; }
+.sk-w-md { width: 96px; }
+.sk-w-sm { width: 72px; }
+.sk-w-xs { width: 56px; }
+.sk-score { width: 48px; }
+
+.how-to-play-card {
+  padding-top: 4px;
+}
+
+.how-to-play-card .section-title {
   text-align: left;
   margin-bottom: 10px;
 }
@@ -498,11 +602,11 @@ li {
   gap: 9px;
   font-size: 12px;
   line-height: 1.38;
-  color: #52525b;
+  color: #475569;
 }
 
 .how-to-play-item strong {
-  color: #18181b;
+  color: #111827;
   font-weight: 700;
 }
 
@@ -511,8 +615,9 @@ li {
   height: 19px;
   min-width: 19px;
   border-radius: 50%;
-  background: #fcd34d;
-  color: #000000;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #0b57d0;
   font-size: 11px;
   font-weight: 800;
   display: inline-flex;
@@ -532,7 +637,7 @@ li {
 .leaderboard-tease {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .lb-head {
@@ -545,32 +650,29 @@ li {
 .lb-lock-pill {
   font-size: 11px;
   font-weight: 700;
-  color: #18181b;
-  background: #bfdbfe;
-  padding: 2px 8px;
+  color: #0b57d0;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 2px 9px;
   border-radius: 999px;
 }
 
 .lb-rank-callout {
   font-size: 13px;
-  color: #3f3f46;
+  color: #475569;
   line-height: 1.45;
 }
 
 .lb-board {
-  border: 1px solid #e4e4e7;
-  border-radius: 10px;
-  padding: 8px;
-  background: #fafafa;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .lb-rows-blurred {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   filter: blur(4px);
   opacity: 0.55;
   user-select: none;
@@ -581,18 +683,21 @@ li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 7px;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
   background: #ffffff;
-  font-size: 12.5px;
-  color: #27272a;
+  font-size: 13px;
+  color: #111827;
 }
 
 .lb-rank {
-  font-weight: 800;
-  color: #71717a;
-  min-width: 28px;
+  min-width: 18px;
+  font-weight: 700;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .lb-name {
@@ -605,24 +710,37 @@ li {
 }
 
 .lb-score {
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.lb-row-you {
-  background: #dbeafe;
-  border: 1px solid #93c5fd;
-  color: #09090b;
+.lb-row.current-player {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #0b57d0;
 }
 
-.lb-row-you .lb-rank {
-  color: #1d4ed8;
+.lb-row.current-player .lb-rank,
+.lb-row.current-player .lb-name,
+.lb-row.current-player .lb-score {
+  color: #0b57d0;
+  font-weight: 700;
 }
 
 .lb-unranked-tag {
   font-weight: 500;
-  color: #52525b;
+  color: #64748b;
   font-size: 11.5px;
+}
+
+.data-source-note {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: #94a3b8;
+  line-height: 1.4;
 }
 
 /* Subscribe Form */
@@ -701,10 +819,10 @@ li {
 .btn-submit {
   padding: 10px 18px;
   min-height: 42px;
-  background: #18181b;
+  background: #0b57d0;
   color: #ffffff;
   border: none;
-  border-radius: 8px;
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
@@ -713,16 +831,16 @@ li {
 }
 
 .btn-submit:hover {
-  background: #27272a;
+  background: #0842a0;
 }
 
 .btn-submit:disabled {
-  background: #a1a1aa;
+  background: #94a3b8;
   cursor: not-allowed;
 }
 
 .btn-submit:focus-visible {
-  outline: 2px solid #18181b;
+  outline: 2px solid #0b57d0;
   outline-offset: 2px;
 }
 
@@ -967,20 +1085,20 @@ export const SIGNUP_HTML = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inboxed #{{PUZZLE_ID}} — Play Today's Puzzle</title>
-  <meta name="description" content="Play today's Inboxed word puzzle (#{{PUZZLE_ID}}) right now, then subscribe to play daily inside your email.">
+  <title>Percentimate #{{PUZZLE_ID}} — inboxed.fun</title>
+  <meta name="description" content="Play today's Percentimate estimation game (#{{PUZZLE_ID}}) right now, then subscribe to play daily inside your email.">
   <meta property="og:site_name" content="inboxed.fun">
-  <meta property="og:title" content="inboxed.fun — Daily Word Game">
-  <meta property="og:description" content="Guess the word from its definitions. Play today's puzzle right here, then get it in your inbox every weekday.">
+  <meta property="og:title" content="Percentimate by inboxed.fun — Daily Email Estimation Game">
+  <meta property="og:description" content="Estimate the daily percentage, answer a crowdsourced survey question, and compete on your leaderboard — all inside your inbox.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://inboxed.fun">
   <meta property="og:image" content="https://inboxed.fun/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="inboxed.fun — Daily Word Game">
+  <meta property="og:image:alt" content="Percentimate by inboxed.fun">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="inboxed.fun — Daily Word Game">
-  <meta name="twitter:description" content="Guess the word from its definitions. Play today's puzzle right here, then get it in your inbox every weekday.">
+  <meta name="twitter:title" content="Percentimate by inboxed.fun — Daily Email Estimation Game">
+  <meta name="twitter:description" content="Estimate the daily percentage, answer a crowdsourced survey question, and compete on your leaderboard — all inside your inbox.">
   <meta name="twitter:image" content="https://inboxed.fun/og-image.png">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <style>*,
@@ -1051,7 +1169,7 @@ li {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 22px;
   text-align: left;
 }
 
@@ -1072,217 +1190,101 @@ li {
   flex-direction: column;
   align-items: flex-end;
   text-align: right;
-  gap: 1px;
+  gap: 2px;
   flex-shrink: 0;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
-.puzzle-number {
-  font-size: 13px;
+.game-brand-name {
+  font-size: 14px;
   font-weight: 800;
-  color: #18181b;
-  letter-spacing: -0.2px;
+  color: #111827;
+  letter-spacing: -0.3px;
 }
 
-.puzzle-date {
-  font-size: 11px;
-  font-weight: 600;
-  color: #71717a;
-}
-
-/* Game Area (matches real Inboxed email) */
-.demo-game {
-  margin-bottom: 14px;
-}
-
-.definitions-section {
-  border: 3px double #d4d4d8;
-  border-radius: 12px;
-  margin-bottom: 22px;
-  position: relative;
-  background: #ffffff;
-  padding-top: 12px;
-}
-
-.active-clue-card {
-  padding: 8px 16px 6px 16px;
-  min-height: 84px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.clue-content {
-  width: 100%;
-  text-align: center;
-}
-
-.clue-text {
-  font-size: 16.5px;
-  font-weight: 500;
-  color: #09090b;
-  line-height: 1.42;
-  text-align: center;
-}
-
-.clue-text.blurred {
-  color: #a1a1aa;
-  letter-spacing: 2px;
-  font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 12px;
-  font-weight: 500;
-  text-align: center;
-}
-
-.clue-tabs-bar {
-  display: flex;
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  top: 12px;
-  background: #ffffff;
-  padding: 0 10px;
-  border-radius: 999px;
-  z-index: 2;
-}
-
-.clue-tab-btn {
-  min-inline-size: 24px;
-  min-block-size: 24px;
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
-  border-radius: 50%;
-  border: none;
-  background: #f4f4f5;
-  color: #71717a;
+.puzzle-meta {
   font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  font-weight: 600;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
 }
 
-.clue-tab-btn.unlocked {
-  background: #f4f4f5;
-  color: #18181b;
+/* Main Game Area (matches Percentimate AMP email) */
+.demo-game {
+  margin-bottom: 20px;
 }
 
-.clue-tab-btn.locked {
-  color: #a1a1aa;
-  background: #f4f4f5;
+.step-panel {
+  width: 100%;
 }
 
-.clue-tab-btn.active {
-  background: #fcd34d;
-  color: #000000;
+.question-heading {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: -0.35px;
+  color: #111827;
+  text-align: left;
+  margin-bottom: 20px;
+  outline: none;
 }
 
-.clue-tab-btn.locked.active {
-  background: #d4d4d8;
-  color: #18181b;
-}
-
-.clue-tab-btn:focus-visible {
-  outline: 2px solid #18181b;
-  outline-offset: 2px;
-}
-
-.message-banner {
-  font-size: 12.5px;
-  font-weight: 500;
-  text-align: center;
-  color: #52525b;
-  line-height: 1.4;
-  margin-bottom: 10px;
-  min-height: 18px;
-}
-
+/* Step 1 Input */
 .guess-form {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
+  align-items: stretch;
 }
 
-.tiles-wrap {
-  position: relative;
-  width: 100%;
+.percent-input-row {
   display: flex;
+  align-items: baseline;
   justify-content: center;
-  cursor: text;
+  gap: 6px;
+  margin: 10px 0 22px;
 }
 
-.tiles-wrap:has(.hidden-guess-input:focus-visible) {
-  outline: 2px solid #18181b;
-  outline-offset: 4px;
-  border-radius: 8px;
-}
-
-.mask-grid {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-  width: 100%;
-}
-
-.mask-tile {
-  flex: 0 1 42px;
-  width: 42px;
-  height: 42px;
-  min-width: 32px;
-  max-width: 42px;
-  border-radius: 6px;
-  background: #ffffff;
-  border: 2px solid #d4d4d8;
-  font-family: ui-monospace, SFMono-Regular, "Roboto Mono", Menlo, Monaco, Consolas, monospace;
-  font-size: 20px;
-  font-weight: 800;
-  color: #18181b;
-  text-transform: uppercase;
-  line-height: 38px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  user-select: none;
-}
-
-.mask-tile.tile-revealed {
-  border-color: #a1a1aa;
-  color: #71717a;
-}
-
-.mask-tile.tile-typed {
-  border-color: #000000;
-  color: #000000;
-}
-
-.hidden-guess-input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.001;
+.percent-input {
+  width: 92px;
+  padding: 4px 4px 6px;
   border: none;
+  border-bottom: 1.5px solid #cbd5e1;
   background: transparent;
-  color: transparent;
-  caret-color: transparent;
-  font-size: 16px; /* Prevents iOS Safari auto-zoom */
-  cursor: text;
+  color: #0b57d0;
+  font-size: 28px;
+  font-weight: 800;
+  text-align: center;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.14s ease;
+}
+
+.percent-input::placeholder {
+  color: #94a3b8;
+}
+
+.percent-input:focus {
+  border-bottom-color: #0b57d0;
+}
+
+.percent-input.invalid-pulse {
+  border-bottom-color: #dc2626;
+  color: #dc2626;
+}
+
+.percent-symbol {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tiles-wrap.shake {
-    animation: tile-shake 0.25s ease;
+  .percent-input-row.shake {
+    animation: input-shake 0.25s ease;
   }
 
-  @keyframes tile-shake {
+  @keyframes input-shake {
     0%, 100% { transform: translateX(0); }
     25% { transform: translateX(-4px); }
     55% { transform: translateX(4px); }
@@ -1290,183 +1292,403 @@ li {
   }
 }
 
-.action-buttons {
+/* Step 2 Survey Radio Cards */
+.survey-form {
   display: flex;
-  justify-content: center;
-  gap: 8px;
-  height: 34px;
+  flex-direction: column;
+  align-items: stretch;
 }
 
-.btn {
+.survey-fieldset {
   border: none;
-  border-radius: 8px;
-  padding: 8px 18px;
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 18px;
-  height: 34px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.survey-fieldset legend {
+  display: block;
+  width: 100%;
+  padding: 0;
+}
+
+.survey-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.survey-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #f8fafc;
   cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.12s ease;
+  text-align: left;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 
-.btn-primary {
-  background: #fcd34d;
-  color: #000000;
+.survey-option:hover {
+  border-color: #cbd5e1;
 }
 
-.btn-primary:hover {
-  background: #fbbf24;
+.survey-option:has(.survey-radio:checked),
+.survey-option.selected {
+  border-color: #2563eb;
+  background-color: #eff6ff;
 }
 
-.btn-hint {
-  background: #e4e4e7;
-  color: #18181b;
-}
-
-.btn-hint:hover {
-  background: #d4d4d8;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn:focus-visible {
-  outline: 2px solid #18181b;
+.survey-option:has(.survey-radio:focus-visible) {
+  outline: 2px solid #0b57d0;
   outline-offset: 2px;
 }
 
-.reveal-bar {
-  text-align: center;
-  margin-top: 10px;
-}
-
-.reveal-link {
-  background: none;
-  border: none;
-  padding: 2px 4px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #71717a;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.survey-radio {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #0b57d0;
   cursor: pointer;
 }
 
-.reveal-link:hover {
-  color: #18181b;
+.survey-radio-mark {
+  display: none;
 }
 
-/* Win & Reveal States */
-.win-state {
-  min-height: 128px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
+@supports not (accent-color: #0b57d0) {
+  .survey-radio {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+  }
+
+  .survey-radio-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 2px solid #94a3b8;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .survey-radio:checked + .survey-radio-mark {
+    border-color: #0b57d0;
+    background: #0b57d0;
+    box-shadow: inset 0 0 0 3px #ffffff;
+  }
 }
 
-.win-score-card {
-  position: relative;
-  overflow: hidden;
-  border: none;
-  border-radius: 0;
-  background-color: transparent;
-  padding: 8px 16px 10px 16px;
+.survey-option-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+/* Error Banner & Primary Pill CTA */
+.error-banner {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #dc2626;
   text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  margin-bottom: 12px;
 }
 
-.win-congrats-title {
-  position: relative;
-  z-index: 2;
-  font-size: 24px;
-  font-weight: 900;
-  color: #09090b;
-  line-height: 1.2;
-  letter-spacing: -0.4px;
-  margin-bottom: 10px;
-}
-
-.win-score-pill {
-  position: relative;
-  z-index: 2;
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px;
-  background-color: #fcd34d;
-  color: #000000;
-  padding: 6px 18px;
+.btn-pill {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 20px;
+  border: none;
   border-radius: 999px;
-  margin-bottom: 10px;
-}
-
-.win-score-number {
-  font-size: 28px;
-  font-weight: 900;
-  line-height: 1.1;
-  letter-spacing: -0.5px;
-}
-
-.win-score-unit {
+  background-color: #0b57d0;
+  color: #ffffff;
   font-size: 14px;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-weight: 700;
+  text-align: center;
+  line-height: 44px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, opacity 0.12s ease;
 }
 
-.win-score-sub {
+.btn-pill:hover {
+  background-color: #0842a0;
+}
+
+.btn-pill:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-pill:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+/* Step 3 Spectrum Comparison & Stats */
+.spectrum-wrap {
+  margin: 8px 0 22px;
+  padding: 0 2px;
+}
+
+.spectrum-labels-top,
+.spectrum-labels-bottom {
   position: relative;
+  height: 18px;
+  width: 100%;
+}
+
+.spectrum-labels-top {
+  margin-bottom: 4px;
+}
+
+.spectrum-labels-bottom {
+  margin-top: 4px;
+}
+
+.spectrum-label-you,
+.spectrum-label-real {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.spectrum-label-you {
+  color: #0b57d0;
+}
+
+.spectrum-label-real {
+  color: #15803d;
+}
+
+.spectrum-track-wrap {
+  position: relative;
+  height: 14px;
+  width: 100%;
+}
+
+.spectrum-track {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #e2e8f0;
+}
+
+.spectrum-delta {
+  position: absolute;
+  top: 4px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #bfdbfe;
+  z-index: 1;
+}
+
+.spectrum-dot {
+  position: absolute;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-left: -6px;
+  border: 2px solid #ffffff;
   z-index: 2;
-  font-size: 13px;
-  font-weight: 500;
-  color: #52525b;
-  line-height: 1.3;
 }
 
-.reveal-state {
-  border: 1px solid #e4e4e7;
-  border-radius: 10px;
-  padding: 14px 16px;
-  text-align: left;
+.spectrum-dot-you {
+  background-color: #0b57d0;
 }
 
-.reveal-label {
-  font-size: 14px;
-  margin-bottom: 8px;
+.spectrum-dot-real {
+  background-color: #16a34a;
 }
 
-.reveal-defs {
-  padding-left: 18px;
-  font-size: 13px;
-  color: #52525b;
+.stats-grid {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0 4px;
+}
+
+.stat-col {
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.stat-value {
+  font-size: 19px;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: -0.3px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Section Divider */
 .section-divider {
   border: none;
-  border-top: 1px solid #e4e4e7;
-  margin: 0 0 16px;
+  border-top: 1px solid #e2e8f0;
+  margin: 0 0 18px;
 }
 
 .section-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  color: #18181b;
+  color: #111827;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
-/* State 1: How to Play (matches real Inboxed email) */
-.how-to-play .section-title {
+.leaderboard-heading {
+  font-size: 16px;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: -0.25px;
+  text-align: left;
+}
+
+/* Ghost Leaderboard + How to Play (State 1) */
+.how-to-play {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ghost-leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lb-tabs {
+  display: flex;
+  align-items: center;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.lb-tabs-ghost {
+  background-color: #f9fafb;
+}
+
+.lb-tab-ghost {
+  flex: 1 1 0;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-align: center;
+  line-height: 28px;
+}
+
+.lb-tab-ghost-active {
+  background-color: #e5e7eb;
+  color: #64748b;
+}
+
+.lb-tab {
+  flex: 1 1 0;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  text-align: center;
+  line-height: 28px;
+}
+
+.lb-tab.active {
+  background-color: #0b57d0;
+  color: #ffffff;
+}
+
+.lb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lb-row-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #f9fafb;
+}
+
+.lb-row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.lb-rank-ghost {
+  min-width: 18px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-you-ghost {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.skeleton-pill {
+  display: inline-block;
+  height: 10px;
+  border-radius: 999px;
+  background-color: #e5e7eb;
+}
+
+.sk-w-lg { width: 120px; }
+.sk-w-md { width: 96px; }
+.sk-w-sm { width: 72px; }
+.sk-w-xs { width: 56px; }
+.sk-score { width: 48px; }
+
+.how-to-play-card {
+  padding-top: 4px;
+}
+
+.how-to-play-card .section-title {
   text-align: left;
   margin-bottom: 10px;
 }
@@ -1483,11 +1705,11 @@ li {
   gap: 9px;
   font-size: 12px;
   line-height: 1.38;
-  color: #52525b;
+  color: #475569;
 }
 
 .how-to-play-item strong {
-  color: #18181b;
+  color: #111827;
   font-weight: 700;
 }
 
@@ -1496,8 +1718,9 @@ li {
   height: 19px;
   min-width: 19px;
   border-radius: 50%;
-  background: #fcd34d;
-  color: #000000;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #0b57d0;
   font-size: 11px;
   font-weight: 800;
   display: inline-flex;
@@ -1517,7 +1740,7 @@ li {
 .leaderboard-tease {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .lb-head {
@@ -1530,32 +1753,29 @@ li {
 .lb-lock-pill {
   font-size: 11px;
   font-weight: 700;
-  color: #18181b;
-  background: #bfdbfe;
-  padding: 2px 8px;
+  color: #0b57d0;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 2px 9px;
   border-radius: 999px;
 }
 
 .lb-rank-callout {
   font-size: 13px;
-  color: #3f3f46;
+  color: #475569;
   line-height: 1.45;
 }
 
 .lb-board {
-  border: 1px solid #e4e4e7;
-  border-radius: 10px;
-  padding: 8px;
-  background: #fafafa;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .lb-rows-blurred {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   filter: blur(4px);
   opacity: 0.55;
   user-select: none;
@@ -1566,18 +1786,21 @@ li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 7px;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
   background: #ffffff;
-  font-size: 12.5px;
-  color: #27272a;
+  font-size: 13px;
+  color: #111827;
 }
 
 .lb-rank {
-  font-weight: 800;
-  color: #71717a;
-  min-width: 28px;
+  min-width: 18px;
+  font-weight: 700;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .lb-name {
@@ -1590,24 +1813,37 @@ li {
 }
 
 .lb-score {
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.lb-row-you {
-  background: #dbeafe;
-  border: 1px solid #93c5fd;
-  color: #09090b;
+.lb-row.current-player {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #0b57d0;
 }
 
-.lb-row-you .lb-rank {
-  color: #1d4ed8;
+.lb-row.current-player .lb-rank,
+.lb-row.current-player .lb-name,
+.lb-row.current-player .lb-score {
+  color: #0b57d0;
+  font-weight: 700;
 }
 
 .lb-unranked-tag {
   font-weight: 500;
-  color: #52525b;
+  color: #64748b;
   font-size: 11.5px;
+}
+
+.data-source-note {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: #94a3b8;
+  line-height: 1.4;
 }
 
 /* Subscribe Form */
@@ -1686,10 +1922,10 @@ li {
 .btn-submit {
   padding: 10px 18px;
   min-height: 42px;
-  background: #18181b;
+  background: #0b57d0;
   color: #ffffff;
   border: none;
-  border-radius: 8px;
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
@@ -1698,16 +1934,16 @@ li {
 }
 
 .btn-submit:hover {
-  background: #27272a;
+  background: #0842a0;
 }
 
 .btn-submit:disabled {
-  background: #a1a1aa;
+  background: #94a3b8;
   cursor: not-allowed;
 }
 
 .btn-submit:focus-visible {
-  outline: 2px solid #18181b;
+  outline: 2px solid #0b57d0;
   outline-offset: 2px;
 }
 
@@ -1953,8 +2189,8 @@ li {
         <img src="/logo-new.png" alt="inboxed.fun" width="120" height="42" class="logo-img" fetchpriority="high">
       </a>
       <div class="puzzle-subhead">
-        <span class="puzzle-number">Puzzle #{{PUZZLE_ID}}</span>
-        <span class="puzzle-date">{{PUZZLE_DATE}}</span>
+        <span class="game-brand-name">Percentimate</span>
+        <span class="puzzle-meta">#{{PUZZLE_ID}} &middot; {{SHORT_DATE}}</span>
       </div>
     </header>
 
@@ -1962,100 +2198,147 @@ li {
     <section
       class="demo-game"
       id="demo-game"
-      aria-label="Inboxed Puzzle #{{PUZZLE_ID}}"
+      aria-label="Percentimate #{{PUZZLE_ID}}"
       data-puzzle-id="{{PUZZLE_ID}}"
-      data-word-length="{{WORD_LENGTH}}"
-      data-total-clues="{{TOTAL_CLUES}}"
+      data-question="{{QUESTION}}"
+      data-survey-id="{{SURVEY_ID}}"
+      data-survey-question="{{SURVEY_QUESTION}}"
+      data-source-label="{{DATA_SOURCE}}"
     >
-      <div id="demo-play-state">
-        <div class="definitions-section">
-          <div class="active-clue-card">
-            <div class="clue-content">
-              <div class="clue-text" id="demo-clue-text">{{FIRST_DEFINITION}}</div>
-              <span class="visually-hidden" id="demo-clue-sr"></span>
-            </div>
-          </div>
-          <div class="clue-tabs-bar" id="demo-clue-tabs" role="group" aria-label="Clue switcher">
-            {{CLUE_TABS_HTML}}
-          </div>
-        </div>
-        <script type="application/json" id="demo-redacted-clues">{{REDACTED_DEFS_JSON}}</script>
+      <!-- Step 1: Daily Percentage Estimate -->
+      <div id="demo-step1-panel" class="step-panel">
+        <h1 id="demo-step1-heading" class="question-heading" tabindex="-1">{{QUESTION}}</h1>
 
-        <p class="message-banner" id="demo-message" role="status" aria-live="polite">
-          {{INITIAL_MESSAGE}}
-        </p>
-
-        <form id="demo-guess-form" class="guess-form" autocomplete="off">
-          <div class="tiles-wrap" id="demo-tiles-wrap">
-            <div class="mask-grid" id="demo-tiles">
-              {{LETTER_TILES_HTML}}
-            </div>
+        <form id="demo-guess-form" class="guess-form" autocomplete="off" novalidate>
+          <div class="percent-input-row" id="demo-input-row">
             <input
               type="text"
               id="demo-guess-input"
-              class="hidden-guess-input"
-              maxlength="{{WORD_LENGTH}}"
-              inputmode="text"
-              autocapitalize="characters"
+              name="guess"
+              class="percent-input"
+              inputmode="numeric"
+              pattern="^(100|[1-9]?[0-9])$"
+              maxlength="3"
+              placeholder="0"
               autocomplete="off"
-              autocorrect="off"
-              spellcheck="false"
               enterkeyhint="go"
-              aria-label="Enter your {{WORD_LENGTH}}-letter guess for Puzzle #{{PUZZLE_ID}}"
+              required
+              aria-labelledby="demo-step1-heading"
+              aria-describedby="demo-step1-error"
             >
+            <span class="percent-symbol" aria-hidden="true">%</span>
           </div>
 
-          <div class="action-buttons">
-            <button type="button" id="demo-hint-btn" class="btn btn-hint">Letter Hint</button>
-            <button type="submit" id="demo-submit-btn" class="btn btn-primary">Submit Guess</button>
-          </div>
+          <p id="demo-step1-error" class="error-banner" role="status" aria-live="polite" hidden></p>
+
+          <button type="submit" id="demo-step1-submit" class="btn-pill">
+            Lock in guess
+          </button>
         </form>
-
-        <div class="reveal-bar" id="demo-reveal-bar" hidden>
-          <button type="button" id="demo-reveal-btn" class="reveal-link">Give up &amp; show word</button>
-        </div>
       </div>
 
-      <!-- Win State -->
-      <div id="demo-win-state" class="win-state" hidden>
-        <div class="win-score-card">
-          <div class="win-congrats-title" id="demo-win-title">You killed it! 🎉</div>
-          <div class="win-score-pill">
-            <span class="win-score-number" id="demo-win-score">1000</span>
-            <span class="win-score-unit">pts</span>
+      <!-- Step 2: Crowdsourced Survey Loop -->
+      <div id="demo-step2-panel" class="step-panel" hidden>
+        <form id="demo-survey-form" class="survey-form" novalidate>
+          <fieldset class="survey-fieldset">
+            <legend id="demo-step2-heading" class="question-heading" tabindex="-1">{{SURVEY_QUESTION}}</legend>
+            <div class="survey-options" id="demo-survey-options">
+              <label class="survey-option" id="demo-opt-yes">
+                <input type="radio" name="surveyAnswer" value="yes" class="survey-radio" required>
+                <span class="survey-radio-mark" aria-hidden="true"></span>
+                <span class="survey-option-label">Yes</span>
+              </label>
+              <label class="survey-option" id="demo-opt-no">
+                <input type="radio" name="surveyAnswer" value="no" class="survey-radio" required>
+                <span class="survey-radio-mark" aria-hidden="true"></span>
+                <span class="survey-option-label">No</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <p id="demo-step2-error" class="error-banner" role="status" aria-live="polite" hidden></p>
+
+          <button type="submit" id="demo-step2-submit" class="btn-pill">
+            Submit &amp; See Results
+          </button>
+        </form>
+      </div>
+
+      <!-- Step 3: Results Spectrum + Stats -->
+      <div id="demo-step3-panel" class="step-panel" hidden>
+        <h2 id="demo-step3-heading" class="question-heading" tabindex="-1">{{QUESTION}}</h2>
+
+        <div class="spectrum-wrap" role="group" aria-label="Estimate comparison">
+          <div class="spectrum-labels-top">
+            <span id="demo-you-label" class="spectrum-label-you" style="left: 50%">You 0%</span>
           </div>
-          <div class="win-score-sub" id="demo-win-sub">You got today's word!</div>
+          <div class="spectrum-track-wrap">
+            <div class="spectrum-track"></div>
+            <div id="demo-delta-bar" class="spectrum-delta" style="left: 0%; width: 0%"></div>
+            <div id="demo-dot-you" class="spectrum-dot spectrum-dot-you" style="left: 50%"></div>
+            <div id="demo-dot-real" class="spectrum-dot spectrum-dot-real" style="left: 50%"></div>
+          </div>
+          <div class="spectrum-labels-bottom">
+            <span id="demo-real-label" class="spectrum-label-real" style="left: 50%">Real 0%</span>
+          </div>
         </div>
-      </div>
 
-      <!-- Reveal / Give Up State -->
-      <div id="demo-reveal-state" class="reveal-state" hidden>
-        <p class="reveal-label">Today's word was <strong id="demo-reveal-word"></strong></p>
-        <ol class="reveal-defs" id="demo-reveal-defs"></ol>
+        <div class="stats-grid">
+          <div class="stat-col">
+            <span class="stat-label">Points</span>
+            <span class="stat-value" id="demo-stat-points">0 pts</span>
+          </div>
+          <div class="stat-col">
+            <span class="stat-label">Off by</span>
+            <span class="stat-value" id="demo-stat-offby">0%</span>
+          </div>
+          <div class="stat-col">
+            <span class="stat-label">Streak</span>
+            <span class="stat-value" id="demo-stat-streak">1 day</span>
+          </div>
+        </div>
+
+        <p class="visually-hidden" id="demo-result-sr" role="status" aria-live="polite"></p>
       </div>
     </section>
 
     <hr class="section-divider">
 
-    <!-- State 1: How to Play (shown while playing, matching the real email game) -->
-    <section class="how-to-play" id="how-to-play-section" {{HOW_TO_PLAY_HIDDEN}} aria-labelledby="how-to-play-heading">
-      <h2 id="how-to-play-heading" class="section-title">How to Play</h2>
-      <div class="how-to-play-list">
-        <div class="how-to-play-item">
-          <span class="how-to-play-bullet" aria-hidden="true">1</span>
-          <span><strong>Guess the word</strong> that matches the definition clue by typing in the tiles.</span>
+    <!-- State 1: Ghost Leaderboard + How to Play (shown while playing, matching the email game) -->
+    <section class="how-to-play" id="how-to-play-section" {{HOW_TO_PLAY_HIDDEN}} aria-label="Leaderboard preview and how to play">
+      <div class="ghost-leaderboard" aria-hidden="true">
+        <div class="lb-head">
+          <h2 class="leaderboard-heading">Today's Leaderboard</h2>
         </div>
-        <div class="how-to-play-item">
-          <span class="how-to-play-bullet" aria-hidden="true">2</span>
-          <span><strong>Misses unlock clues:</strong> Wrong guesses reveal the next definition (-100 pts, or -25 pts for synonyms).</span>
+        <div class="lb-tabs lb-tabs-ghost">
+          <span class="lb-tab-ghost lb-tab-ghost-active">Global</span>
+          <span class="lb-tab-ghost">Domain</span>
         </div>
-        <div class="how-to-play-item">
-          <span class="how-to-play-bullet" aria-hidden="true">3</span>
-          <span><strong>Use Letter Hints</strong> anytime to reveal the next missing letter (-150 pts).</span>
+        <div class="lb-rows">
+          <div class="lb-row-ghost"><div class="lb-row-left"><span class="lb-rank-ghost">1</span><span class="skeleton-pill sk-w-lg"></span></div><span class="skeleton-pill sk-score"></span></div>
+          <div class="lb-row-ghost"><div class="lb-row-left"><span class="lb-rank-ghost">2</span><span class="skeleton-pill sk-w-md"></span></div><span class="skeleton-pill sk-score"></span></div>
+          <div class="lb-row-ghost"><div class="lb-row-left"><span class="lb-rank-ghost">3</span><span class="skeleton-pill sk-w-sm"></span></div><span class="skeleton-pill sk-score"></span></div>
+          <div class="lb-row-ghost"><div class="lb-row-left"><span class="lb-rank-ghost">4</span><span class="skeleton-pill sk-w-lg"></span></div><span class="skeleton-pill sk-score"></span></div>
+          <div class="lb-row-ghost"><div class="lb-row-left"><span class="lb-rank-ghost">5</span><span class="skeleton-pill sk-w-md"></span></div><span class="skeleton-pill sk-score"></span></div>
+          <div class="lb-row-ghost"><div class="lb-row-left"><span class="lb-rank-ghost">&ndash;</span><span class="lb-you-ghost">You</span></div><span class="skeleton-pill sk-w-xs"></span></div>
         </div>
-        <div class="how-to-play-item">
-          <span class="how-to-play-bullet" aria-hidden="true">4</span>
-          <span><strong>Finish to see the leaderboard</strong> and get daily puzzles played right inside your inbox.</span>
+      </div>
+
+      <div class="how-to-play-card" aria-labelledby="how-to-play-heading">
+        <h2 id="how-to-play-heading" class="section-title">How to Play</h2>
+        <div class="how-to-play-list">
+          <div class="how-to-play-item">
+            <span class="how-to-play-bullet" aria-hidden="true">1</span>
+            <span><strong>Estimate the percentage</strong> between 0% and 100% — closer guesses earn up to 100 points.</span>
+          </div>
+          <div class="how-to-play-item">
+            <span class="how-to-play-bullet" aria-hidden="true">2</span>
+            <span><strong>Answer one Yes/No survey</strong> for future players (prompts unlock once 100 responses are collected).</span>
+          </div>
+          <div class="how-to-play-item">
+            <span class="how-to-play-bullet" aria-hidden="true">3</span>
+            <span><strong>See the real stat</strong> on the spectrum and compare scores on Global or coworker @domain leaderboards.</span>
+          </div>
         </div>
       </div>
     </section>
@@ -2064,36 +2347,48 @@ li {
     <section class="postgame-section" id="postgame-section" {{SUBSCRIBE_HIDDEN}} aria-label="Leaderboard and subscription">
       <div class="leaderboard-tease" id="leaderboard-tease" hidden>
         <div class="lb-head">
-          <h2 class="section-title">Today's Leaderboard</h2>
+          <h2 class="leaderboard-heading">Today's Leaderboard</h2>
           <span class="lb-lock-pill">Sign up to join</span>
+        </div>
+        <div class="lb-tabs lb-tabs-demo" aria-hidden="true">
+          <span class="lb-tab active">Global</span>
+          <span class="lb-tab">Domain</span>
         </div>
         <p class="lb-rank-callout" id="lb-rank-callout">
           Sign up to get your score on the global leaderboard (or compete with coworkers at your @domain).
         </p>
 
         <div class="lb-board" id="lb-board">
-          <div class="lb-rows-blurred" id="lb-rows-blurred" aria-hidden="true">
+          <div class="lb-rows lb-rows-blurred" id="lb-rows-blurred" aria-hidden="true">
             <div class="lb-row">
-              <span class="lb-rank">#1</span>
-              <span class="lb-name">alex@company.com</span>
-              <span class="lb-score">🔥4 1000 pts</span>
+              <div class="lb-row-left">
+                <span class="lb-rank">1</span>
+                <span class="lb-name">maya@acme.co</span>
+              </div>
+              <span class="lb-score">98 pts</span>
             </div>
             <div class="lb-row">
-              <span class="lb-rank">#2</span>
-              <span class="lb-name">sam@gmail.com</span>
-              <span class="lb-score">🔥2 975 pts</span>
+              <div class="lb-row-left">
+                <span class="lb-rank">2</span>
+                <span class="lb-name">Anonymous User</span>
+              </div>
+              <span class="lb-score">95 pts</span>
             </div>
             <div class="lb-row">
-              <span class="lb-rank">#3</span>
-              <span class="lb-name">jordan@school.edu</span>
-              <span class="lb-score">900 pts</span>
+              <div class="lb-row-left">
+                <span class="lb-rank">3</span>
+                <span class="lb-name">alex@studio.io</span>
+              </div>
+              <span class="lb-score">91 pts</span>
             </div>
           </div>
 
-          <div class="lb-row lb-row-you" id="lb-row-you" hidden>
-            <span class="lb-rank" id="lb-you-rank">#?</span>
-            <span class="lb-name">you <span class="lb-unranked-tag">(unranked)</span></span>
-            <span class="lb-score" id="lb-you-score">900 pts</span>
+          <div class="lb-row current-player" id="lb-row-you" hidden>
+            <div class="lb-row-left">
+              <span class="lb-rank" id="lb-you-rank">&ndash;</span>
+              <span class="lb-name">You <span class="lb-unranked-tag">(unranked)</span></span>
+            </div>
+            <span class="lb-score" id="lb-you-score">0 pts</span>
           </div>
         </div>
       </div>
@@ -2133,6 +2428,8 @@ li {
         </ul>
       </div>
     </footer>
+
+    <p id="demo-source-caption" class="data-source-note">{{DATA_SOURCE}}</p>
   </main>
 
   <!-- Native Modal Dialog for Optional Gmail Demo Clip -->
@@ -2356,38 +2653,40 @@ li {
       }
 
       // ------------------------------------------------------------------
-      // 3. Playable Today's Puzzle + Post-Game Leaderboard Tease
+      // 3. Playable Percentimate Daily Demo + Post-Game Leaderboard Tease
       // ------------------------------------------------------------------
       const demoGame = document.getElementById('demo-game');
       if (demoGame) {
         const puzzleId = demoGame.dataset.puzzleId || '';
-        const wordLength = Number(demoGame.dataset.wordLength || 5);
-        const totalClues = Number(demoGame.dataset.totalClues || 4);
+        const initialSourceLabel = demoGame.dataset.sourceLabel || '';
 
-        const playStateEl = document.getElementById('demo-play-state');
-        const winStateEl = document.getElementById('demo-win-state');
-        const revealStateEl = document.getElementById('demo-reveal-state');
+        const step1Panel = document.getElementById('demo-step1-panel');
+        const step2Panel = document.getElementById('demo-step2-panel');
+        const step3Panel = document.getElementById('demo-step3-panel');
 
-        const clueTabsEl = document.getElementById('demo-clue-tabs');
-        const clueTextEl = document.getElementById('demo-clue-text');
-        const clueSrEl = document.getElementById('demo-clue-sr');
-        const redactedCluesEl = document.getElementById('demo-redacted-clues');
-        let redactedDefinitions = [];
-        try {
-          redactedDefinitions = redactedCluesEl ? JSON.parse(redactedCluesEl.textContent || '[]') : [];
-        } catch {
-          redactedDefinitions = [];
-        }
-        const msgEl = document.getElementById('demo-message');
-
-        const guessForm = document.getElementById('demo-guess-form');
+        const step1Form = document.getElementById('demo-guess-form');
         const guessInput = document.getElementById('demo-guess-input');
-        const tilesWrap = document.getElementById('demo-tiles-wrap');
-        const tiles = Array.from(document.querySelectorAll('#demo-tiles .mask-tile'));
-        const hintBtn = document.getElementById('demo-hint-btn');
-        const submitBtn = document.getElementById('demo-submit-btn');
-        const revealBar = document.getElementById('demo-reveal-bar');
-        const revealBtn = document.getElementById('demo-reveal-btn');
+        const inputRow = document.getElementById('demo-input-row');
+        const step1ErrorEl = document.getElementById('demo-step1-error');
+        const step1SubmitBtn = document.getElementById('demo-step1-submit');
+
+        const step2Heading = document.getElementById('demo-step2-heading');
+        const surveyForm = document.getElementById('demo-survey-form');
+        const surveyRadios = Array.from(document.querySelectorAll('#demo-survey-options input[name="surveyAnswer"]'));
+        const step2ErrorEl = document.getElementById('demo-step2-error');
+        const step2SubmitBtn = document.getElementById('demo-step2-submit');
+
+        const step3Heading = document.getElementById('demo-step3-heading');
+        const youLabelEl = document.getElementById('demo-you-label');
+        const realLabelEl = document.getElementById('demo-real-label');
+        const dotYouEl = document.getElementById('demo-dot-you');
+        const dotRealEl = document.getElementById('demo-dot-real');
+        const deltaBarEl = document.getElementById('demo-delta-bar');
+        const statPointsEl = document.getElementById('demo-stat-points');
+        const statOffByEl = document.getElementById('demo-stat-offby');
+        const statStreakEl = document.getElementById('demo-stat-streak');
+        const resultSrEl = document.getElementById('demo-result-sr');
+        const sourceCaptionEl = document.getElementById('demo-source-caption');
 
         const lbTeaseEl = document.getElementById('leaderboard-tease');
         const lbCalloutEl = document.getElementById('lb-rank-callout');
@@ -2397,83 +2696,49 @@ li {
         const lbYouScoreEl = document.getElementById('lb-you-score');
 
         const state = {
-          unlockedDefinitions: [clueTextEl.textContent.trim()],
-          activeClueIdx: 0,
-          guesses: [],
-          hintsUsed: 0,
-          revealedIndices: [],
-          letterMask: new Array(wordLength).fill('_'),
+          guess: null,
           busy: false,
           finished: false,
         };
 
-        const setMessage = (text) => {
-          msgEl.textContent = text;
+        const parseEstimate = (rawValue) => {
+          const clean = String(rawValue ?? '').replace(/[^0-9]/g, '');
+          if (!clean) return null;
+          const n = Number(clean);
+          if (!Number.isInteger(n) || n < 0 || n > 100) return null;
+          return n;
         };
 
-        const renderClues = () => {
-          const tabBtns = clueTabsEl.querySelectorAll('.clue-tab-btn');
-          tabBtns.forEach((btn, idx) => {
-            const unlocked = idx < state.unlockedDefinitions.length;
-            const active = idx === state.activeClueIdx;
-            btn.classList.toggle('unlocked', unlocked);
-            btn.classList.toggle('locked', !unlocked);
-            btn.classList.toggle('active', active);
-            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-            btn.setAttribute('aria-label', \`Clue \${idx + 1} (\${unlocked ? 'unlocked' : 'locked'})\`);
-          });
-
-          const isUnlocked = state.activeClueIdx < state.unlockedDefinitions.length;
-          if (isUnlocked) {
-            clueTextEl.textContent = state.unlockedDefinitions[state.activeClueIdx];
-            clueTextEl.classList.remove('blurred');
-            clueTextEl.removeAttribute('aria-hidden');
-            if (clueSrEl) clueSrEl.textContent = '';
-          } else {
-            clueTextEl.textContent = redactedDefinitions[state.activeClueIdx] || '••••••••••••••••••••';
-            clueTextEl.classList.add('blurred');
-            clueTextEl.setAttribute('aria-hidden', 'true');
-            if (clueSrEl) {
-              clueSrEl.textContent = \`Clue #\${state.activeClueIdx + 1} is locked. Miss a guess to unlock it.\`;
-            }
+        const syncStep1Cta = () => {
+          const digitsOnly = guessInput.value.replace(/[^0-9]/g, '').slice(0, 3);
+          if (guessInput.value !== digitsOnly) {
+            guessInput.value = digitsOnly;
+          }
+          const parsed = parseEstimate(digitsOnly);
+          step1SubmitBtn.textContent = parsed !== null ? \`Lock in \${parsed}%\` : 'Lock in guess';
+          if (digitsOnly === '' || parsed !== null) {
+            guessInput.classList.remove('invalid-pulse');
+            step1ErrorEl.hidden = true;
+            step1ErrorEl.textContent = '';
           }
         };
 
-        const renderTiles = () => {
-          const typed = guessInput.value.toUpperCase().replace(/[^A-Z]/g, '');
-          if (guessInput.value !== typed) {
-            guessInput.value = typed;
-          }
-
-          tiles.forEach((tile, idx) => {
-            const typedChar = typed[idx] || '';
-            const hintChar = state.letterMask[idx] && state.letterMask[idx] !== '_' ? state.letterMask[idx] : '';
-            if (typedChar) {
-              tile.textContent = typedChar;
-              tile.classList.add('tile-typed');
-              tile.classList.remove('tile-revealed');
-            } else if (hintChar) {
-              tile.textContent = hintChar;
-              tile.classList.add('tile-revealed');
-              tile.classList.remove('tile-typed');
-            } else {
-              tile.textContent = '';
-              tile.classList.remove('tile-typed', 'tile-revealed');
-            }
-          });
+        const showStep1Error = (msg) => {
+          step1ErrorEl.textContent = msg;
+          step1ErrorEl.hidden = false;
+          guessInput.classList.add('invalid-pulse');
+          inputRow.classList.remove('shake');
+          void inputRow.offsetWidth;
+          inputRow.classList.add('shake');
+          guessInput.focus();
         };
 
-        const shakeTiles = () => {
-          tilesWrap.classList.remove('shake');
-          void tilesWrap.offsetWidth;
-          tilesWrap.classList.add('shake');
+        const showStep2Error = (msg) => {
+          step2ErrorEl.textContent = msg;
+          step2ErrorEl.hidden = false;
         };
 
-        const setBusy = (busy) => {
-          state.busy = busy;
-          submitBtn.disabled = busy;
-          hintBtn.disabled = busy || state.revealedIndices.length >= wordLength;
-        };
+        const clampLabelPos = (pct) => Math.max(12, Math.min(88, pct));
 
         const revealPostgameCta = async (score) => {
           if (howToPlaySection) howToPlaySection.hidden = true;
@@ -2490,7 +2755,7 @@ li {
           if (signupHeading) {
             signupHeading.textContent = hasScore
               ? 'Join the leaderboard & play tomorrow in your inbox'
-              : 'Try tomorrow’s word right inside your inbox';
+              : 'Get tomorrow’s Percentimate right inside your inbox';
           }
 
           try {
@@ -2504,16 +2769,19 @@ li {
               lb.previewRows.forEach((row) => {
                 const div = document.createElement('div');
                 div.className = 'lb-row';
+                const left = document.createElement('div');
+                left.className = 'lb-row-left';
                 const rSpan = document.createElement('span');
                 rSpan.className = 'lb-rank';
-                rSpan.textContent = \`#\${row.rank}\`;
+                rSpan.textContent = String(row.rank);
                 const nSpan = document.createElement('span');
                 nSpan.className = 'lb-name';
                 nSpan.textContent = row.maskedName;
+                left.append(rSpan, nSpan);
                 const sSpan = document.createElement('span');
                 sSpan.className = 'lb-score';
                 sSpan.textContent = \`\${row.score} pts\`;
-                div.append(rSpan, nSpan, sSpan);
+                div.append(left, sSpan);
                 lbBlurredEl.append(div);
               });
             }
@@ -2523,7 +2791,7 @@ li {
                 if (lbYouRankEl) lbYouRankEl.textContent = \`#\${lb.wouldRank}?\`;
                 lbCalloutEl.textContent = \`Your \${score} pts would rank #\${lb.wouldRank} out of \${lb.playerCount + 1} players today. Sign up to compete on the global or your @domain leaderboard.\`;
               } else {
-                if (lbYouRankEl) lbYouRankEl.textContent = '#?';
+                if (lbYouRankEl) lbYouRankEl.textContent = '–';
                 lbCalloutEl.textContent = \`Subscribe to lock in your spot on tomorrow's global or coworker @domain leaderboard.\`;
               }
             } else if (!hasScore && lbCalloutEl) {
@@ -2534,173 +2802,149 @@ li {
           }
         };
 
-        clueTabsEl.addEventListener('click', (e) => {
-          const btn = e.target.closest('.clue-tab-btn');
-          if (!btn) return;
-          const idx = Number(btn.dataset.clueIndex);
-          if (!Number.isInteger(idx)) return;
-          state.activeClueIdx = idx;
-          renderClues();
-        });
-
-        tilesWrap.addEventListener('click', () => {
-          guessInput.focus();
-        });
-
-        guessInput.addEventListener('input', renderTiles);
-
-        // Global Wordle-style typing so desktop players can start typing immediately
-        document.addEventListener('keydown', (e) => {
-          if (state.finished || state.busy) return;
-          if (e.metaKey || e.ctrlKey || e.altKey) return;
-          const active = document.activeElement;
-          if (active && active !== guessInput && active.matches('input, textarea, select, [contenteditable]')) return;
-          if (document.querySelector('dialog[open]')) return;
-
-          if (/^[a-zA-Z]$/.test(e.key) || e.key === 'Backspace') {
-            if (active !== guessInput) {
-              guessInput.focus();
-              const end = guessInput.value.length;
-              guessInput.setSelectionRange(end, end);
-            }
-          } else if (e.key === 'Enter' && active !== guessInput && (!active || active === document.body)) {
-            e.preventDefault();
-            guessForm.requestSubmit();
+        guessInput.addEventListener('input', syncStep1Cta);
+        guessInput.addEventListener('blur', () => {
+          const val = guessInput.value.trim();
+          if (val !== '' && parseEstimate(val) === null) {
+            showStep1Error('Enter a whole percentage between 0 and 100.');
           }
         });
 
-        guessForm.addEventListener('submit', async (e) => {
+        step1Form.addEventListener('submit', async (e) => {
           e.preventDefault();
           if (state.busy || state.finished) return;
-          const rawGuess = guessInput.value.toUpperCase().replace(/[^A-Z]/g, '').trim();
-          if (!rawGuess) {
-            guessInput.focus();
-            setMessage(\`Please enter a \${wordLength}-letter word.\`);
-            shakeTiles();
+
+          const parsed = parseEstimate(guessInput.value);
+          if (parsed === null) {
+            showStep1Error('Please enter a whole percentage between 0 and 100.');
             return;
           }
 
-          setBusy(true);
+          state.busy = true;
+          step1SubmitBtn.disabled = true;
+          step1SubmitBtn.textContent = 'Locking in...';
+          step1ErrorEl.hidden = true;
+
           try {
             const res = await fetch('/api/demo/guess', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                puzzleId,
-                guess: rawGuess,
-                guesses: state.guesses,
-                hintsUsed: state.hintsUsed,
-                revealedIndices: state.revealedIndices,
-              }),
+              body: JSON.stringify({ puzzleId, guess: parsed }),
             });
             const data = await res.json();
-
             if (!data.ok) {
-              setMessage(data.message || 'Try another guess.');
-              shakeTiles();
-              guessInput.focus();
+              showStep1Error(data.message || 'Please enter a whole percentage between 0 and 100.');
               return;
             }
 
-            state.guesses.push(data.guess);
-            state.letterMask = data.letterMask || state.letterMask;
-            state.revealedIndices = data.revealedIndices || state.revealedIndices;
-
-            if (Array.isArray(data.unlockedDefinitions) && data.unlockedDefinitions.length > 0) {
-              const prevCount = state.unlockedDefinitions.length;
-              state.unlockedDefinitions = data.unlockedDefinitions;
-              if (data.unlockedDefinitions.length > prevCount) {
-                state.activeClueIdx = data.unlockedDefinitions.length - 1;
-              }
+            state.guess = data.guess;
+            if (step2Heading && data.surveyQuestion) {
+              step2Heading.textContent = data.surveyQuestion;
+            }
+            if (sourceCaptionEl && data.surveySourceLabel) {
+              sourceCaptionEl.textContent = data.surveySourceLabel;
             }
 
-            if (data.hasWon) {
-              state.finished = true;
-              playStateEl.hidden = true;
-              winStateEl.hidden = false;
-              document.getElementById('demo-win-title').textContent = data.winTitle || 'You killed it! 🎉';
-              document.getElementById('demo-win-score').textContent = String(data.score);
-              document.getElementById('demo-win-sub').textContent = data.message || \`You solved Puzzle #\${puzzleId}!\`;
-              revealPostgameCta(data.score);
-              return;
-            }
-
-            guessInput.value = '';
-            renderClues();
-            renderTiles();
-
-            if (state.guesses.length >= 2 || state.unlockedDefinitions.length >= totalClues) {
-              revealBar.hidden = false;
-            }
-
-            setMessage(data.message || \`"\${data.guess}" is incorrect.\`);
-            shakeTiles();
-            guessInput.focus();
+            step1Panel.hidden = true;
+            step2Panel.hidden = false;
+            step2Heading?.focus();
           } catch {
-            setMessage('Could not check your guess. Try again.');
+            showStep1Error('Could not lock in your guess right now. Please try again.');
           } finally {
-            setBusy(false);
+            state.busy = false;
+            step1SubmitBtn.disabled = false;
+            syncStep1Cta();
           }
         });
 
-        hintBtn.addEventListener('click', async () => {
+        surveyRadios.forEach((radio) => {
+          radio.addEventListener('change', () => {
+            surveyRadios.forEach((r) => {
+              r.closest('.survey-option')?.classList.toggle('selected', r.checked);
+            });
+            step2ErrorEl.hidden = true;
+            step2ErrorEl.textContent = '';
+          });
+        });
+
+        surveyForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
           if (state.busy || state.finished) return;
-          setBusy(true);
+
+          const selected = surveyRadios.find((r) => r.checked);
+          if (!selected) {
+            showStep2Error('Please choose Yes or No to see your results.');
+            surveyRadios[0]?.focus();
+            return;
+          }
+
+          state.busy = true;
+          step2SubmitBtn.disabled = true;
+          step2SubmitBtn.textContent = 'Submitting...';
+          step2ErrorEl.hidden = true;
+
           try {
-            const res = await fetch('/api/demo/hint', {
+            const res = await fetch('/api/demo/survey', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 puzzleId,
-                guesses: state.guesses,
-                hintsUsed: state.hintsUsed,
-                revealedIndices: state.revealedIndices,
+                guess: state.guess,
+                surveyAnswer: selected.value,
               }),
             });
             const data = await res.json();
-            if (data.letterMask) state.letterMask = data.letterMask;
-            if (data.revealedIndices) state.revealedIndices = data.revealedIndices;
-            if (typeof data.hintsUsed === 'number') state.hintsUsed = data.hintsUsed;
-            setMessage(data.message || 'Letter revealed!');
-            renderTiles();
-            guessInput.focus();
-          } catch {
-            setMessage('Could not reveal a hint right now.');
-          } finally {
-            setBusy(false);
-          }
-        });
+            if (!data.ok) {
+              showStep2Error(data.message || 'Could not compute results. Please try again.');
+              return;
+            }
 
-        revealBtn.addEventListener('click', async () => {
-          if (state.busy || state.finished) return;
-          setBusy(true);
-          try {
-            const res = await fetch('/api/demo/reveal', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ puzzleId }),
-            });
-            const data = await res.json();
-            if (!data.ok || !data.word) return;
             state.finished = true;
-            playStateEl.hidden = true;
-            revealStateEl.hidden = false;
-            document.getElementById('demo-reveal-word').textContent = data.word;
+            const guess = Number(data.guess);
+            const actual = Number(data.actualPercent);
+            const points = Number(data.points);
+            const offBy = Number(data.offBy);
 
-            const defsEl = document.getElementById('demo-reveal-defs');
-            defsEl.replaceChildren();
-            (data.definitions || []).forEach((def) => {
-              const li = document.createElement('li');
-              li.textContent = def;
-              defsEl.append(li);
-            });
-            revealPostgameCta(null);
+            if (step3Heading && data.question) {
+              step3Heading.textContent = data.question;
+            }
+
+            youLabelEl.textContent = \`You \${guess}%\`;
+            youLabelEl.style.left = \`\${clampLabelPos(guess)}%\`;
+            realLabelEl.textContent = \`Real \${actual}%\`;
+            realLabelEl.style.left = \`\${clampLabelPos(actual)}%\`;
+
+            dotYouEl.style.left = \`\${guess}%\`;
+            dotRealEl.style.left = \`\${actual}%\`;
+            deltaBarEl.style.left = \`\${Math.min(guess, actual)}%\`;
+            deltaBarEl.style.width = \`\${Math.abs(guess - actual)}%\`;
+
+            statPointsEl.textContent = \`\${points} pts\`;
+            statOffByEl.textContent = \`\${offBy}%\`;
+            statStreakEl.textContent = data.streakLabel || '1 day';
+
+            if (sourceCaptionEl) {
+              sourceCaptionEl.textContent = data.sourceLabel || initialSourceLabel;
+            }
+
+            step2Panel.hidden = true;
+            step3Panel.hidden = false;
+            step3Heading?.focus();
+            if (resultSrEl) {
+              resultSrEl.textContent = \`You guessed \${guess} percent. Real answer is \${actual} percent. You scored \${points} points, off by \${offBy} percent.\`;
+            }
+
+            revealPostgameCta(points);
+          } catch {
+            showStep2Error('Could not submit your answer right now. Please try again.');
           } finally {
-            setBusy(false);
+            state.busy = false;
+            step2SubmitBtn.disabled = false;
+            step2SubmitBtn.textContent = 'Submit & See Results';
           }
         });
 
-        renderTiles();
+        syncStep1Cta();
       }
 
       // ------------------------------------------------------------------

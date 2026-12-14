@@ -8,9 +8,9 @@ import {
   type StorageBackend,
   type SubscriberEntry,
   type LeaderboardEntry,
-  type GameState
+  type PercentimateGameState
 } from '../core'
-import { getDailyPuzzle, getDateForPuzzleId, getPuzzleById, LAUNCH_DATE, WEEKDAY_SCHEDULE_START_DATE, PUZZLES } from '../game'
+import { getDailyPuzzle, getDateForPuzzleId, getPuzzleById, LAUNCH_DATE, WEEKDAY_SCHEDULE_START_DATE } from '../game'
 import { getSubscribers, addSubscriber, unsubscribeUser } from './subscribers'
 import { getDevTesters, getUserSettings, updateUserSettings, addDevTester, removeDevTester } from './userService'
 
@@ -138,7 +138,7 @@ function parseStateRecord(
   devSet?: Set<string>
 ): PlayerScoreRecord | null {
   try {
-    let state: Partial<GameState> = {}
+    let state: Partial<PercentimateGameState> & { guessesHistory?: any[]; guessedWords?: string[]; guessCount?: number; hintsUsed?: number; revealedCount?: number; email?: string } = {}
     if (typeof rawVal === 'string') {
       try {
         state = JSON.parse(rawVal)
@@ -152,81 +152,55 @@ function parseStateRecord(
     }
 
     // Key patterns:
-    // game:<date>:<email>
-    // game:<date>:dev:<email>
-    const parts = key.split(':')
+    // pct:game:<date>:<email>
+    // pct:game:<date>:dev:<email>
+    const normalizedKey = key.startsWith('pct:') ? key.slice(4) : key
+    const parts = normalizedKey.split(':')
     if (parts.length < 3) return null
 
     const dateFromKey = parts[1]
     const isDevKey = parts[2] === 'dev'
     const emailFromKey = isDevKey ? (parts[3] || '') : (parts[2] || '')
-    const cleanEmail = ((state as any).email || emailFromKey || '').toLowerCase().trim()
+    const cleanEmail = (state.email || emailFromKey || '').toLowerCase().trim()
     if (!cleanEmail || !cleanEmail.includes('@')) return null
 
     const domain = extractEmailDomain(cleanEmail)
-    const hasWon = Boolean(state.hasWon)
-    const guesses: string[] = Array.isArray(state.guessedWords) && state.guessedWords.length > 0
-      ? state.guessedWords
-      : (Array.isArray(state.guessesHistory) ? state.guessesHistory.map(g => (typeof g === 'string' ? g : g.guess)).filter(Boolean) : [])
+    const hasWon = Boolean(state.hasWon || state.step === 'result')
+    const guesses: string[] =
+      typeof state.guess === 'number'
+        ? [`${state.guess}%`]
+        : Array.isArray(state.guessedWords)
+        ? state.guessedWords
+        : []
 
-    // Determine normalized puzzleId (game number)
     let puzzleId = ''
     if (state.puzzleId) {
       const cleanStateId = String(state.puzzleId).replace('#', '').trim()
       if (/^\d+$/.test(cleanStateId)) {
         puzzleId = cleanStateId
       } else if (/^\d{4}-\d{2}-\d{2}$/.test(cleanStateId)) {
-        const found = PUZZLES.find(p => p.date === cleanStateId) || getDailyPuzzle(cleanStateId)
-        if (found) puzzleId = String(found.id)
+        puzzleId = String(getDailyPuzzle(cleanStateId).id)
       }
     }
 
-    // If state.puzzleId was not a valid number, attempt to match the winning word if won
-    if (!puzzleId && hasWon && guesses.length > 0) {
-      const lastGuess = guesses[guesses.length - 1].toUpperCase().trim()
-      const matchingPuzzle = PUZZLES.find(p => p.word.toUpperCase() === lastGuess)
-      if (matchingPuzzle) {
-        puzzleId = String(matchingPuzzle.id)
-      }
-    }
-
-    // Fall back to key's second part (puzzleId or date)
     if (!puzzleId) {
       const cleanKeyPart = dateFromKey.replace('#', '').trim()
       if (/^\d+$/.test(cleanKeyPart)) {
         puzzleId = cleanKeyPart
       } else if (/^\d{4}-\d{2}-\d{2}$/.test(cleanKeyPart)) {
-        const found = PUZZLES.find(p => p.date === cleanKeyPart) || getDailyPuzzle(cleanKeyPart, { isDev: isDevKey })
-        if (found) puzzleId = String(found.id)
+        puzzleId = String(getDailyPuzzle(cleanKeyPart, { isDev: isDevKey }).id)
       }
     }
 
     if (!puzzleId) puzzleId = '1'
 
-    // Validation: Verify that the winning guess belongs to this puzzle
-    // This prevents legacy test game states (e.g. won with word "SPRING") from polluting
-    // a different puzzle (e.g. puzzle #2 whose word is "CONVERT").
-    let legacyOriginalPuzzleId: string | undefined = undefined
-    const puzzle = getPuzzleById(puzzleId)
-    if (puzzle && hasWon && guesses.length > 0) {
-      const lastGuess = guesses[guesses.length - 1]?.toUpperCase().trim()
-
-      if (lastGuess && lastGuess !== puzzle.word.toUpperCase()) {
-        legacyOriginalPuzzleId = puzzleId
-        // Winning word doesn't match this puzzle!
-        // Check if winning word matches any other puzzle in PUZZLES
-        const correctPuzzle = PUZZLES.find(p => p.word.toUpperCase() === lastGuess)
-        if (correctPuzzle) {
-          puzzleId = String(correctPuzzle.id)
-        } else {
-          // Obsolete/legacy puzzle word from dev (e.g. SPRING)
-          puzzleId = `legacy-${lastGuess.toLowerCase()}`
-        }
-      }
-    }
-
     const date = state.date || getDateForPuzzleId(puzzleId) || ''
-    const guessCount = typeof state.guessCount === 'number' ? state.guessCount : (state.guessesHistory?.length || guesses.length || 0)
+    const guessCount =
+      typeof state.guess === 'number'
+        ? 1
+        : typeof state.guessCount === 'number'
+        ? state.guessCount
+        : guesses.length
     const hintsUsed = typeof state.hintsUsed === 'number' ? state.hintsUsed : 0
     const score = typeof state.score === 'number' ? state.score : 0
     const revealedCount = typeof state.revealedCount === 'number' ? state.revealedCount : 0
@@ -234,7 +208,6 @@ function parseStateRecord(
 
     const isDev = isDevKey || (devSet ? devSet.has(cleanEmail) : false)
 
-    // Mask display email: first 2 chars + ... + @domain
     const atIdx = cleanEmail.indexOf('@')
     const localPart = cleanEmail.slice(0, atIdx)
     const displayEmail = localPart.length > 3
@@ -246,7 +219,6 @@ function parseStateRecord(
       displayEmail,
       domain,
       puzzleId,
-      legacyOriginalPuzzleId,
       date,
       score,
       guessCount,
@@ -255,7 +227,7 @@ function parseStateRecord(
       hasWon,
       status,
       revealedCount,
-      wonAt: hasWon ? (state.updatedAt || updatedAtFallback) : undefined,
+      wonAt: hasWon ? (state.completedAt || state.updatedAt || updatedAtFallback) : undefined,
       updatedAt: state.updatedAt || updatedAtFallback,
       isDev
     }
@@ -280,15 +252,11 @@ export async function getDashboardStats(
   const unsubscribedCount = totalSubscribers - activeCount
   const domains = Array.from(new Set(subscribers.map(s => s.domain).filter(Boolean)))
 
-  // 2. Fetch all game:* and leaderboard:* records
+  // 2. Fetch all pct:game:* and pct:lb:* records
   const playRecordsMap = new Map<string, PlayerScoreRecord>()
-  const legacyRemappedKeys = new Set<string>()
 
   const addPlayRecord = (record: PlayerScoreRecord | null) => {
     if (!record) return
-    if (record.legacyOriginalPuzzleId && record.legacyOriginalPuzzleId !== record.puzzleId) {
-      legacyRemappedKeys.add(`${record.email}:${record.legacyOriginalPuzzleId}`)
-    }
     const dedupKey = `${record.email}:${record.puzzleId}`
     const existing = playRecordsMap.get(dedupKey)
     if (!existing || (record.hasWon && !existing.hasWon) || record.score > existing.score) {
@@ -296,17 +264,15 @@ export async function getDashboardStats(
     }
   }
 
-  // A. Try D1
   if (db) {
     try {
       const rows = await db
-        .prepare("SELECT key, value, updated_at FROM kv_store WHERE key LIKE 'game:%'")
+        .prepare("SELECT key, value, updated_at FROM kv_store WHERE key LIKE 'pct:game:%'")
         .all<{ key: string; value: string; updated_at: string }>()
 
       if (rows && Array.isArray(rows.results)) {
         for (const row of rows.results) {
-          const record = parseStateRecord(row.key, row.value, row.updated_at, devSet)
-          addPlayRecord(record)
+          addPlayRecord(parseStateRecord(row.key, row.value, row.updated_at, devSet))
         }
       }
     } catch (err) {
@@ -314,13 +280,12 @@ export async function getDashboardStats(
     }
   }
 
-  // B. Try KV fallback if D1 returned few or no records
   if (kv && playRecordsMap.size === 0 && typeof (kv as any).list === 'function') {
     try {
       let cursor: string | undefined = undefined
       let keys: string[] = []
       do {
-        const listRes: any = await kv.list({ prefix: 'game:', cursor })
+        const listRes: any = await kv.list({ prefix: 'pct:game:', cursor })
         if (listRes?.keys) {
           keys.push(...listRes.keys.map((k: any) => k.name))
         }
@@ -329,136 +294,83 @@ export async function getDashboardStats(
 
       for (const k of keys) {
         const val = await kv.get(k, { type: 'json' })
-        const record = parseStateRecord(k, val, undefined, devSet)
-        addPlayRecord(record)
+        addPlayRecord(parseStateRecord(k, val, undefined, devSet))
       }
     } catch (err) {
       console.warn('[Dashboard] Error querying KV game records:', err)
     }
   }
 
-  // C. In-Memory Store (for unit tests and local dev)
   for (const [k, v] of MEMORY_STORE.entries()) {
-    if (k.startsWith('game:')) {
-      const record = parseStateRecord(k, v, undefined, devSet)
-      addPlayRecord(record)
+    if (k.startsWith('pct:game:')) {
+      addPlayRecord(parseStateRecord(k, v, undefined, devSet))
     }
   }
 
-  // Also augment with Leaderboard entries if available
+  const mergeLeaderboardRow = (key: string, entriesRaw: any, updatedAt?: string) => {
+    const parts = key.split(':')
+    if (parts.length < 4 || !Array.isArray(entriesRaw)) return
+    const rawId = parts[parts.length - 1].replace('#', '').trim()
+    let pId = rawId
+    if (/^\d{4}-\d{2}-\d{2}$/.test(rawId)) {
+      pId = String(getDailyPuzzle(rawId).id)
+    }
+    for (const entry of entriesRaw as LeaderboardEntry[]) {
+      if (!entry?.email) continue
+      const cleanEmail = entry.email.toLowerCase().trim()
+      const dedupKey = `${cleanEmail}:${pId}`
+      const existing = playRecordsMap.get(dedupKey)
+      if (existing) {
+        existing.hasWon = true
+        existing.status = 'won'
+        existing.score = Math.max(existing.score, entry.score)
+        existing.wonAt = entry.wonAt || existing.wonAt
+      } else {
+        const domain = extractEmailDomain(cleanEmail)
+        playRecordsMap.set(dedupKey, {
+          email: cleanEmail,
+          displayEmail: entry.displayEmail || cleanEmail,
+          domain,
+          puzzleId: pId,
+          date: getDateForPuzzleId(pId) || '',
+          score: entry.score,
+          guessCount: typeof entry.guess === 'number' ? 1 : (entry.guessCount || 1),
+          guesses: typeof entry.guess === 'number' ? [`${entry.guess}%`] : [],
+          hintsUsed: entry.hintsUsed || 0,
+          hasWon: true,
+          status: 'won',
+          revealedCount: 0,
+          wonAt: entry.wonAt,
+          updatedAt,
+          isDev: devSet.has(cleanEmail)
+        })
+      }
+    }
+  }
+
   if (db) {
     try {
       const lbRows = await db
-        .prepare("SELECT key, value, updated_at FROM kv_store WHERE key LIKE 'leaderboard:%'")
+        .prepare("SELECT key, value, updated_at FROM kv_store WHERE key LIKE 'pct:lb:%'")
         .all<{ key: string; value: string; updated_at: string }>()
 
       if (lbRows && Array.isArray(lbRows.results)) {
         for (const row of lbRows.results) {
-          // leaderboard:<domain>:<puzzleId> or legacy leaderboard:<domain>:<date>
-          const parts = row.key.split(':')
-          if (parts.length >= 3) {
-            const rawId = parts[parts.length - 1].replace('#', '').trim()
-            let pId = rawId
-            if (/^\d{4}-\d{2}-\d{2}$/.test(rawId)) {
-              const matched = PUZZLES.find(p => p.date === rawId) || getDailyPuzzle(rawId)
-              if (matched) pId = String(matched.id)
-            }
-            try {
-              const entries = JSON.parse(row.value) as LeaderboardEntry[]
-              if (Array.isArray(entries)) {
-                for (const entry of entries) {
-                  const cleanEmail = entry.email.toLowerCase().trim()
-                  if (legacyRemappedKeys.has(`${cleanEmail}:${pId}`)) {
-                    // Legacy dev play with mismatched word - skip associating with this puzzle
-                    continue
-                  }
-                  const dedupKey = `${cleanEmail}:${pId}`
-                  const existing = playRecordsMap.get(dedupKey)
-                  if (existing) {
-                    existing.hasWon = true
-                    existing.status = 'won'
-                    existing.score = Math.max(existing.score, entry.score)
-                    existing.wonAt = entry.wonAt || existing.wonAt
-                    if (entry.guessCount) existing.guessCount = entry.guessCount
-                    if (entry.hintsUsed) existing.hintsUsed = entry.hintsUsed
-                  } else {
-                    const domain = extractEmailDomain(cleanEmail)
-                    playRecordsMap.set(dedupKey, {
-                      email: cleanEmail,
-                      displayEmail: entry.displayEmail || cleanEmail,
-                      domain,
-                      puzzleId: pId,
-                      date: getDateForPuzzleId(pId) || '',
-                      score: entry.score,
-                      guessCount: entry.guessCount,
-                      guesses: [],
-                      hintsUsed: entry.hintsUsed || 0,
-                      hasWon: true,
-                      status: 'won',
-                      revealedCount: 0,
-                      wonAt: entry.wonAt,
-                      updatedAt: row.updated_at,
-                      isDev: devSet.has(cleanEmail)
-                    })
-                  }
-                }
-              }
-            } catch {}
-          }
+          try {
+            mergeLeaderboardRow(row.key, JSON.parse(row.value), row.updated_at)
+          } catch {}
         }
       }
     } catch {}
   }
 
-  // Also check MEMORY_STORE for leaderboard
   for (const [k, v] of MEMORY_STORE.entries()) {
-    if (k.startsWith('leaderboard:')) {
-      const parts = k.split(':')
-      if (parts.length >= 3 && Array.isArray(v)) {
-        const rawId = parts[parts.length - 1].replace('#', '').trim()
-        let pId = rawId
-        if (/^\d{4}-\d{2}-\d{2}$/.test(rawId)) {
-          const matched = PUZZLES.find(p => p.date === rawId) || getDailyPuzzle(rawId)
-          if (matched) pId = String(matched.id)
-        }
-        for (const entry of v as LeaderboardEntry[]) {
-          const cleanEmail = entry.email.toLowerCase().trim()
-          if (legacyRemappedKeys.has(`${cleanEmail}:${pId}`)) {
-            continue
-          }
-          const dedupKey = `${cleanEmail}:${pId}`
-          const existing = playRecordsMap.get(dedupKey)
-          if (existing) {
-            existing.hasWon = true
-            existing.status = 'won'
-            existing.score = Math.max(existing.score, entry.score)
-            existing.wonAt = entry.wonAt || existing.wonAt
-          } else {
-            const domain = extractEmailDomain(cleanEmail)
-            playRecordsMap.set(dedupKey, {
-              email: cleanEmail,
-              displayEmail: entry.displayEmail || cleanEmail,
-              domain,
-              puzzleId: pId,
-              date: getDateForPuzzleId(pId) || '',
-              score: entry.score,
-              guessCount: entry.guessCount,
-              guesses: [],
-              hintsUsed: entry.hintsUsed || 0,
-              hasWon: true,
-              status: 'won',
-              revealedCount: 0,
-              wonAt: entry.wonAt,
-              isDev: devSet.has(cleanEmail)
-            })
-          }
-        }
-      }
+    if (k.startsWith('pct:lb:')) {
+      mergeLeaderboardRow(k, v)
     }
   }
 
   const allPlays = Array.from(playRecordsMap.values()).sort((a, b) => {
-    // Sort by puzzleId desc, then score desc, then guessCount asc
     const pDiff = Number(b.puzzleId) - Number(a.puzzleId)
     if (pDiff !== 0) return pDiff
     return b.score - a.score || a.guessCount - b.guessCount
@@ -481,8 +393,7 @@ export async function getDashboardStats(
       selectedDate = getDateForPuzzleId(cleanTarget) || todayPuzzle.date
     } else if (/^\d{4}-\d{2}-\d{2}$/.test(cleanTarget)) {
       selectedDate = cleanTarget
-      const p = PUZZLES.find(puzz => puzz.date === cleanTarget) || getDailyPuzzle(cleanTarget)
-      selectedPuzzleId = String(p.id)
+      selectedPuzzleId = String(getDailyPuzzle(cleanTarget).id)
     }
   }
 
@@ -532,8 +443,6 @@ export async function getDashboardStats(
   // 6. Available Puzzles for dropdown
   const puzzleCounts = new Map<string, { date: string; playCount: number }>()
 
-  // Determine max puzzle ID to show in dropdown:
-  // Include at least today's puzzle, dev prescreen puzzle, selected puzzle, and anything with plays
   const devTodayPuzzle = getDailyPuzzle(undefined, { isDev: true })
   const maxPuzzleNum = Math.max(
     Number(devTodayPuzzle.id) || 44,
@@ -542,7 +451,6 @@ export async function getDashboardStats(
     ...allPlays.map(p => Number(p.puzzleId) || 0)
   )
 
-  // Pre-populate all puzzles from 1 to maxPuzzleNum so all puzzle days can be inspected
   for (let i = 1; i <= maxPuzzleNum; i++) {
     const pId = String(i)
     const pDef = getPuzzleById(pId)
@@ -550,7 +458,6 @@ export async function getDashboardStats(
     puzzleCounts.set(pId, { date: pDate, playCount: 0 })
   }
 
-  // Count plays from allPlays
   for (const play of allPlays) {
     if (!/^\d+$/.test(play.puzzleId)) continue
     const existing = puzzleCounts.get(play.puzzleId)
@@ -778,8 +685,8 @@ export async function getDashboardStats(
     todayPuzzle: {
       id: todayPuzzle.id,
       date: todayPuzzle.date,
-      wordLength: todayPuzzle.word.length,
-      definitionsCount: todayPuzzle.definitions.length
+      wordLength: 0,
+      definitionsCount: 0
     },
     selectedPuzzle: {
       id: selectedPuzzleId,

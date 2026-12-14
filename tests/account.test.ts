@@ -272,11 +272,9 @@ describe('Spoof-Proof Account & Preferences API', () => {
 
     expect(html).toContain('Account &amp; Preferences')
     expect(html).toContain('/account?token=')
-    expect(html).toContain('How to Play')
-    expect(html).toContain(
-      'Currently playing in the <strong>example.com</strong> leaderboard.'
-    )
-    expect(html).not.toContain('<a class="leaderboard-lock-link"')
+    expect(html).toContain('Percentimate')
+    expect(html).toContain("Today's Leaderboard")
+    expect(html).toContain('example.com')
 
     const match = html.match(/\/account\?token=([^"'\s&]+)/)
     expect(match).not.toBeNull()
@@ -285,72 +283,69 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(verified?.email).toBe(testEmail)
   })
 
-  it('should render correct How to Play leaderboard label for public/general domain email (gmail)', async () => {
+  it('should render correct public domain AMP HTML for gmail users', async () => {
     const gmailUser = 'player@gmail.com'
     const res = await app.request(`/?email=${encodeURIComponent(gmailUser)}`)
     expect(res.status).toBe(200)
     const html = await res.text()
 
-    expect(html).toContain('How to Play')
-    expect(html).toContain(
-      'Currently playing in the <strong>Global</strong> leaderboard.'
-    )
-    expect(html).not.toContain('<a class="leaderboard-lock-link"')
+    expect(html).toContain('Percentimate')
+    expect(html).toContain("Today's Leaderboard")
+    expect(html).toContain('/account?token=')
   })
 
   it('should completely hide users from the leaderboard when showOnLeaderboard is false', async () => {
     const userA = 'visible_player@acme.corp'
     const userB = 'hidden_player@acme.corp'
     const tokenB = generateAccountToken(userB)
-
-    // 1. Submit winning guesses for both users
     const puzzle = (await import('../src/game')).getDailyPuzzle()
-    await app.request(`/api/guess?email=${encodeURIComponent(userA)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': puzzle.word }).toString()
-    })
-    await app.request(`/api/guess?email=${encodeURIComponent(userB)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': puzzle.word }).toString()
-    })
 
-    // 2. Hide userB from leaderboard
+    for (const u of [userA, userB]) {
+      await app.request(`/api/guess?email=${encodeURIComponent(u)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: puzzle.actualPercent }),
+      })
+      await app.request(`/api/survey?email=${encodeURIComponent(u)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'yes' }),
+      })
+    }
+
     await app.request('/api/account/toggle-privacy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: tokenB, showOnLeaderboard: false })
+      body: JSON.stringify({ token: tokenB, showOnLeaderboard: false }),
     })
 
-    // 3. Fetch leaderboard
     const lbRes = await app.request(`/api/leaderboard?domain=acme.corp&email=${encodeURIComponent(userA)}`)
     expect(lbRes.status).toBe(200)
-    const lbData = await lbRes.json() as any
-    const players = lbData.items?.[0]?.players || []
+    const lbData = (await lbRes.json()) as any
+    const players = lbData.domainLeaderboard?.players || []
 
-    const emails = players.map((p: any) => p.email)
-    expect(emails).toContain(userA)
-    expect(emails).not.toContain(userB)
+    expect(players.length).toBe(1)
+    expect(players[0].isCurrentPlayer).toBe(true)
+    expect(players[0].displayName).toBe('You')
+    expect(players.some((p: any) => p.displayName === userB)).toBe(false)
   })
 
-  it('should display users with hideEmailOnLeaderboard as Anonymous Player without exposing their email, including outside top 5', async () => {
+  it('should display users with hideEmailOnLeaderboard as Anonymous User without exposing their email, including outside top 5', async () => {
     const domain = `anon-${Date.now()}.corp`
     const puzzle = (await import('../src/game')).getDailyPuzzle()
 
     for (let i = 1; i <= 8; i++) {
       const email = `anonplayer${i}@${domain}`
-      for (let w = 0; w < i - 1; w++) {
-        await app.request(`/api/guess?email=${encodeURIComponent(email)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ 'user-guess': 'ZZZZZ' }).toString()
-        })
-      }
+      const guess = Math.max(0, puzzle.actualPercent - (i - 1))
       await app.request(`/api/guess?email=${encodeURIComponent(email)}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': puzzle.word }).toString()
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess }),
+      })
+      await app.request(`/api/survey?email=${encodeURIComponent(email)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'yes' }),
       })
     }
 
@@ -360,16 +355,16 @@ describe('Spoof-Proof Account & Preferences API', () => {
       await app.request('/api/account/toggle-privacy', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: tok, hideEmailOnLeaderboard: true })
+        body: JSON.stringify({ token: tok, hideEmailOnLeaderboard: true }),
       })
     }
 
-    // Player 8 hides score completely (even with hideEmailOnLeaderboard enabled)
+    // Player 8 hides score completely
     const token8 = generateAccountToken(`anonplayer8@${domain}`)
     await app.request('/api/account/toggle-privacy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: token8, showOnLeaderboard: false, hideEmailOnLeaderboard: true })
+      body: JSON.stringify({ token: token8, showOnLeaderboard: false, hideEmailOnLeaderboard: true }),
     })
 
     // View as Player 1
@@ -379,15 +374,14 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(lbText1).not.toContain(`anonplayer2@${domain}`)
     expect(lbText1).not.toContain(`anonplayer8@${domain}`)
     const lbData1 = JSON.parse(lbText1) as any
-    const players1 = lbData1.items[0].players
+    const players1 = lbData1.domainLeaderboard.players
     expect(players1.length).toBe(5)
     expect(players1[1].rank).toBe(2)
-    expect(players1[1].displayEmail).toBe('Anonymous Player')
-    expect(players1[1].email).toBe('Anonymous Player')
+    expect(players1[1].displayName).toBe('Anonymous User')
     expect(players1[1].isCurrentPlayer).toBe(false)
     expect(players1[1].rawEmail).toBeUndefined()
 
-    // View as Player 7 (rank 7, outside top 5)
+    // View as Player 7 (rank 7, outside top 5) -> sees 'You' row with rank 7 and never leaks anonplayer2 email
     const player7Email = `anonplayer7@${domain}`
     const lbRes7 = await app.request(`/api/leaderboard?domain=${domain}&email=${encodeURIComponent(player7Email)}&date=${puzzle.date}`)
     expect(lbRes7.status).toBe(200)
@@ -395,11 +389,10 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(lbText7).not.toContain(player7Email)
     expect(lbText7).not.toContain(`anonplayer2@${domain}`)
     const lbData7 = JSON.parse(lbText7) as any
-    const players7 = lbData7.items[0].players
+    const players7 = lbData7.domainLeaderboard.players
     expect(players7.length).toBe(6)
     expect(players7[5].rank).toBe(7)
-    expect(players7[5].displayEmail).toBe('Anonymous Player')
-    expect(players7[5].email).toBe('Anonymous Player')
+    expect(players7[5].displayName).toBe('You')
     expect(players7[5].isCurrentPlayer).toBe(true)
     expect(players7[5].rawEmail).toBeUndefined()
   })
@@ -427,20 +420,18 @@ describe('Spoof-Proof Account & Preferences API', () => {
     const domain = `testdomain-${Date.now()}.com`
     const puzzle = (await import('../src/game')).getDailyPuzzle()
 
-    // Create 8 players with different scores
     for (let i = 1; i <= 8; i++) {
       const email = `player${i}@${domain}`
-      for (let w = 0; w < i - 1; w++) {
-        await app.request(`/api/guess?email=${encodeURIComponent(email)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ 'user-guess': 'ZZZZZ' }).toString()
-        })
-      }
+      const guess = Math.max(0, puzzle.actualPercent - (i - 1))
       await app.request(`/api/guess?email=${encodeURIComponent(email)}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': puzzle.word }).toString()
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess }),
+      })
+      await app.request(`/api/survey?email=${encodeURIComponent(email)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'no' }),
       })
     }
 
@@ -449,12 +440,11 @@ describe('Spoof-Proof Account & Preferences API', () => {
     const res8 = await app.request(`/api/leaderboard?domain=${domain}&email=${encodeURIComponent(player8Email)}&date=${puzzle.date}`)
     expect(res8.status).toBe(200)
     const data8 = (await res8.json()) as any
-    const players8 = data8.items[0].players
+    const players8 = data8.domainLeaderboard.players
 
-    // Should return top 5 + player 8 (total 6 entries)
     expect(players8.length).toBe(6)
     expect(players8[0].rank).toBe(1)
-    expect(players8[0].email).toBe(`player1@${domain}`)
+    expect(players8[0].displayName).toBe(`player1@${domain}`)
     expect(players8[0].isCurrentPlayer).toBe(false)
 
     expect(players8[1].rank).toBe(2)
@@ -463,7 +453,7 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(players8[4].rank).toBe(5)
 
     expect(players8[5].rank).toBe(8)
-    expect(players8[5].email).toBe(player8Email)
+    expect(players8[5].displayName).toBe('You')
     expect(players8[5].isCurrentPlayer).toBe(true)
 
     // Fetch as player3 (rank 3, inside top 5)
@@ -471,12 +461,11 @@ describe('Spoof-Proof Account & Preferences API', () => {
     const res3 = await app.request(`/api/leaderboard?domain=${domain}&email=${encodeURIComponent(player3Email)}&date=${puzzle.date}`)
     expect(res3.status).toBe(200)
     const data3 = (await res3.json()) as any
-    const players3 = data3.items[0].players
+    const players3 = data3.domainLeaderboard.players
 
-    // Should return exactly top 5 without duplicates
     expect(players3.length).toBe(5)
     expect(players3[2].rank).toBe(3)
-    expect(players3[2].email).toBe(player3Email)
+    expect(players3[2].displayName).toBe('You')
     expect(players3[2].isCurrentPlayer).toBe(true)
   })
 
@@ -570,9 +559,8 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(res.status).toBe(200)
     const html = await res.text()
 
-    // Red-300 replaces Amber-300 for buttons/active tabs (#fca5a5)
-    expect(html).toContain('#fca5a5')
-    // Indigo-200 replaces Blue-200 for current player/news box (#c7d2fe)
+    // Light mode uses primary 600 (#dc2626) and secondary 200 (#c7d2fe)
+    expect(html).toContain('#dc2626')
     expect(html).toContain('#c7d2fe')
   })
 
@@ -581,7 +569,7 @@ describe('Spoof-Proof Account & Preferences API', () => {
     const res = await app.request(`/?email=${encodeURIComponent(testEmail)}&forceHttps=true`)
     expect(res.status).toBe(200)
     const html = await res.text()
-    expect(html).toContain('#fca5a5')
+    expect(html).toContain('#dc2626')
     expect(html).toContain('#c7d2fe')
   })
 
@@ -590,9 +578,8 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(res.status).toBe(200)
     const html = await res.text()
 
-    // Purple-300 replaces Amber-300 (#d8b4fe)
-    expect(html).toContain('#d8b4fe')
-    // Blue-200 for secondary (#bfdbfe)
+    // Purple-600 primary (#9333ea) + Blue-200 delta (#bfdbfe)
+    expect(html).toContain('#9333ea')
     expect(html).toContain('#bfdbfe')
   })
 
@@ -601,9 +588,8 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(res.status).toBe(200)
     const html = await res.text()
 
-    // Yellow-300 replaces Amber-300 (#fde047)
-    expect(html).toContain('#fde047')
-    // Lime-200 replaces Blue-200 (#d9f99d)
+    // Yellow-600 primary (#ca8a04) + Lime-200 delta (#d9f99d)
+    expect(html).toContain('#ca8a04')
     expect(html).toContain('#d9f99d')
   })
 
@@ -612,12 +598,10 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(res.status).toBe(200)
     const html = await res.text()
 
-    // Dark mode page background
+    // Dark mode page background + Red-400 primary (#f87171) + Indigo-900 secondary (#312e81)
     expect(html).toContain('#121212')
-    // Red-300 primary accent
-    expect(html).toContain('#fca5a5')
-    // Indigo-200 secondary accent
-    expect(html).toContain('#c7d2fe')
+    expect(html).toContain('#f87171')
+    expect(html).toContain('#312e81')
   })
 
   it('should render the Color Palette section in the account preferences page', async () => {
@@ -768,9 +752,8 @@ describe('Spoof-Proof Account & Preferences API', () => {
     const morningEmailRes = await app.request(`/?email=${encodeURIComponent(testPlayer)}`)
     expect(morningEmailRes.status).toBe(200)
     const morningEmailHtml = await morningEmailRes.text()
-    // Verify the email bakes domain=corp.example.com as a constant into both #guess-form and #leaderboardList
-    expect(morningEmailHtml).toContain(`domain=corp.example.com`)
-    expect(morningEmailHtml).toContain(`<input type="hidden" name="domain" value="corp.example.com">`)
+    expect(morningEmailHtml).toContain('domain=corp.example.com')
+    expect(morningEmailHtml).toContain('<input type="hidden" name="domain" value="corp.example.com">')
 
     // 2. Player switches preference to custom leaderboard in Manage Account & Preferences
     const toggleRes = await app.request('/api/account/toggle-leaderboard', {
@@ -780,26 +763,31 @@ describe('Spoof-Proof Account & Preferences API', () => {
         token: playerToken,
         leaderboardType: 'custom',
         customLeaderboardId: customCode,
-      })
+      }),
     })
     expect(toggleRes.status).toBe(200)
 
-    // 3. Player solves today's puzzle from their morning email (which sends its constant domain=corp.example.com)
-    const guessTodayRes = await app.request(
+    // 3. Player completes today's Percentimate from their morning email (which sends constant domain=corp.example.com)
+    await app.request(
       `/api/guess?email=${encodeURIComponent(testPlayer)}&puzzle=${todayPuzzle.id}&domain=corp.example.com`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          'user-guess': todayPuzzle.word,
-          domain: 'corp.example.com',
-        }).toString()
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: todayPuzzle.actualPercent, domain: 'corp.example.com' }),
       }
     )
-    expect(guessTodayRes.status).toBe(200)
-    const guessTodayData = (await guessTodayRes.json()) as any
-    expect(guessTodayData.hasWon).toBe(true)
-    expect(guessTodayData.shareText).toBe(`Inboxed #${todayPuzzle.id} 🟩 1000pts https://inboxed.fun`)
+    const surveyTodayRes = await app.request(
+      `/api/survey?email=${encodeURIComponent(testPlayer)}&puzzle=${todayPuzzle.id}&domain=corp.example.com`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'yes', domain: 'corp.example.com' }),
+      }
+    )
+    expect(surveyTodayRes.status).toBe(200)
+    const surveyTodayData = (await surveyTodayRes.json()) as any
+    expect(surveyTodayData.hasWon).toBe(true)
+    expect(surveyTodayData.shareText).toBe(`Percentimate #${todayPuzzle.id} — 100 pts (🎯 Exact!) https://inboxed.fun`)
 
     // 4. Reloading today's email calls /api/leaderboard with the email's constant domain=corp.example.com
     const lbReloadRes = await app.request(
@@ -807,14 +795,13 @@ describe('Spoof-Proof Account & Preferences API', () => {
     )
     expect(lbReloadRes.status).toBe(200)
     const lbReloadData = (await lbReloadRes.json()) as any
-    expect(lbReloadData.items[0].domain).toBe('corp.example.com')
-    expect(lbReloadData.items[0].players.some((p: any) => p.isCurrentPlayer)).toBe(true)
+    expect(lbReloadData.domain).toBe('corp.example.com')
+    expect(lbReloadData.domainLeaderboard.players.some((p: any) => p.isCurrentPlayer)).toBe(true)
 
-    // Verify today's score is on domain leaderboard, NOT custom leaderboard
     const domainLbToday = await getDomainLeaderboard(undefined, 'corp.example.com', todayPuzzle.id)
-    expect(domainLbToday.some(e => e.email.toLowerCase() === testPlayer.toLowerCase())).toBe(true)
+    expect(domainLbToday.some((e) => e.email.toLowerCase() === testPlayer.toLowerCase())).toBe(true)
     const customLbToday = await getDomainLeaderboard(undefined, `custom:${customCode.toLowerCase()}`, todayPuzzle.id)
-    expect(customLbToday.some(e => e.email.toLowerCase() === testPlayer.toLowerCase())).toBe(false)
+    expect(customLbToday.some((e) => e.email.toLowerCase() === testPlayer.toLowerCase())).toBe(false)
 
     // 5. Next puzzle's email is sent -> it bakes the new custom leaderboard constant into the email
     const nextPuzzle = getDailyPuzzle(Number(todayPuzzle.id) + 1)
@@ -824,30 +811,31 @@ describe('Spoof-Proof Account & Preferences API', () => {
     const tomEmailRes = await app.request(`/?email=${encodeURIComponent(testPlayer)}&date=${tomorrowDate}`)
     expect(tomEmailRes.status).toBe(200)
     const tomEmailHtml = await tomEmailRes.text()
-    expect(tomEmailHtml).toContain(
-      'Currently playing in the <strong>Custom</strong> leaderboard.'
-    )
-    expect(tomEmailHtml).toContain(`domain=${customCode}`)
-    expect(tomEmailHtml).toContain(`<input type="hidden" name="domain" value="${customCode}">`)
+    expect(tomEmailHtml).toContain(`domain=custom%3A${customCode}`)
+    expect(tomEmailHtml).toContain(`<input type="hidden" name="domain" value="custom:${customCode}">`)
 
-    const guessTomRes = await app.request(
-      `/api/guess?email=${encodeURIComponent(testPlayer)}&date=${tomorrowDate}&puzzle=${tomorrowPuzzle.id}&domain=${customCode}`,
+    await app.request(
+      `/api/guess?email=${encodeURIComponent(testPlayer)}&date=${tomorrowDate}&puzzle=${tomorrowPuzzle.id}&domain=${encodeURIComponent(`custom:${customCode}`)}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          'user-guess': tomorrowPuzzle.word,
-          domain: customCode,
-        }).toString()
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: tomorrowPuzzle.actualPercent, domain: `custom:${customCode}` }),
       }
     )
-    expect(guessTomRes.status).toBe(200)
-    const guessTomData = (await guessTomRes.json()) as any
-    expect(guessTomData.hasWon).toBe(true)
-    expect(guessTomData.shareText).toBe(`Inboxed #${tomorrowPuzzle.id} 🟩 1000pts 🔥2 https://inboxed.fun`)
+    const surveyTomRes = await app.request(
+      `/api/survey?email=${encodeURIComponent(testPlayer)}&date=${tomorrowDate}&puzzle=${tomorrowPuzzle.id}&domain=${encodeURIComponent(`custom:${customCode}`)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'no', domain: `custom:${customCode}` }),
+      }
+    )
+    expect(surveyTomRes.status).toBe(200)
+    const surveyTomData = (await surveyTomRes.json()) as any
+    expect(surveyTomData.hasWon).toBe(true)
+    expect(surveyTomData.shareText).toBe(`Percentimate #${tomorrowPuzzle.id} — 100 pts (🎯 Exact!) 🔥2 https://inboxed.fun`)
 
-    // Verify tomorrow's score is on the custom leaderboard!
     const customLbTom = await getDomainLeaderboard(undefined, `custom:${customCode.toLowerCase()}`, tomorrowPuzzle.id)
-    expect(customLbTom.some(e => e.email.toLowerCase() === testPlayer.toLowerCase())).toBe(true)
+    expect(customLbTom.some((e) => e.email.toLowerCase() === testPlayer.toLowerCase())).toBe(true)
   })
 })

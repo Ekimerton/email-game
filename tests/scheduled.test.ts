@@ -215,13 +215,13 @@ describe('Cloudflare Daily Cron & Email Dispatch', () => {
 
       // 14:54 UTC -> Index page shows Puzzle 24 teaser
       const preHtml = getSignupHtml(mockCtx, undefined, new Date('2026-09-25T14:54:00Z'))
-      expect(preHtml).toContain(`Puzzle #${puzzle24.id}`)
-      expect(preHtml).toContain(puzzle24.definitions[0])
+      expect(preHtml).toContain(`#${puzzle24.id}`)
+      expect(preHtml).toContain(puzzle24.question)
 
       // 14:55 UTC -> Index page switches over to Puzzle 25 teaser
       const postHtml = getSignupHtml(mockCtx, undefined, new Date('2026-09-25T14:55:00Z'))
-      expect(postHtml).toContain(`Puzzle #${puzzle25.id}`)
-      expect(postHtml).toContain(puzzle25.definitions[0])
+      expect(postHtml).toContain(`#${puzzle25.id}`)
+      expect(postHtml).toContain(puzzle25.question)
     })
 
     it('should skip automatic subscriber dispatch on weekends starting 2026-11-28', async () => {

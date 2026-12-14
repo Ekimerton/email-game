@@ -1,13 +1,22 @@
-import { PUZZLES, type DailyPuzzle } from './puzzles'
+import { CURATED_QUESTIONS } from './percentimateQuestions'
 
-export { PUZZLES, type DailyPuzzle }
+export interface DailyPuzzle {
+  id: string
+  date: string
+  questionType: 'curated' | 'crowdsourced'
+  questionId: string
+  question: string
+  actualPercent: number
+  sourceLabel: string
+  sampleSize?: number
+}
 
 export function getTodayDateString(timeZone: string = 'America/New_York'): string {
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
-    day: '2-digit'
+    day: '2-digit',
   })
   return formatter.format(new Date())
 }
@@ -26,6 +35,7 @@ export function parseCronTime(cronStr: string = '0 15 * * *'): { minute: number;
   }
 }
 
+export const PRELAUNCH_ANCHOR_DATE = '2026-08-17'
 export const LAUNCH_DATE = '2026-09-28'
 export const WEEKDAY_SCHEDULE_START_DATE = '2026-11-28'
 export const WEEKDAY_LAST_DAILY_DATE = '2026-11-27'
@@ -83,50 +93,39 @@ export function getPuzzleDateForSendCron(
   return rollBackToWeekday(getRawPuzzleDateForSendCron(now, cronStr, leadTimeMinutes))
 }
 
-/**
- * Convenience helper to get the active puzzle based on the send cron switchover time.
- */
-export function getSendDailyPuzzle(
-  now: Date = new Date(),
-  cronStr: string = '0 15 * * 1-5',
-  leadTimeMinutes: number = 5,
+export function resolvePuzzleMeta(
+  dateOrPuzzleId?: string | number,
   options?: { isDev?: boolean }
-): DailyPuzzle {
-  const dateStr = getPuzzleDateForSendCron(now, cronStr, leadTimeMinutes)
-  return getDailyPuzzle(dateStr, options)
-}
-
-export function getDailyPuzzle(dateOrPuzzleId?: string | number, options?: { isDev?: boolean }): DailyPuzzle {
+): { id: string; date: string } {
   if (dateOrPuzzleId !== undefined && dateOrPuzzleId !== null && dateOrPuzzleId !== '') {
     const raw = String(dateOrPuzzleId).trim()
-    // Check if it's a puzzle ID / number (e.g. 1, "1", "#1", 43) rather than a date string with hyphens
     if (/^#?\d+$/.test(raw) && !raw.includes('-')) {
-      const cleanId = raw.replace('#', '')
-      const found = getPuzzleById(cleanId)
-      if (found) {
-        const targetDate = getDateForPuzzleId(cleanId, options)
-        return {
-          ...found,
-          date: targetDate,
-        }
-      }
+      const cleanNum = Math.max(1, parseInt(raw.replace('#', ''), 10) || 1)
+      const cleanId = String(cleanNum)
+      const targetDate = getDateForPuzzleId(cleanId, options)
+      return { id: cleanId, date: targetDate }
     }
   }
 
-  const targetDate = (dateOrPuzzleId && /^\d{4}-\d{2}-\d{2}$/.test(String(dateOrPuzzleId)))
-    ? String(dateOrPuzzleId)
-    : getPuzzleDateForSendCron()
+  const targetDate =
+    dateOrPuzzleId && /^\d{4}-\d{2}-\d{2}$/.test(String(dateOrPuzzleId))
+      ? String(dateOrPuzzleId)
+      : getPuzzleDateForSendCron()
 
-  // For historical dates before the official launch date ('2026-09-28'):
-  // Retain exact historical behavior and deterministic hash fallback for tests.
   if (targetDate < LAUNCH_DATE) {
-    const historicalPuzzle = PUZZLES.find(p => p.date === targetDate)
-    if (historicalPuzzle) return historicalPuzzle
-
-    const idx = Math.abs(hashCode(targetDate)) % PUZZLES.length
+    if (targetDate >= PRELAUNCH_ANCHOR_DATE) {
+      const [ty, tm, td] = targetDate.split('-').map(Number)
+      const [ay, am, ad] = PRELAUNCH_ANCHOR_DATE.split('-').map(Number)
+      const diff = Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(ay, am - 1, ad)) / 86400000)
+      return {
+        id: String(Math.max(1, diff + 1)),
+        date: targetDate,
+      }
+    }
+    const idx = (Math.abs(hashCode(targetDate)) % CURATED_QUESTIONS.length) + 1
     return {
-      ...PUZZLES[idx],
-      date: targetDate
+      id: String(idx),
+      date: targetDate,
     }
   }
 
@@ -147,15 +146,54 @@ export function getDailyPuzzle(dateOrPuzzleId?: string | number, options?: { isD
     baseIndex = WEEKDAY_LAST_DAILY_INDEX + weekdaysAfterFri
   }
 
-  // Dev testers prescreen puzzles 42 puzzles in advance
   const offset = options?.isDev ? DEV_PUZZLE_OFFSET : 0
-  const puzzleIndex = Math.abs(baseIndex + offset) % PUZZLES.length
-  const basePuzzle = PUZZLES[puzzleIndex]
+  const puzzleNum = Math.max(1, baseIndex + offset + 1)
 
   return {
-    ...basePuzzle,
-    date: effectiveDate
+    id: String(puzzleNum),
+    date: effectiveDate,
   }
+}
+
+export function getPuzzleById(id: string | number, options?: { isDev?: boolean }): DailyPuzzle | undefined {
+  const raw = String(id).replace('#', '').trim()
+  if (!/^\d+$/.test(raw)) return undefined
+  const num = Math.max(1, parseInt(raw, 10))
+  const curated = CURATED_QUESTIONS[(num - 1) % CURATED_QUESTIONS.length]
+  return {
+    id: String(num),
+    date: getDateForPuzzleId(String(num), options),
+    questionType: 'curated',
+    questionId: curated.id,
+    question: curated.question,
+    actualPercent: curated.actualPercent,
+    sourceLabel: curated.sourceLabel,
+  }
+}
+
+export function getDailyPuzzle(dateOrPuzzleId?: string | number, options?: { isDev?: boolean }): DailyPuzzle {
+  const meta = resolvePuzzleMeta(dateOrPuzzleId, options)
+  const num = Math.max(1, parseInt(meta.id, 10) || 1)
+  const curated = CURATED_QUESTIONS[(num - 1) % CURATED_QUESTIONS.length]
+  return {
+    id: meta.id,
+    date: meta.date,
+    questionType: 'curated',
+    questionId: curated.id,
+    question: curated.question,
+    actualPercent: curated.actualPercent,
+    sourceLabel: curated.sourceLabel,
+  }
+}
+
+export function getSendDailyPuzzle(
+  now: Date = new Date(),
+  cronStr: string = '0 15 * * 1-5',
+  leadTimeMinutes: number = 5,
+  options?: { isDev?: boolean }
+): DailyPuzzle {
+  const dateStr = getPuzzleDateForSendCron(now, cronStr, leadTimeMinutes)
+  return getDailyPuzzle(dateStr, options)
 }
 
 export function formatPrettyDate(dateStr: string): string {
@@ -170,6 +208,18 @@ export function formatPrettyDate(dateStr: string): string {
   return `${months[month - 1]} ${day}, ${year}`
 }
 
+export function formatShortDate(dateStr: string): string {
+  if (!dateStr) return ''
+  const parts = dateStr.split('-')
+  if (parts.length !== 3) return dateStr
+  const year = Number(parts[0])
+  const month = Number(parts[1])
+  const day = Number(parts[2])
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  if (!year || !month || !day || month < 1 || month > 12) return dateStr
+  return `${months[month - 1]} ${day}`
+}
+
 export function hashCode(str: string): number {
   let hash = 0
   for (let i = 0; i < str.length; i++) {
@@ -178,11 +228,6 @@ export function hashCode(str: string): number {
     hash |= 0
   }
   return hash
-}
-
-export function getPuzzleById(id: string | number): DailyPuzzle | undefined {
-  const cleanId = String(id).replace('#', '').trim()
-  return PUZZLES.find(p => p.id === cleanId)
 }
 
 export function getPuzzleDateForSendCronLegacy(
@@ -207,7 +252,7 @@ export function getDateForPuzzleId(id: string | number, options?: { isDev?: bool
   if (effectiveIndex <= WEEKDAY_LAST_DAILY_INDEX) {
     const [ly, lm, ld] = LAUNCH_DATE.split('-').map(Number)
     const launchUtc = Date.UTC(ly, lm - 1, ld)
-    const targetUtc = launchUtc + (effectiveIndex * 86400000)
+    const targetUtc = launchUtc + effectiveIndex * 86400000
     return new Date(targetUtc).toISOString().slice(0, 10)
   }
 
@@ -216,7 +261,7 @@ export function getDateForPuzzleId(id: string | number, options?: { isDev?: bool
   const dayInWeek = ((weekdaysAfterFri - 1) % 5) + 1
   const calendarDaysAfterFri = fullWeeks * 7 + dayInWeek + 2
 
-  const [wy, wm, ld] = WEEKDAY_LAST_DAILY_DATE.split('-').map(Number)
-  const lastDailyUtc = Date.UTC(wy, wm - 1, ld)
-  return new Date(lastDailyUtc + (calendarDaysAfterFri * 86400000)).toISOString().slice(0, 10)
+  const [wy, wm, wd] = WEEKDAY_LAST_DAILY_DATE.split('-').map(Number)
+  const lastDailyUtc = Date.UTC(wy, wm - 1, wd)
+  return new Date(lastDailyUtc + calendarDaysAfterFri * 86400000).toISOString().slice(0, 10)
 }

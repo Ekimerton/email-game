@@ -146,8 +146,8 @@ async function getEmailContent(
       const ampHtml = await ampRes.text()
       const fallbackHtml = await fallbackRes.text()
       const puzzle = getDailyPuzzle(puzzleOrDate, options)
-      const subject = `Inboxed #${puzzle.id} - ${formatPrettyDate(puzzle.date)}`
-      const text = `Play today's Inboxed puzzle (#${puzzle.id}): ${origin}/?email=${encodeURIComponent(email)}`
+      const subject = `Percentimate #${puzzle.id} - ${formatPrettyDate(puzzle.date)}`
+      const text = `Play today's Percentimate (#${puzzle.id}): ${origin}/?email=${encodeURIComponent(email)}`
       return { ampHtml, fallbackHtml, subject, text, puzzle }
     }
   } catch (_) {}
@@ -160,8 +160,8 @@ async function getEmailContent(
       const ampHtml = await localRes.text()
       const fallbackHtml = await fallbackRes.text()
       const puzzle = getDailyPuzzle(puzzleOrDate, options)
-      const subject = `Inboxed #${puzzle.id} - ${formatPrettyDate(puzzle.date)}`
-      const text = `Play today's Inboxed puzzle (#${puzzle.id}): ${origin}/?email=${encodeURIComponent(email)}`
+      const subject = `Percentimate #${puzzle.id} - ${formatPrettyDate(puzzle.date)}`
+      const text = `Play today's Percentimate (#${puzzle.id}): ${origin}/?email=${encodeURIComponent(email)}`
       return { ampHtml, fallbackHtml, subject, text, puzzle }
     }
   } catch (_) {}
@@ -198,7 +198,8 @@ async function sendTestEmail() {
   const previewPuzzle = getDailyPuzzle(targetPuzzle)
 
   console.log('Preparing test AMP Email via Mailgun SMTP...')
-  console.log(`  Puzzle:        #${previewPuzzle.id} (${previewPuzzle.word}, ${previewPuzzle.date})`)
+  console.log(`  Puzzle:        #${previewPuzzle.id} (${previewPuzzle.actualPercent}%, ${previewPuzzle.date})`)
+  console.log(`  Question:      ${previewPuzzle.question}`)
   console.log(`  Sender (From): ${senderEmail}`)
   console.log(`  Target (To):   ${targetEmails.join(', ')} (${targetEmails.length} recipient${targetEmails.length > 1 ? 's' : ''})`)
   if (asArg) {
@@ -217,7 +218,7 @@ async function sendTestEmail() {
         console.log(`  Player (As):   ${playerEmail}`)
       }
       console.log(`  Dev Track:     ${isDev ? 'YES' : 'NO'}`)
-      console.log(`  Puzzle:        #${emailContent.puzzle.id} (${emailContent.puzzle.word}, ${emailContent.puzzle.word.length} letters, ${emailContent.puzzle.date})`)
+      console.log(`  Puzzle:        #${emailContent.puzzle.id} (${emailContent.puzzle.actualPercent}%, ${emailContent.puzzle.questionType}, ${emailContent.puzzle.date})`)
       console.log(`  Subject:       ${emailContent.subject}`)
       console.log(`  Rendered:      AMP (${emailContent.ampHtml.length} bytes), Fallback (${emailContent.fallbackHtml.length} bytes)`)
     }
@@ -270,8 +271,8 @@ async function sendTestEmail() {
         headers: {
           'List-Unsubscribe': `<${publicHttpsUrl}/unsubscribe?email=${encodeURIComponent(playerEmail)}>`,
           'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-          'Feedback-ID': `word-game-daily:mailgun`,
-          'X-Entity-Ref-ID': `puzzle-${emailContent.puzzle.id}-${emailContent.puzzle.date}`,
+          'Feedback-ID': `percentimate-daily:mailgun`,
+          'X-Entity-Ref-ID': `percentimate-${emailContent.puzzle.id}-${emailContent.puzzle.date}`,
         },
       })
 

@@ -158,214 +158,159 @@ describe('Phase 1 Latency Optimizations', () => {
     expect(writeKeys.length).toBe(1)
   })
 
-  it('POST /api/guess (non-winning) makes 0 KV calls, skips dev-tester lookup, writes state once on critical path, and offloads profile update', async () => {
-    const puzzle = getDailyPuzzle(1) // LOAD (4 letters), date 2026-08-17
+  it('POST /api/guess (Step 1 -> Step 2 survey) makes 0 KV calls, skips dev-tester lookup, and writes state once on critical path', async () => {
+    const puzzle = getDailyPuzzle(1)
     const email = 'fast_player@company.com'
-    const { mockDb, mockKv, readKeys, writeKeys } = createMockD1AndKv()
-
-    let releaseProfileRead!: () => void
-    const profileReadGate = new Promise<void>((resolve) => {
-      releaseProfileRead = resolve
+    const { mockDb, mockKv, readKeys, writeKeys } = createMockD1AndKv({
+      [`pct:assignment:${puzzle.id}`]: {
+        ...puzzle,
+        assignedAt: '2026-09-28T00:00:00.000Z',
+      },
     })
-    const origPrepare = mockDb.prepare
-    mockDb.prepare = vi.fn((query: string) => {
-      const stmt = origPrepare(query)
-      const origFirst = stmt.first
-      stmt.first = vi.fn(async () => {
-        const res = await origFirst()
-        if (readKeys[readKeys.length - 1] === `user:profile:${email}`) {
-          await profileReadGate
-        }
-        return res
-      })
-      return stmt
-    })
-
-    const pendingBg: Promise<any>[] = []
-    const execCtx = {
-      waitUntil: vi.fn((p: Promise<any>) => {
-        pendingBg.push(p)
-      }),
-      passThroughOnException: vi.fn(),
-    } as any
 
     const res = await app.request(
       `/api/guess?email=${encodeURIComponent(email)}&puzzle=${puzzle.id}&date=${puzzle.date}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           email,
           puzzle: puzzle.id,
           date: puzzle.date,
-          'user-guess': 'MINT',
-        }).toString(),
+          guess: 34,
+        }),
       },
-      { DB: mockDb, GAME_STATE_KV: mockKv },
-      execCtx
+      { DB: mockDb, GAME_STATE_KV: mockKv }
     )
 
-    // Response resolves BEFORE background profile gate is released!
     expect(res.status).toBe(200)
     const data = (await res.json()) as any
-    expect(data.guessCount).toBe(1)
-    expect(data.revealedCount).toBe(2)
+    expect(data.step).toBe('survey')
+    expect(data.guess).toBe(34)
+    expect(data.actualPercent).toBeNull()
     expect(data.items).toBeUndefined()
 
-    // Critical path before response: 0 KV calls, 0 dev:testers:list reads, 1 game state write
     expect(mockKv.get).not.toHaveBeenCalled()
     expect(mockKv.put).not.toHaveBeenCalled()
     expect(readKeys).not.toContain('dev:testers:list')
-    expect(readKeys).toContain(`game:${puzzle.date}:${email}`)
-    expect(writeKeys).toEqual([`game:${puzzle.date}:${email}`])
-    expect(execCtx.waitUntil).toHaveBeenCalledTimes(1)
-
-    releaseProfileRead()
-    await Promise.all(pendingBg)
-    const profile = await getUserSettings({ DB: mockDb }, email)
-    expect(profile.submittedPuzzles).toContain(puzzle.id)
+    expect(readKeys).toContain(`pct:game:${puzzle.date}:${email}`)
+    expect(writeKeys).toEqual([`pct:game:${puzzle.date}:${email}`])
   })
 
   it('POST /api/guess validation errors perform 0 D1 writes and 0 KV writes', async () => {
-    const puzzle = getDailyPuzzle(1) // LOAD (4 letters)
+    const puzzle = getDailyPuzzle(1)
     const email = 'val_player@company.com'
-    const { mockDb, mockKv, writeKeys } = createMockD1AndKv({
-      [`game:${puzzle.date}:${email}`]: {
-        puzzleId: puzzle.id,
-        date: puzzle.date,
-        letterMask: ['_', '_', '_', '_'],
-        guessesHistory: [{ guess: 'MINT', statuses: ['absent', 'absent', 'absent', 'absent'] }],
-        guessedWords: ['MINT'],
-        guessCount: 1,
-        hintsUsed: 0,
-        score: 900,
-        hasWon: false,
-        lastMessage: 'Wrong guess',
-        shareText: '',
-        revealedCount: 2,
-        synonymGuessesCount: 0,
-        version: 1,
-      },
-    })
+    const { mockDb, mockKv, writeKeys } = createMockD1AndKv()
 
-    // 1. Invalid word length
-    const badLenRes = await app.request(
+    const outOfRangeRes = await app.request(
       `/api/guess?email=${encodeURIComponent(email)}&puzzle=${puzzle.id}&date=${puzzle.date}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': 'TOOLONGWORD' }).toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: 105 }),
       },
       { DB: mockDb, GAME_STATE_KV: mockKv }
     )
-    expect(badLenRes.status).toBe(200)
-    const badLenData = (await badLenRes.json()) as any
-    expect(badLenData.error).toContain('4-letter')
-    expect(badLenData.version).toBe(1)
+    expect(outOfRangeRes.status).toBe(400)
 
-    // 2. Duplicate guess
-    const dupRes = await app.request(
+    const nonNumericRes = await app.request(
       `/api/guess?email=${encodeURIComponent(email)}&puzzle=${puzzle.id}&date=${puzzle.date}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': 'MINT' }).toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: 'abc' }),
       },
       { DB: mockDb, GAME_STATE_KV: mockKv }
     )
-    expect(dupRes.status).toBe(200)
-    const dupData = (await dupRes.json()) as any
-    expect(dupData.error).toContain('already guessed')
-    expect(dupData.version).toBe(1)
+    expect(nonNumericRes.status).toBe(400)
 
     expect(writeKeys).toEqual([])
     expect(mockKv.put).not.toHaveBeenCalled()
   })
 
-  it('POST /api/guess winning guess returns inline leaderboard payload with 0 KV calls', async () => {
+  it('POST /api/survey completion returns inline dual leaderboard payload with 0 KV calls', async () => {
     const puzzle = getDailyPuzzle(1)
     const email = 'winner_fast@solo-fast-corp.com'
     const { mockDb, mockKv } = createMockD1AndKv()
 
-    const winRes = await app.request(
-      `/api/guess?email=${encodeURIComponent(email)}&puzzle=${puzzle.id}&date=${puzzle.date}&domain=solo-fast-corp.com`,
+    const gRes = await app.request(
+      `/api/guess?email=${encodeURIComponent(email)}&puzzle=${puzzle.id}&date=${puzzle.date}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': puzzle.word }).toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: puzzle.actualPercent }),
+      },
+      { DB: mockDb, GAME_STATE_KV: mockKv }
+    )
+    expect(gRes.status).toBe(200)
+
+    const surveyRes = await app.request(
+      `/api/survey?email=${encodeURIComponent(email)}&puzzle=${puzzle.id}&date=${puzzle.date}&domain=solo-fast-corp.com`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'yes' }),
       },
       { DB: mockDb, GAME_STATE_KV: mockKv }
     )
 
-    expect(winRes.status).toBe(200)
-    const winData = (await winRes.json()) as any
+    expect(surveyRes.status).toBe(200)
+    const winData = (await surveyRes.json()) as any
+    expect(winData.step).toBe('result')
     expect(winData.hasWon).toBe(true)
+    expect(winData.score).toBe(100)
     expect(winData.items).toBeUndefined()
-    expect(winData.leaderboard).toBeDefined()
-    expect(winData.leaderboard.leaderboardTitle).toBe('Domain Leaderboard')
-    expect(winData.leaderboard.isSoloDomainPlayer).toBe(true)
-    expect(winData.leaderboard.soloNudgeText).toContain('solo-fast-corp.com')
-    expect(winData.leaderboard.players).toHaveLength(1)
-    expect(winData.leaderboard.players[0].displayEmail).toBe(email)
-    expect(winData.leaderboard.players[0].isCurrentPlayer).toBe(true)
+    expect(winData.globalLeaderboard).toBeDefined()
+    expect(winData.domainLeaderboard).toBeDefined()
+    expect(winData.domainLeaderboard.soloNudgeText).toContain('solo-fast-corp.com')
+    expect(winData.domainLeaderboard.players).toHaveLength(1)
+    expect(winData.domainLeaderboard.players[0].displayName).toBe('You')
+    expect(winData.domainLeaderboard.players[0].isCurrentPlayer).toBe(true)
     expect(mockKv.get).not.toHaveBeenCalled()
     expect(mockKv.put).not.toHaveBeenCalled()
   })
 
-  it('POST /api/hint makes 0 KV calls and writes only game state on critical path', async () => {
+  it('POST /api/survey skips already-completed repeat calls with 0 extra KV writes', async () => {
     const puzzle = getDailyPuzzle(1)
-    const email = 'hint_fast@company.com'
-    const { mockDb, mockKv, readKeys, writeKeys } = createMockD1AndKv()
+    const email = 'repeat_survey_fast@company.com'
+    const { mockDb, mockKv, writeKeys } = createMockD1AndKv()
 
-    let releaseProfileRead!: () => void
-    const profileReadGate = new Promise<void>((resolve) => {
-      releaseProfileRead = resolve
-    })
-    const origPrepare = mockDb.prepare
-    mockDb.prepare = vi.fn((query: string) => {
-      const stmt = origPrepare(query)
-      const origFirst = stmt.first
-      stmt.first = vi.fn(async () => {
-        const res = await origFirst()
-        if (readKeys[readKeys.length - 1] === `user:profile:${email}`) {
-          await profileReadGate
-        }
-        return res
-      })
-      return stmt
-    })
-
-    const pendingBg: Promise<any>[] = []
-    const execCtx = {
-      waitUntil: vi.fn((p: Promise<any>) => {
-        pendingBg.push(p)
-      }),
-      passThroughOnException: vi.fn(),
-    } as any
-
-    const hintRes = await app.request(
-      `/api/hint?email=${encodeURIComponent(email)}&puzzle=${puzzle.id}&date=${puzzle.date}`,
+    await app.request(
+      `/api/guess?email=${encodeURIComponent(email)}&puzzle=${puzzle.id}&date=${puzzle.date}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: 34 }),
       },
-      { DB: mockDb, GAME_STATE_KV: mockKv },
-      execCtx
+      { DB: mockDb, GAME_STATE_KV: mockKv }
+    )
+    await app.request(
+      `/api/survey?email=${encodeURIComponent(email)}&puzzle=${puzzle.id}&date=${puzzle.date}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'yes' }),
+      },
+      { DB: mockDb, GAME_STATE_KV: mockKv }
     )
 
-    expect(hintRes.status).toBe(200)
-    const hintData = (await hintRes.json()) as any
-    expect(hintData.hintsUsed).toBe(1)
-    expect(hintData.items).toBeUndefined()
+    const writesBefore = writeKeys.length
+    const repeatRes = await app.request(
+      `/api/survey?email=${encodeURIComponent(email)}&puzzle=${puzzle.id}&date=${puzzle.date}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'no' }),
+      },
+      { DB: mockDb, GAME_STATE_KV: mockKv }
+    )
+
+    expect(repeatRes.status).toBe(200)
+    const repeatData = (await repeatRes.json()) as any
+    expect(repeatData.step).toBe('result')
+    expect(writeKeys.length).toBe(writesBefore)
     expect(mockKv.get).not.toHaveBeenCalled()
     expect(mockKv.put).not.toHaveBeenCalled()
-    expect(readKeys).not.toContain('dev:testers:list')
-    expect(readKeys).toContain(`game:${puzzle.date}:${email}`)
-    expect(writeKeys).toEqual([`game:${puzzle.date}:${email}`])
-    expect(execCtx.waitUntil).toHaveBeenCalledTimes(1)
-
-    releaseProfileRead()
-    await Promise.all(pendingBg)
   })
 
   it('OPTIONS /api/guess caches CORS preflight with Access-Control-Max-Age', async () => {

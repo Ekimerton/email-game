@@ -16,9 +16,16 @@ export type { EmailTheme } from './core'
 // Explicit function re-exports for tests and helper scripts
 export { kvDelete, kvGet, kvPut } from './core'
 export {
-  isPuzzleSynonym,
-  calculateScore,
+  parsePercentGuess,
+  calculatePercentimateScore,
+  computeSpectrumGeometry,
   buildShareText,
+  resolveDailyAssignment,
+  recordSurveyVote,
+  removeSurveyVote,
+  selectSurveyForUser,
+  getSurveyPoolSummary,
+  seedSurveyVotes,
   getPuzzleDateForSendCron,
   getRawPuzzleDateForSendCron,
   getSendDailyPuzzle,
@@ -77,10 +84,13 @@ app.use('/api/*', async (c, next) => {
   if (refererHeader) {
     try {
       refererOrigin = new URL(refererHeader).origin
-    } catch (_) { }
+    } catch (_) {}
   }
 
-  let allowedOrigin = (originHeader && originHeader !== 'null') ? originHeader : (refererOrigin || 'https://mail.google.com')
+  const allowedOrigin =
+    originHeader && originHeader !== 'null'
+      ? originHeader
+      : refererOrigin || 'https://mail.google.com'
 
   let sourceOrigin = ampSourceOrigin || ''
   if (!sourceOrigin) {
@@ -131,5 +141,5 @@ export default {
   async scheduled(event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) {
     console.log(`[Cloudflare Cron] Executing daily 9:00 AM Cron Dispatch at ${event.scheduledTime} (cron: "${event.cron}")`)
     await sendDailyPuzzleEmails(env, { mode: 'subscribers', cronStr: event.cron })
-  }
+  },
 }

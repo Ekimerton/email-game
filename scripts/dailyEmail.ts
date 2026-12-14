@@ -89,10 +89,10 @@ async function main() {
   const targetPuzzle = puzzleArg || dateArg || getPuzzleDateForSendCron(new Date(), cronStr)
   const puzzle = getDailyPuzzle(targetPuzzle)
   const today = puzzle.date
-  const subject = `Inboxed #${puzzle.id} - ${formatPrettyDate(today)}`
+  const subject = `Percentimate #${puzzle.id} - ${formatPrettyDate(today)}`
 
-  console.log(`\n📅 Daily Email — Puzzle #${puzzle.id} (${today})`)
-  console.log(`📝 Puzzle #${puzzle.id}: ${puzzle.word}`)
+  console.log(`\n📅 Daily Email — Percentimate #${puzzle.id} (${today})`)
+  console.log(`📝 Question #${puzzle.id}: ${puzzle.question}`)
   if (isDryRun) console.log(`🏃 DRY RUN — no emails will be sent\n`)
 
   if (!MAILGUN_SMTP_LOGIN || !MAILGUN_SMTP_PASS) {

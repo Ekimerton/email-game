@@ -11,167 +11,129 @@ describe('Race Condition Resistance Across State Changes', () => {
     MEMORY_STORE.clear()
   })
 
-  it('should safely handle concurrent /api/guess and /api/hint without losing either state change', async () => {
+  it('should safely handle concurrent POST /api/guess requests without corrupting state or losing guess lock', async () => {
     const testEmail = `race_user_${Date.now()}@firm.com`
-    // Use puzzle date 2026-08-17 (target word: LOAD)
     const puzzleDate = '2026-08-17'
     const puzzle = getDailyPuzzle(puzzleDate)
-    expect(puzzle.word).toBe('LOAD')
+    expect(puzzle.id).toBe('1')
 
-    // Submit a wrong guess ("SLOW") and request a letter hint simultaneously
-    const [guessRes, hintRes] = await Promise.all([
+    const [res1, res2] = await Promise.all([
       app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': 'SLOW' }).toString(),
-      }),
-      app.request(`/api/hint?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      }),
-    ])
-
-    expect(guessRes.status).toBe(200)
-    expect(hintRes.status).toBe(200)
-
-    const guessData = await guessRes.json() as any
-    const hintData = await hintRes.json() as any
-
-    expect(guessData.version).toBeGreaterThan(0)
-    expect(hintData.version).toBeGreaterThan(0)
-
-    // Now fetch the final persisted state
-    const stateRes = await app.request(
-      `/api/state?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`
-    )
-    expect(stateRes.status).toBe(200)
-    const finalState = await stateRes.json() as any
-
-    // 1. Both state changes must be preserved
-    expect(finalState.guessCount).toBe(1)
-    expect(finalState.guessesHistory.length).toBe(1)
-    expect(finalState.guessesHistory[0].guess).toBe('SLOW')
-    expect(finalState.guessedWords).toContain('SLOW')
-    expect(finalState.hintsUsed).toBe(1)
-
-    // 2. Score must reflect both the wrong guess (-100) and the hint (-150): 1000 - 100 - 150 = 750
-    expect(finalState.score).toBe(750)
-
-    // 3. Revealed clue count must reflect the wrong guess (unlocked clue #2)
-    expect(finalState.revealedCount).toBe(2)
-
-    // 4. Letter mask must contain the hint letter
-    expect(finalState.letterMask).toContain('L')
-
-    // 5. Version must have incremented twice (0 -> 1 -> 2)
-    expect(finalState.version).toBe(2)
-  })
-
-  it('should safely handle hint requested right before guess is processed concurrently', async () => {
-    const testEmail = `reverse_race_${Date.now()}@firm.com`
-    const puzzleDate = '2026-08-17' // word: LOAD
-
-    // Fire hint and guess in parallel
-    const [hintRes, guessRes] = await Promise.all([
-      app.request(`/api/hint?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: 34 }),
       }),
       app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': 'BOAT' }).toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: 55 }),
       }),
     ])
 
-    expect(hintRes.status).toBe(200)
-    expect(guessRes.status).toBe(200)
+    expect(res1.status).toBe(200)
+    expect(res2.status).toBe(200)
 
-    const stateRes = await app.request(
-      `/api/state?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`
-    )
-    const finalState = await stateRes.json() as any
+    const finalState = (await (
+      await app.request(`/api/state?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`)
+    ).json()) as any
 
-    expect(finalState.guessCount).toBe(1)
-    expect(finalState.hintsUsed).toBe(1)
-    expect(finalState.guessesHistory.length).toBe(1)
-    expect(finalState.guessesHistory[0].guess).toBe('BOAT')
-    expect(finalState.score).toBe(750)
-    expect(finalState.version).toBe(2)
+    expect(finalState.step).toBe('survey')
+    expect(finalState.guess).toBe(34)
+    expect(finalState.version).toBe(1)
+    expect(finalState.actualPercent).toBeNull()
   })
 
-  it('should handle rapid duplicate guesses without counting the duplicate or double penalizing', async () => {
+  it('should safely serialize concurrent POST /api/survey requests into a single completion and single survey vote', async () => {
+    const testEmail = `survey_race_${Date.now()}@firm.com`
+    const puzzleDate = '2026-08-17'
+
+    await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guess: 40 }),
+    })
+
+    const [s1, s2] = await Promise.all([
+      app.request(`/api/survey?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'yes' }),
+      }),
+      app.request(`/api/survey?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'no' }),
+      }),
+    ])
+
+    expect(s1.status).toBe(200)
+    expect(s2.status).toBe(200)
+
+    const finalState = (await (
+      await app.request(`/api/state?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`)
+    ).json()) as any
+
+    expect(finalState.step).toBe('result')
+    expect(finalState.hasWon).toBe(true)
+    expect(finalState.surveyAnswer).toBe('yes')
+    expect(finalState.version).toBe(2)
+
+    const { getSurveyTally } = await import('../src/game')
+    const tally = await getSurveyTally(undefined, finalState.surveyId)
+    expect(tally.totalResponses).toBe(1)
+    expect(tally.voters[testEmail]).toBe('yes')
+  })
+
+  it('should handle rapid duplicate guesses identically without incrementing state version twice', async () => {
     const testEmail = `duplicate_race_${Date.now()}@firm.com`
-    const puzzleDate = '2026-08-17' // word: LOAD
+    const puzzleDate = '2026-08-17'
 
-    // Simulate rapid double click on Submit Guess with the exact same guess
     const [firstRes, secondRes] = await Promise.all([
       app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': 'MINT' }).toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: 42 }),
       }),
       app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': 'MINT' }).toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: 42 }),
       }),
     ])
 
     expect(firstRes.status).toBe(200)
     expect(secondRes.status).toBe(200)
 
-    const firstData = await firstRes.json() as any
-    const secondData = await secondRes.json() as any
+    const finalState = (await (
+      await app.request(`/api/state?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`)
+    ).json()) as any
 
-    // One of them is the actual guess, the second is caught as alreadyGuessed
-    const results = [firstData, secondData]
-    const alreadyGuessedResult = results.find(r => r.lastMessage && r.lastMessage.includes('already guessed'))
-    expect(alreadyGuessedResult).toBeDefined()
-
-    const stateRes = await app.request(
-      `/api/state?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`
-    )
-    const finalState = await stateRes.json() as any
-
-    // Guess count should strictly be 1, penalty only once (900 pts)
-    expect(finalState.guessCount).toBe(1)
-    expect(finalState.guessesHistory.length).toBe(1)
-    expect(finalState.score).toBe(900)
+    expect(finalState.step).toBe('survey')
+    expect(finalState.guess).toBe(42)
+    expect(finalState.version).toBe(1)
   })
 
-  it('should handle concurrent letter hint requests without revealing the same letter twice', async () => {
-    const testEmail = `multi_hint_${Date.now()}@firm.com`
-    const puzzleDate = '2026-08-17' // word: LOAD (4 letters)
+  it('should handle sequential guess then immediate survey without race conditions', async () => {
+    const testEmail = `seq_race_${Date.now()}@firm.com`
+    const puzzleDate = '2026-08-17'
+    const puzzle = getDailyPuzzle(puzzleDate)
 
-    // Request two hints simultaneously
-    const [hint1Res, hint2Res] = await Promise.all([
-      app.request(`/api/hint?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      }),
-      app.request(`/api/hint?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      }),
-    ])
+    const gRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guess: puzzle.actualPercent }),
+    })
+    expect(gRes.status).toBe(200)
 
-    expect(hint1Res.status).toBe(200)
-    expect(hint2Res.status).toBe(200)
-
-    const stateRes = await app.request(
-      `/api/state?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`
-    )
-    const finalState = await stateRes.json() as any
-
-    // Exactly 2 hints used, 2 letters revealed ('L' and 'O')
-    expect(finalState.hintsUsed).toBe(2)
-    expect(finalState.letterMask[0]).toBe('L')
-    expect(finalState.letterMask[1]).toBe('O')
-    expect(finalState.letterMask[2]).toBe('_')
-    expect(finalState.letterMask[3]).toBe('_')
-    expect(finalState.score).toBe(700) // 1000 - 300 = 700
-    expect(finalState.version).toBe(2)
+    const sRes = await app.request(`/api/survey?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answer: 'no' }),
+    })
+    expect(sRes.status).toBe(200)
+    const data = (await sRes.json()) as any
+    expect(data.score).toBe(100)
+    expect(data.version).toBe(2)
   })
 
   it('should prevent race conditions on concurrent domain leaderboard updates', async () => {
