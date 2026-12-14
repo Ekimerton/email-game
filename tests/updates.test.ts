@@ -86,7 +86,7 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).not.toContain('class="footer-logo"')
     expect(html).not.toContain('class="share-friends-text"')
     expect(html).toContain('class="email-top"')
-    expect(html).toContain('logo-new.png')
+    expect(html).toContain('logo-percentimate.png')
     expect(html).toContain('width="108" height="38" layout="fixed" alt="inboxed.fun" data-hero noloading')
     expect(html).toContain('class="puzzle-subhead"')
     expect(html).toContain('Percentimate')

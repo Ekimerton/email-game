@@ -46,7 +46,7 @@ describe('Hono App & Layout Calculations', () => {
     expect(html).toContain('background-color: #f4f4f5')
     expect(html).toContain('border: 1px solid #e4e4e7')
     expect(html).toContain('border-top: 1px solid #e4e4e7')
-    expect(html).toContain('logo-new.png')
+    expect(html).toContain('logo-percentimate.png')
     expect(html).toContain('alt="INBOXED"')
   })
 
@@ -171,7 +171,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     const res = await app.request('/')
     expect(res.status).toBe(200)
     const html = await res.text()
-    expect(html).toContain('logo-new.png')
+    expect(html).toContain('logo-percentimate.png')
     expect(html).toContain('id="demo-game"')
     expect(html).toContain('id="demo-guess-form"')
     expect(html).toContain('How to Play')
@@ -612,12 +612,32 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(headersContent).toMatch(/\/logo-new\.png\s+Cache-Control:\s*public, max-age=31536000, immutable/)
   })
 
+  it('should serve the compressed Percentimate logo at GET /logo-percentimate.png with immutable cache headers', async () => {
+    const res = await app.request('/logo-percentimate.png')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('image/png')
+    expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    const buffer = await res.arrayBuffer()
+    const stat = fs.statSync(path.resolve('public/logo-percentimate.png'))
+    expect(buffer.byteLength).toBe(stat.size)
+    expect(buffer.byteLength).toBeLessThan(10000)
+  })
+
+  it('should keep public/logo-percentimate.png compressed and configure immutable caching in public/_headers', () => {
+    const stat = fs.statSync(path.resolve('public/logo-percentimate.png'))
+    expect(stat.size).toBeGreaterThan(1000)
+    expect(stat.size).toBeLessThan(10000)
+
+    const headersContent = fs.readFileSync(path.resolve('public/_headers'), 'utf8')
+    expect(headersContent).toMatch(/\/logo-percentimate\.png\s+Cache-Control:\s*public, max-age=31536000, immutable/)
+  })
+
   it('should prioritize the hero logo on the landing page without lazy loading', async () => {
     const res = await app.request('/')
     expect(res.status).toBe(200)
     const html = await res.text()
-    expect(html).toContain('<img src="/logo-new.png" alt="inboxed.fun" width="120" height="42" class="logo-img" fetchpriority="high">')
-    const logoImgTag = html.match(/<img[^>]*src="\/logo-new\.png"[^>]*>/)
+    expect(html).toContain('<img src="/logo-percentimate.png" alt="inboxed.fun" width="120" height="42" class="logo-img" fetchpriority="high">')
+    const logoImgTag = html.match(/<img[^>]*src="\/logo-percentimate\.png"[^>]*>/)
     expect(logoImgTag?.[0]).toBeTruthy()
     expect(logoImgTag?.[0]).not.toContain('loading="lazy"')
   })
