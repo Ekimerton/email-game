@@ -397,6 +397,12 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         domain: dual.domainName,
         globalLeaderboard: dual.globalLeaderboard,
         domainLeaderboard: dual.domainLeaderboard,
+        globalPlayers: dual.globalLeaderboard.players,
+        globalEmptyMessage: dual.globalLeaderboard.emptyMessage,
+        domainPlayers: dual.domainLeaderboard.players,
+        domainEmptyMessage: dual.domainLeaderboard.emptyMessage,
+        domainSoloNudgeText: dual.domainLeaderboard.soloNudgeText || '',
+        hasDomainSoloNudge: Boolean(dual.domainLeaderboard.soloNudgeText),
       }
 
       return c.json({ items: [payload], ...payload })

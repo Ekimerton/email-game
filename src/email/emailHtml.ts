@@ -400,8 +400,7 @@ export const EMAIL_CSS_TEMPLATE = `:root {
 
         .server-step-survey .hydrate-survey-card,
         .server-step-result .hydrate-survey-card,
-        .server-step-result .hydrate-result-card,
-        .server-step-result .leaderboard-placeholder .ghost-leaderboard {
+        .server-step-result .hydrate-result-card {
             display: none;
         }
 
@@ -412,7 +411,6 @@ export const EMAIL_CSS_TEMPLATE = `:root {
             padding: 0;
         }
 
-        amp-list>[placeholder],
         amp-list>[role="list"],
         amp-list [role="listitem"] {
             display: block;
@@ -442,6 +440,10 @@ export const EMAIL_CSS_TEMPLATE = `:root {
             letter-spacing: -0.25px;
             margin-bottom: 12px;
             text-align: left;
+        }
+
+        .leaderboard-placeholder {
+            min-height: 300px;
         }
 
         /* Segmented Toggle Tabs */
@@ -1311,8 +1313,7 @@ export const EMAIL_HTML = `<!doctype html>
 
         .server-step-survey .hydrate-survey-card,
         .server-step-result .hydrate-survey-card,
-        .server-step-result .hydrate-result-card,
-        .server-step-result .leaderboard-placeholder .ghost-leaderboard {
+        .server-step-result .hydrate-result-card {
             display: none;
         }
 
@@ -1323,7 +1324,6 @@ export const EMAIL_HTML = `<!doctype html>
             padding: 0;
         }
 
-        amp-list>[placeholder],
         amp-list>[role="list"],
         amp-list [role="listitem"] {
             display: block;
@@ -1353,6 +1353,10 @@ export const EMAIL_HTML = `<!doctype html>
             letter-spacing: -0.25px;
             margin-bottom: 12px;
             text-align: left;
+        }
+
+        .leaderboard-placeholder {
+            min-height: 300px;
         }
 
         /* Segmented Toggle Tabs */
@@ -1884,7 +1888,7 @@ export const EMAIL_HTML = `<!doctype html>
 
         <amp-state id="uiState">
             <script type="application/json">
-                { "submitting": false }
+                { "submitting": false, "liveCompleted": false }
             </script>
         </amp-state>
 
@@ -1938,7 +1942,7 @@ export const EMAIL_HTML = `<!doctype html>
                 <form id="survey-form" method="POST"
                     action-xhr="https://inboxed.fun/api/survey?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER&domain=USER_DOMAIN_PLACEHOLDER"
                     on="submit:AMP.setState({ uiState: { submitting: true }, gameState: { errorMessage: '' } });
-                        submit-success:AMP.setState({ gameState: event.response, uiState: { submitting: false } });
+                        submit-success:AMP.setState({ gameState: event.response, uiState: { submitting: false, liveCompleted: true } });
                         submit-error:AMP.setState({ gameState: { errorMessage: (event.response && (event.response.errorMessage || event.response.error)) ? (event.response.errorMessage || event.response.error) : 'Please choose Yes or No to see your results.' }, uiState: { submitting: false } })">
 
                     <input type="hidden" name="email" value="USER_EMAIL_PLACEHOLDER">
@@ -2081,348 +2085,312 @@ export const EMAIL_HTML = `<!doctype html>
         <div class="leaderboard-section">
             <h2 class="leaderboard-heading">Today's Leaderboard</h2>
 
-            <amp-list id="leaderboardList" layout="fixed-height" height="320" diffable
-                src="https://inboxed.fun/api/leaderboard?domain=USER_DOMAIN_PLACEHOLDER&email=USER_EMAIL_PLACEHOLDER&puzzleId=USER_PUZZLE_ID_PLACEHOLDER&date=USER_DATE_PLACEHOLDER">
-                <template type="amp-mustache">
-                    <div>
-                        {{#isResult}}
-                        <div class="lb-tabs">
-                            <button type="button" class="lb-tab active"
-                                [class]="'lb-tab' + ((lbTab.active || 'global') == 'global' ? ' active' : '')"
-                                on="tap:AMP.setState({ lbTab: { active: 'global' } })">Global</button>
-                            <button type="button" class="lb-tab"
-                                [class]="'lb-tab' + (lbTab.active == 'domain' ? ' active' : '')"
-                                on="tap:AMP.setState({ lbTab: { active: 'domain' } })">Domain</button>
-                        </div>
+            <div id="leaderboard-live-panel" class="unlocked-leaderboard" hidden [hidden]="!uiState.liveCompleted">
+                <div class="lb-tabs">
+                    <button type="button" class="lb-tab active"
+                        [class]="lbTab.active == 'domain' ? 'lb-tab' : 'lb-tab active'"
+                        on="tap:AMP.setState({ lbTab: { active: 'global' } })">Global</button>
+                    <button type="button" class="lb-tab"
+                        [class]="lbTab.active == 'domain' ? 'lb-tab active' : 'lb-tab'"
+                        on="tap:AMP.setState({ lbTab: { active: 'domain' } })">Domain</button>
+                </div>
 
-                        <div class="lb-rows" [hidden]="(lbTab.active || 'global') == 'domain'">
-                            {{#globalLeaderboard}}
-                            {{#players}}
-                            <div class="lb-row {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
-                                <div class="lb-row-left">
-                                    <span class="lb-rank">{{rank}}</span>
-                                    <span class="lb-name">{{displayName}}</span>
-                                </div>
-                                <div class="lb-right">
-                                    {{#hasStreak}}<span class="streak-badge">{{streakBadge}}</span>{{/hasStreak}}
-                                    <span class="lb-score">{{score}}</span>
-                                </div>
-                            </div>
-                            {{/players}}
-                            {{^players}}
-                            <div class="lb-empty-box">{{emptyMessage}}</div>
-                            {{/players}}
-                            {{/globalLeaderboard}}
+                <!-- Bound Global Tab Rows -->
+                <div class="lb-rows" [hidden]="lbTab.active == 'domain'">
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0] && gameState.globalLeaderboard.players[0].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0]) ? gameState.globalLeaderboard.players[0].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0]) ? gameState.globalLeaderboard.players[0].displayName : ''"></span>
                         </div>
-
-                        <div class="lb-rows" hidden [hidden]="(lbTab.active || 'global') != 'domain'">
-                            {{#domainLeaderboard}}
-                            {{#players}}
-                            <div class="lb-row {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
-                                <div class="lb-row-left">
-                                    <span class="lb-rank">{{rank}}</span>
-                                    <span class="lb-name">{{displayName}}</span>
-                                </div>
-                                <div class="lb-right">
-                                    {{#hasStreak}}<span class="streak-badge">{{streakBadge}}</span>{{/hasStreak}}
-                                    <span class="lb-score">{{score}}</span>
-                                </div>
-                            </div>
-                            {{/players}}
-                            {{^players}}
-                            <div class="lb-empty-box">{{emptyMessage}}</div>
-                            {{/players}}
-                            {{#soloNudgeText}}
-                            <div class="solo-domain-nudge">{{soloNudgeText}}</div>
-                            {{/soloNudgeText}}
-                            {{/domainLeaderboard}}
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0] && gameState.globalLeaderboard.players[0].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0] && gameState.globalLeaderboard.players[0].streakBadge) ? gameState.globalLeaderboard.players[0].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0]) ? gameState.globalLeaderboard.players[0].score : ''"></span>
                         </div>
-                        {{/isResult}}
-
-                        {{^isResult}}
-                        <div class="ghost-leaderboard" [hidden]="gameState.step == 'result'">
-                            <div class="lb-tabs lb-tabs-ghost" aria-hidden="true">
-                                <span class="lb-tab-ghost lb-tab-ghost-active">Global</span>
-                                <span class="lb-tab-ghost">Domain</span>
-                            </div>
-                            <div class="lb-rows" aria-hidden="true">
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">1</span><span class="skeleton-pill sk-w-lg"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">2</span><span class="skeleton-pill sk-w-lg"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">3</span><span class="skeleton-pill sk-w-md"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">4</span><span class="skeleton-pill sk-w-sm"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">5</span><span class="skeleton-pill sk-w-xs"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">&ndash;</span><span class="lb-you-ghost">You</span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                            </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1] && gameState.globalLeaderboard.players[1].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1]) ? gameState.globalLeaderboard.players[1].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1]) ? gameState.globalLeaderboard.players[1].displayName : ''"></span>
                         </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1] && gameState.globalLeaderboard.players[1].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1] && gameState.globalLeaderboard.players[1].streakBadge) ? gameState.globalLeaderboard.players[1].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1]) ? gameState.globalLeaderboard.players[1].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2] && gameState.globalLeaderboard.players[2].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2]) ? gameState.globalLeaderboard.players[2].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2]) ? gameState.globalLeaderboard.players[2].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2] && gameState.globalLeaderboard.players[2].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2] && gameState.globalLeaderboard.players[2].streakBadge) ? gameState.globalLeaderboard.players[2].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2]) ? gameState.globalLeaderboard.players[2].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3] && gameState.globalLeaderboard.players[3].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3]) ? gameState.globalLeaderboard.players[3].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3]) ? gameState.globalLeaderboard.players[3].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3] && gameState.globalLeaderboard.players[3].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3] && gameState.globalLeaderboard.players[3].streakBadge) ? gameState.globalLeaderboard.players[3].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3]) ? gameState.globalLeaderboard.players[3].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4] && gameState.globalLeaderboard.players[4].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4]) ? gameState.globalLeaderboard.players[4].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4]) ? gameState.globalLeaderboard.players[4].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4] && gameState.globalLeaderboard.players[4].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4] && gameState.globalLeaderboard.players[4].streakBadge) ? gameState.globalLeaderboard.players[4].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4]) ? gameState.globalLeaderboard.players[4].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5] && gameState.globalLeaderboard.players[5].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5]) ? gameState.globalLeaderboard.players[5].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5]) ? gameState.globalLeaderboard.players[5].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5] && gameState.globalLeaderboard.players[5].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5] && gameState.globalLeaderboard.players[5].streakBadge) ? gameState.globalLeaderboard.players[5].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5]) ? gameState.globalLeaderboard.players[5].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-empty-box" hidden
+                        [hidden]="!(gameState.globalLeaderboard && (!gameState.globalLeaderboard.players || gameState.globalLeaderboard.players.length == 0))"
+                        [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.emptyMessage) ? gameState.globalLeaderboard.emptyMessage : 'No scores recorded yet today.'"></div>
+                </div>
 
-                        <div class="unlocked-leaderboard" hidden [hidden]="gameState.step != 'result'">
+                <!-- Bound Domain Tab Rows -->
+                <div class="lb-rows" hidden [hidden]="lbTab.active != 'domain'">
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0] && gameState.domainLeaderboard.players[0].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0]) ? gameState.domainLeaderboard.players[0].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0]) ? gameState.domainLeaderboard.players[0].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0] && gameState.domainLeaderboard.players[0].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0] && gameState.domainLeaderboard.players[0].streakBadge) ? gameState.domainLeaderboard.players[0].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0]) ? gameState.domainLeaderboard.players[0].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1] && gameState.domainLeaderboard.players[1].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1]) ? gameState.domainLeaderboard.players[1].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1]) ? gameState.domainLeaderboard.players[1].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1] && gameState.domainLeaderboard.players[1].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1] && gameState.domainLeaderboard.players[1].streakBadge) ? gameState.domainLeaderboard.players[1].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1]) ? gameState.domainLeaderboard.players[1].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2] && gameState.domainLeaderboard.players[2].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2]) ? gameState.domainLeaderboard.players[2].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2]) ? gameState.domainLeaderboard.players[2].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2] && gameState.domainLeaderboard.players[2].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2] && gameState.domainLeaderboard.players[2].streakBadge) ? gameState.domainLeaderboard.players[2].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2]) ? gameState.domainLeaderboard.players[2].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3] && gameState.domainLeaderboard.players[3].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3]) ? gameState.domainLeaderboard.players[3].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3]) ? gameState.domainLeaderboard.players[3].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3] && gameState.domainLeaderboard.players[3].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3] && gameState.domainLeaderboard.players[3].streakBadge) ? gameState.domainLeaderboard.players[3].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3]) ? gameState.domainLeaderboard.players[3].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4] && gameState.domainLeaderboard.players[4].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4]) ? gameState.domainLeaderboard.players[4].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4]) ? gameState.domainLeaderboard.players[4].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4] && gameState.domainLeaderboard.players[4].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4] && gameState.domainLeaderboard.players[4].streakBadge) ? gameState.domainLeaderboard.players[4].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4]) ? gameState.domainLeaderboard.players[4].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5] && gameState.domainLeaderboard.players[5].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5]) ? gameState.domainLeaderboard.players[5].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5]) ? gameState.domainLeaderboard.players[5].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5] && gameState.domainLeaderboard.players[5].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5] && gameState.domainLeaderboard.players[5].streakBadge) ? gameState.domainLeaderboard.players[5].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5]) ? gameState.domainLeaderboard.players[5].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-empty-box" hidden
+                        [hidden]="!(gameState.domainLeaderboard && (!gameState.domainLeaderboard.players || gameState.domainLeaderboard.players.length == 0))"
+                        [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.emptyMessage) ? gameState.domainLeaderboard.emptyMessage : 'Use a work or school email to compete on a Domain leaderboard.'"></div>
+                    <div class="solo-domain-nudge" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.soloNudgeText)"
+                        [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.soloNudgeText) ? gameState.domainLeaderboard.soloNudgeText : ''"></div>
+                </div>
+            </div>
+
+            <div class="leaderboard-hydrate-wrap" [hidden]="uiState.liveCompleted">
+                <amp-list id="leaderboardList" layout="container" binding="refresh" diffable
+                    src="https://inboxed.fun/api/leaderboard?domain=USER_DOMAIN_PLACEHOLDER&email=USER_EMAIL_PLACEHOLDER&puzzleId=USER_PUZZLE_ID_PLACEHOLDER&date=USER_DATE_PLACEHOLDER">
+                    <template type="amp-mustache">
+                        <div>
+                            {{#isResult}}
                             <div class="lb-tabs">
                                 <button type="button" class="lb-tab active"
-                                    [class]="'lb-tab' + ((lbTab.active || 'global') == 'global' ? ' active' : '')"
+                                    [class]="lbTab.active == 'domain' ? 'lb-tab' : 'lb-tab active'"
                                     on="tap:AMP.setState({ lbTab: { active: 'global' } })">Global</button>
                                 <button type="button" class="lb-tab"
-                                    [class]="'lb-tab' + (lbTab.active == 'domain' ? ' active' : '')"
+                                    [class]="lbTab.active == 'domain' ? 'lb-tab active' : 'lb-tab'"
                                     on="tap:AMP.setState({ lbTab: { active: 'domain' } })">Domain</button>
                             </div>
 
-                            <!-- Bound Global Tab Rows -->
-                            <div class="lb-rows" [hidden]="(lbTab.active || 'global') == 'domain'">
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0])"
-                                    [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0] && gameState.globalLeaderboard.players[0].isCurrentPlayer) ? ' current-player' : '')">
+                            <div class="lb-rows" [hidden]="lbTab.active == 'domain'">
+                                {{#globalPlayers}}
+                                <div class="lb-row {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
                                     <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0]) ? gameState.globalLeaderboard.players[0].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0]) ? gameState.globalLeaderboard.players[0].displayName : ''"></span>
+                                        <span class="lb-rank">{{rank}}</span>
+                                        <span class="lb-name">{{displayName}}</span>
                                     </div>
                                     <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0] && gameState.globalLeaderboard.players[0].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0] && gameState.globalLeaderboard.players[0].streakBadge) ? gameState.globalLeaderboard.players[0].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0]) ? gameState.globalLeaderboard.players[0].score : ''"></span>
+                                        {{#hasStreak}}<span class="streak-badge">{{streakBadge}}</span>{{/hasStreak}}
+                                        <span class="lb-score">{{score}}</span>
                                     </div>
                                 </div>
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1])"
-                                    [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1] && gameState.globalLeaderboard.players[1].isCurrentPlayer) ? ' current-player' : '')">
-                                    <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1]) ? gameState.globalLeaderboard.players[1].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1]) ? gameState.globalLeaderboard.players[1].displayName : ''"></span>
-                                    </div>
-                                    <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1] && gameState.globalLeaderboard.players[1].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1] && gameState.globalLeaderboard.players[1].streakBadge) ? gameState.globalLeaderboard.players[1].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1]) ? gameState.globalLeaderboard.players[1].score : ''"></span>
-                                    </div>
-                                </div>
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2])"
-                                    [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2] && gameState.globalLeaderboard.players[2].isCurrentPlayer) ? ' current-player' : '')">
-                                    <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2]) ? gameState.globalLeaderboard.players[2].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2]) ? gameState.globalLeaderboard.players[2].displayName : ''"></span>
-                                    </div>
-                                    <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2] && gameState.globalLeaderboard.players[2].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2] && gameState.globalLeaderboard.players[2].streakBadge) ? gameState.globalLeaderboard.players[2].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2]) ? gameState.globalLeaderboard.players[2].score : ''"></span>
-                                    </div>
-                                </div>
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3])"
-                                    [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3] && gameState.globalLeaderboard.players[3].isCurrentPlayer) ? ' current-player' : '')">
-                                    <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3]) ? gameState.globalLeaderboard.players[3].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3]) ? gameState.globalLeaderboard.players[3].displayName : ''"></span>
-                                    </div>
-                                    <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3] && gameState.globalLeaderboard.players[3].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3] && gameState.globalLeaderboard.players[3].streakBadge) ? gameState.globalLeaderboard.players[3].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3]) ? gameState.globalLeaderboard.players[3].score : ''"></span>
-                                    </div>
-                                </div>
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4])"
-                                    [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4] && gameState.globalLeaderboard.players[4].isCurrentPlayer) ? ' current-player' : '')">
-                                    <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4]) ? gameState.globalLeaderboard.players[4].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4]) ? gameState.globalLeaderboard.players[4].displayName : ''"></span>
-                                    </div>
-                                    <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4] && gameState.globalLeaderboard.players[4].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4] && gameState.globalLeaderboard.players[4].streakBadge) ? gameState.globalLeaderboard.players[4].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4]) ? gameState.globalLeaderboard.players[4].score : ''"></span>
-                                    </div>
-                                </div>
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5])"
-                                    [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5] && gameState.globalLeaderboard.players[5].isCurrentPlayer) ? ' current-player' : '')">
-                                    <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5]) ? gameState.globalLeaderboard.players[5].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5]) ? gameState.globalLeaderboard.players[5].displayName : ''"></span>
-                                    </div>
-                                    <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5] && gameState.globalLeaderboard.players[5].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5] && gameState.globalLeaderboard.players[5].streakBadge) ? gameState.globalLeaderboard.players[5].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5]) ? gameState.globalLeaderboard.players[5].score : ''"></span>
-                                    </div>
-                                </div>
-                                <div class="lb-empty-box" hidden
-                                    [hidden]="!(gameState.globalLeaderboard && (!gameState.globalLeaderboard.players || gameState.globalLeaderboard.players.length == 0))"
-                                    [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.emptyMessage) ? gameState.globalLeaderboard.emptyMessage : 'No scores recorded yet today.'"></div>
+                                {{/globalPlayers}}
+                                {{^globalPlayers}}
+                                <div class="lb-empty-box">{{globalEmptyMessage}}</div>
+                                {{/globalPlayers}}
                             </div>
 
-                            <!-- Bound Domain Tab Rows -->
-                            <div class="lb-rows" hidden [hidden]="(lbTab.active || 'global') != 'domain'">
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0])"
-                                    [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0] && gameState.domainLeaderboard.players[0].isCurrentPlayer) ? ' current-player' : '')">
+                            <div class="lb-rows" hidden [hidden]="lbTab.active != 'domain'">
+                                {{#domainPlayers}}
+                                <div class="lb-row {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
                                     <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0]) ? gameState.domainLeaderboard.players[0].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0]) ? gameState.domainLeaderboard.players[0].displayName : ''"></span>
+                                        <span class="lb-rank">{{rank}}</span>
+                                        <span class="lb-name">{{displayName}}</span>
                                     </div>
                                     <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0] && gameState.domainLeaderboard.players[0].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0] && gameState.domainLeaderboard.players[0].streakBadge) ? gameState.domainLeaderboard.players[0].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0]) ? gameState.domainLeaderboard.players[0].score : ''"></span>
+                                        {{#hasStreak}}<span class="streak-badge">{{streakBadge}}</span>{{/hasStreak}}
+                                        <span class="lb-score">{{score}}</span>
                                     </div>
                                 </div>
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1])"
-                                    [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1] && gameState.domainLeaderboard.players[1].isCurrentPlayer) ? ' current-player' : '')">
-                                    <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1]) ? gameState.domainLeaderboard.players[1].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1]) ? gameState.domainLeaderboard.players[1].displayName : ''"></span>
-                                    </div>
-                                    <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1] && gameState.domainLeaderboard.players[1].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1] && gameState.domainLeaderboard.players[1].streakBadge) ? gameState.domainLeaderboard.players[1].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1]) ? gameState.domainLeaderboard.players[1].score : ''"></span>
-                                    </div>
-                                </div>
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2])"
-                                    [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2] && gameState.domainLeaderboard.players[2].isCurrentPlayer) ? ' current-player' : '')">
-                                    <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2]) ? gameState.domainLeaderboard.players[2].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2]) ? gameState.domainLeaderboard.players[2].displayName : ''"></span>
-                                    </div>
-                                    <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2] && gameState.domainLeaderboard.players[2].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2] && gameState.domainLeaderboard.players[2].streakBadge) ? gameState.domainLeaderboard.players[2].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2]) ? gameState.domainLeaderboard.players[2].score : ''"></span>
-                                    </div>
-                                </div>
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3])"
-                                    [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3] && gameState.domainLeaderboard.players[3].isCurrentPlayer) ? ' current-player' : '')">
-                                    <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3]) ? gameState.domainLeaderboard.players[3].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3]) ? gameState.domainLeaderboard.players[3].displayName : ''"></span>
-                                    </div>
-                                    <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3] && gameState.domainLeaderboard.players[3].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3] && gameState.domainLeaderboard.players[3].streakBadge) ? gameState.domainLeaderboard.players[3].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3]) ? gameState.domainLeaderboard.players[3].score : ''"></span>
-                                    </div>
-                                </div>
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4])"
-                                    [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4] && gameState.domainLeaderboard.players[4].isCurrentPlayer) ? ' current-player' : '')">
-                                    <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4]) ? gameState.domainLeaderboard.players[4].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4]) ? gameState.domainLeaderboard.players[4].displayName : ''"></span>
-                                    </div>
-                                    <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4] && gameState.domainLeaderboard.players[4].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4] && gameState.domainLeaderboard.players[4].streakBadge) ? gameState.domainLeaderboard.players[4].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4]) ? gameState.domainLeaderboard.players[4].score : ''"></span>
-                                    </div>
-                                </div>
-                                <div class="lb-row" hidden
-                                    [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5])"
-                                    [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5] && gameState.domainLeaderboard.players[5].isCurrentPlayer) ? ' current-player' : '')">
-                                    <div class="lb-row-left">
-                                        <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5]) ? gameState.domainLeaderboard.players[5].rank : ''"></span>
-                                        <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5]) ? gameState.domainLeaderboard.players[5].displayName : ''"></span>
-                                    </div>
-                                    <div class="lb-right">
-                                        <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5] && gameState.domainLeaderboard.players[5].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5] && gameState.domainLeaderboard.players[5].streakBadge) ? gameState.domainLeaderboard.players[5].streakBadge : ''"></span>
-                                        <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5]) ? gameState.domainLeaderboard.players[5].score : ''"></span>
-                                    </div>
-                                </div>
-                                <div class="lb-empty-box" hidden
-                                    [hidden]="!(gameState.domainLeaderboard && (!gameState.domainLeaderboard.players || gameState.domainLeaderboard.players.length == 0))"
-                                    [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.emptyMessage) ? gameState.domainLeaderboard.emptyMessage : 'Use a work or school email to compete on a Domain leaderboard.'"></div>
-                                <div class="solo-domain-nudge" hidden
-                                    [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.soloNudgeText)"
-                                    [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.soloNudgeText) ? gameState.domainLeaderboard.soloNudgeText : ''"></div>
+                                {{/domainPlayers}}
+                                {{^domainPlayers}}
+                                <div class="lb-empty-box">{{domainEmptyMessage}}</div>
+                                {{/domainPlayers}}
+                                {{#hasDomainSoloNudge}}
+                                <div class="solo-domain-nudge">{{domainSoloNudgeText}}</div>
+                                {{/hasDomainSoloNudge}}
                             </div>
+                            {{/isResult}}
+
+                            {{^isResult}}
+                            <div class="ghost-leaderboard">
+                                <div class="lb-tabs lb-tabs-ghost" aria-hidden="true">
+                                    <span class="lb-tab-ghost lb-tab-ghost-active">Global</span>
+                                    <span class="lb-tab-ghost">Domain</span>
+                                </div>
+                                <div class="lb-rows" aria-hidden="true">
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">1</span><span class="skeleton-pill sk-w-lg"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">2</span><span class="skeleton-pill sk-w-lg"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">3</span><span class="skeleton-pill sk-w-md"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">4</span><span class="skeleton-pill sk-w-sm"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">5</span><span class="skeleton-pill sk-w-xs"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">&ndash;</span><span class="lb-you-ghost">You</span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            {{/isResult}}
                         </div>
-                        {{/isResult}}
-                    </div>
-                </template>
-                <div placeholder>
-                    <div class="leaderboard-placeholder">
-                        <div class="ghost-leaderboard" [hidden]="gameState.step == 'result'">
-                            <div class="lb-tabs lb-tabs-ghost" aria-hidden="true">
-                                <span class="lb-tab-ghost lb-tab-ghost-active">Global</span>
-                                <span class="lb-tab-ghost">Domain</span>
-                            </div>
-                            <div class="lb-rows" aria-hidden="true">
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">1</span><span class="skeleton-pill sk-w-lg"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
+                    </template>
+                    <div placeholder>
+                        <div class="leaderboard-placeholder">
+                            <div class="ghost-leaderboard">
+                                <div class="lb-tabs lb-tabs-ghost" aria-hidden="true">
+                                    <span class="lb-tab-ghost lb-tab-ghost-active">Global</span>
+                                    <span class="lb-tab-ghost">Domain</span>
                                 </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">2</span><span class="skeleton-pill sk-w-lg"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">3</span><span class="skeleton-pill sk-w-md"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">4</span><span class="skeleton-pill sk-w-sm"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">5</span><span class="skeleton-pill sk-w-xs"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">&ndash;</span><span class="lb-you-ghost">You</span></div>
-                                    <span class="skeleton-pill sk-score"></span>
+                                <div class="lb-rows" aria-hidden="true">
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">1</span><span class="skeleton-pill sk-w-lg"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">2</span><span class="skeleton-pill sk-w-lg"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">3</span><span class="skeleton-pill sk-w-md"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">4</span><span class="skeleton-pill sk-w-sm"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">5</span><span class="skeleton-pill sk-w-xs"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">&ndash;</span><span class="lb-you-ghost">You</span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div fallback>
-                    <div>
-                        <div class="ghost-leaderboard" [hidden]="gameState.step == 'result'">
-                            <div class="lb-tabs lb-tabs-ghost" aria-hidden="true">
-                                <span class="lb-tab-ghost lb-tab-ghost-active">Global</span>
-                                <span class="lb-tab-ghost">Domain</span>
-                            </div>
-                            <div class="lb-rows" aria-hidden="true">
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">1</span><span class="skeleton-pill sk-w-lg"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">2</span><span class="skeleton-pill sk-w-lg"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">3</span><span class="skeleton-pill sk-w-md"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">4</span><span class="skeleton-pill sk-w-sm"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">5</span><span class="skeleton-pill sk-w-xs"></span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                                <div class="lb-row-ghost">
-                                    <div class="lb-row-left"><span class="lb-rank-ghost">&ndash;</span><span class="lb-you-ghost">You</span></div>
-                                    <span class="skeleton-pill sk-score"></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="retry-banner" hidden [hidden]="gameState.step != 'result'" role="button" tabindex="0" on="tap:leaderboardList.refresh">
-                            Connection issue &bull; Tap to load leaderboard
+                    <div fallback>
+                        <div class="retry-banner" role="button" tabindex="0" on="tap:leaderboardList.refresh">
+                            Unable to load leaderboard &bull; Tap to retry
                         </div>
                     </div>
-                </div>
-            </amp-list>
+                </amp-list>
+            </div>
         </div>
 
         <!-- Footer -->

@@ -109,14 +109,19 @@ app.use('/api/*', async (c, next) => {
     }
   }
 
+  const ampEmailSender = c.req.header('AMP-Email-Sender')
+
   c.header('Access-Control-Allow-Origin', allowedOrigin)
   c.header('Vary', 'Origin')
   c.header('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
-  c.header('Access-Control-Allow-Headers', 'Content-Type, AMP-Same-Origin, Authorization, x-user-email')
+  c.header('Access-Control-Allow-Headers', 'Content-Type, AMP-Same-Origin, AMP-Email-Sender, Authorization, x-user-email')
   c.header('Access-Control-Expose-Headers', 'AMP-Access-Control-Allow-Source-Origin')
   c.header('Access-Control-Allow-Credentials', 'true')
   c.header('Access-Control-Max-Age', '86400')
   c.header('AMP-Access-Control-Allow-Source-Origin', sourceOrigin)
+  if (ampEmailSender && ampEmailSender.includes('@')) {
+    c.header('AMP-Email-Allow-Sender', ampEmailSender)
+  }
   c.header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
   c.header('Pragma', 'no-cache')
   c.header('Expires', '0')

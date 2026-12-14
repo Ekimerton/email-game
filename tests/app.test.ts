@@ -1003,9 +1003,25 @@ describe('Cold Start & Network Resilience Handling', () => {
 
   it('should include diffable and fallback on amp-list components in EMAIL_HTML', () => {
     expect(EMAIL_HTML).toContain('<amp-list id="stateList" class="state-hydrate-list" layout="container" diffable')
-    expect(EMAIL_HTML).toContain('<amp-list id="leaderboardList" layout="fixed-height" height="320" diffable')
+    expect(EMAIL_HTML).toContain('<amp-list id="leaderboardList" layout="container" binding="refresh" diffable')
     expect(EMAIL_HTML).toContain('<div fallback>')
     expect(EMAIL_HTML).toContain('on="tap:leaderboardList.refresh"')
+  })
+
+  it('should keep #leaderboardList template lean with flat Mustache tags and #leaderboard-live-panel outside amp-list', () => {
+    const lbMatch = EMAIL_HTML.match(/<amp-list id="leaderboardList"[\s\S]*?<\/amp-list>/)?.[0] || ''
+    const lbTemplate = lbMatch.match(/<template type="amp-mustache">([\s\S]*?)<\/template>/)?.[1] || ''
+
+    expect(lbTemplate.length).toBeGreaterThan(0)
+    expect(lbTemplate.length).toBeLessThan(6000)
+    expect(lbTemplate).toContain('{{#globalPlayers}}')
+    expect(lbTemplate).toContain('{{#domainPlayers}}')
+    expect(lbTemplate).not.toContain('{{#globalLeaderboard}}')
+    expect(lbTemplate).not.toContain('{{#domainLeaderboard}}')
+    expect(lbTemplate).not.toContain('unlocked-leaderboard')
+
+    expect(EMAIL_HTML).toContain('<div id="leaderboard-live-panel" class="unlocked-leaderboard" hidden [hidden]="!uiState.liveCompleted">')
+    expect(EMAIL_HTML).toContain('<div class="leaderboard-hydrate-wrap" [hidden]="uiState.liveCompleted">')
   })
 
   it('should render resilient submit-error handler preserving gameState without blanking stateList', () => {
@@ -1124,11 +1140,27 @@ describe('Puzzle ID Support Across Game API Endpoints', () => {
     })
     expect(winRes.status).toBe(200)
 
-    const lbRes = await app.request(`/api/leaderboard?domain=leaderboardcorp.com&email=${encodeURIComponent(testEmail)}&puzzle=1`)
+    const lbRes = await app.request(
+      `/api/leaderboard?domain=leaderboardcorp.com&email=${encodeURIComponent(testEmail)}&puzzle=1`,
+      {
+        headers: {
+          Origin: 'https://mail.google.com',
+          'AMP-Email-Sender': 'game@inboxed.fun',
+        },
+      }
+    )
     expect(lbRes.status).toBe(200)
+    expect(lbRes.headers.get('AMP-Email-Allow-Sender')).toBe('game@inboxed.fun')
     const lbData = (await lbRes.json()) as any
     expect(lbData.isResult).toBe(true)
     expect(lbData.domainLeaderboard?.players?.some((p: any) => p.isCurrentPlayer)).toBe(true)
+    expect(Array.isArray(lbData.globalPlayers)).toBe(true)
+    expect(typeof lbData.globalEmptyMessage).toBe('string')
+    expect(Array.isArray(lbData.domainPlayers)).toBe(true)
+    expect(lbData.domainPlayers.some((p: any) => p.isCurrentPlayer)).toBe(true)
+    expect(typeof lbData.domainEmptyMessage).toBe('string')
+    expect(lbData.hasDomainSoloNudge).toBe(true)
+    expect(lbData.domainSoloNudgeText).toContain('leaderboardcorp.com')
   })
 })
 
