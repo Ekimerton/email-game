@@ -78,7 +78,7 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).not.toContain('id="first-update" open')
   })
 
-  it('should show the clean Percentimate logo header, subhead, leaderboard card, and clean 2-column footer without Patch Notes', async () => {
+  it('should show the clean Percentimate logo header, subhead, leaderboard card, update strip underneath leaderboard, and clean 2-column footer without Patch Notes', async () => {
     const res = await app.request('/?email=player@company.com&forceHttps=true')
     expect(res.status).toBe(200)
     const html = await res.text()
@@ -91,6 +91,20 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).toContain('class="puzzle-subhead"')
     expect(html).toContain('Percentimate')
     expect(html).toContain('Today\'s Leaderboard')
+    expect(html).toContain('class="news-ticker-container"')
+    expect(html).toContain('class="news-ticker-box"')
+    expect(html).toContain('border-top: 1px solid #e2e8f0')
+    expect(html).toContain('border-bottom: 1px solid #e2e8f0')
+    expect(html).toContain('background-color: transparent')
+    expect(html).toContain('class="news-ticker-badge"')
+    expect(html).toContain('<span class="news-ticker-badge">Update</span>')
+    expect(html).toContain('Puzzles will now only send on weekdays + streak updates!')
+    expect(html).toContain('class="news-ticker-link"')
+    expect(html).toContain('color: #2563eb')
+    expect(html).toContain('Read more')
+    expect(html).toContain('/updates')
+    expect(html.indexOf('class="news-ticker-container"')).toBeGreaterThan(html.indexOf('id="leaderboardList"'))
+    expect(html.indexOf('class="news-ticker-container"')).toBeLessThan(html.indexOf('class="footer"'))
     expect(html).toContain('Account &amp; Preferences')
     expect(html).toContain('Privacy Policy')
     expect(html).toContain('Give Feedback')
@@ -99,7 +113,7 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).not.toContain('>Patch Notes<')
   })
 
-  it('should render the clean top header and readable dark theme styling', async () => {
+  it('should render the clean top header, bottom update strip, and readable dark theme styling', async () => {
     const res = await app.request('/?email=player@company.com&forceHttps=true&theme=dark')
     expect(res.status).toBe(200)
     const html = await res.text()
@@ -108,6 +122,13 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).toContain('.email-top')
     expect(html).toContain('.puzzle-subhead')
     expect(html).toContain('#3b82f6')
+    expect(html).toContain('.news-ticker-box')
+    expect(html).toContain('.news-ticker-badge')
+    expect(html).toContain('.news-ticker-link')
+    expect(html).toContain('color: #60a5fa')
+    expect(html).toContain('background-color: #bfdbfe')
+    expect(html).toContain('Read more')
+    expect(html).toContain('/updates')
     expect(html).not.toContain('>Patch Notes<')
   })
 

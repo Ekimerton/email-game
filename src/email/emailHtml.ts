@@ -21,6 +21,10 @@ export const EMAIL_CSS_TEMPLATE = `:root {
             --color-error: #dc2626;
             --color-streak-bg: #fff7ed;
             --color-streak-text: #ea580c;
+            --color-on-accent: #000000;
+            --color-update-badge-bg: #bfdbfe;
+            --color-link: #2563eb;
+            --color-link-hover: #1d4ed8;
         }
 
         * {
@@ -691,6 +695,80 @@ export const EMAIL_CSS_TEMPLATE = `:root {
             cursor: pointer;
         }
 
+        /* Updates & Patch Notes Strip */
+        .news-ticker-container {
+            width: 100%;
+            margin: 14px 0 0 0;
+            padding: 0;
+            box-sizing: border-box;
+            flex-shrink: 0;
+        }
+
+        .news-ticker-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            padding: 9px 0;
+            background-color: transparent;
+            border-top: 1px solid var(--color-border);
+            border-bottom: 1px solid var(--color-border);
+            border-left: none;
+            border-right: none;
+            border-radius: 0;
+            text-align: left;
+            box-sizing: border-box;
+        }
+
+        .news-ticker-content {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            overflow: hidden;
+            text-align: left;
+        }
+
+        .news-ticker-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background-color: var(--color-update-badge-bg);
+            color: var(--color-on-accent);
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            line-height: 1.4;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .news-ticker-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--color-ink);
+            font-weight: 600;
+            font-size: 11px;
+            line-height: 1.3;
+        }
+
+        .news-ticker-link {
+            color: var(--color-link);
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.3;
+            text-decoration: underline;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .news-ticker-link:hover {
+            color: var(--color-link-hover);
+        }
+
         /* Footer & Source Attribution */
         .footer {
             display: flex;
@@ -698,8 +776,7 @@ export const EMAIL_CSS_TEMPLATE = `:root {
             align-items: flex-start;
             justify-content: space-between;
             gap: 16px;
-            padding: 16px 0 12px 0;
-            border-top: 1px solid var(--color-border);
+            padding: 6px 0 12px 0;
             text-align: left;
         }
 
@@ -1629,6 +1706,80 @@ export const EMAIL_HTML = `<!doctype html>
             cursor: pointer;
         }
 
+        /* Updates & Patch Notes Strip */
+        .news-ticker-container {
+            width: 100%;
+            margin: 14px 0 0 0;
+            padding: 0;
+            box-sizing: border-box;
+            flex-shrink: 0;
+        }
+
+        .news-ticker-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            padding: 9px 0;
+            background-color: transparent;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            border-left: none;
+            border-right: none;
+            border-radius: 0;
+            text-align: left;
+            box-sizing: border-box;
+        }
+
+        .news-ticker-content {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            overflow: hidden;
+            text-align: left;
+        }
+
+        .news-ticker-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background-color: #bfdbfe;
+            color: #000000;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            line-height: 1.4;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .news-ticker-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #111827;
+            font-weight: 600;
+            font-size: 11px;
+            line-height: 1.3;
+        }
+
+        .news-ticker-link {
+            color: #2563eb;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.3;
+            text-decoration: underline;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .news-ticker-link:hover {
+            color: #1d4ed8;
+        }
+
         /* Footer & Source Attribution */
         .footer {
             display: flex;
@@ -1636,8 +1787,7 @@ export const EMAIL_HTML = `<!doctype html>
             align-items: flex-start;
             justify-content: space-between;
             gap: 16px;
-            padding: 16px 0 12px 0;
-            border-top: 1px solid #e2e8f0;
+            padding: 6px 0 12px 0;
             text-align: left;
         }
 
@@ -2445,6 +2595,17 @@ export const EMAIL_HTML = `<!doctype html>
                         </div>
                     </div>
                 </amp-list>
+            </div>
+
+            <!-- Updates / Patch Notes Card -->
+            <div class="news-ticker-container">
+                <div class="news-ticker-box">
+                    <span class="news-ticker-content">
+                        <span class="news-ticker-badge">Update</span>
+                        <span class="news-ticker-text">Puzzles will now only send on weekdays + streak updates!</span>
+                    </span>
+                    <a href="https://inboxed.fun/updates" class="news-ticker-link" target="_blank" aria-label="Update: Puzzles will now only send on weekdays + streak updates!">Read more</a>
+                </div>
             </div>
         </div>
 

@@ -28,6 +28,10 @@ export const LIGHT_THEME_VARS = `
             --color-error: #dc2626;
             --color-streak-bg: #fff7ed;
             --color-streak-text: #ea580c;
+            --color-on-accent: #000000;
+            --color-update-badge-bg: #bfdbfe;
+            --color-link: #2563eb;
+            --color-link-hover: #1d4ed8;
         }
 `
 
@@ -55,6 +59,10 @@ export const DARK_THEME_VARS = `
             --color-error: #f87171;
             --color-streak-bg: #431407;
             --color-streak-text: #fb923c;
+            --color-on-accent: #000000;
+            --color-update-badge-bg: #bfdbfe;
+            --color-link: #60a5fa;
+            --color-link-hover: #93c5fd;
         }
 `
 
