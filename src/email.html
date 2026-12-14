@@ -138,8 +138,6 @@
             text-align: center;
             outline: none;
             font-variant-numeric: tabular-nums;
-            -moz-appearance: textfield;
-            appearance: textfield;
         }
 
         .percent-input:focus {
@@ -1101,8 +1099,8 @@
                     <input type="hidden" name="domain" value="USER_DOMAIN_PLACEHOLDER">
 
                     <div class="percent-input-row">
-                        <input type="number" id="guess-input" name="guess" class="percent-input"
-                            pattern="[0-9]*" min="0" max="100" step="1" required autocomplete="off"
+                        <input type="tel" id="guess-input" name="guess" class="percent-input"
+                            pattern="[0-9]*" maxlength="3" required autocomplete="off"
                             title="Enter a whole number between 0 and 100"
                             aria-label="Your percentage estimate from 0 to 100"
                             on="input-throttled:AMP.setState({ guessInput: { value: event.value } })">

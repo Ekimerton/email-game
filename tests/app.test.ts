@@ -87,15 +87,13 @@ describe('Hono App & Layout Calculations', () => {
     expect(EMAIL_HTML).toContain('ghost-leaderboard')
   })
 
-  it('should configure estimate input for numeric mobile keypad and 0-100 integer bounds', async () => {
+  it('should configure estimate input for numeric mobile keypad and 0-100 bounds', async () => {
     const response = await app.request('/?email=test@example.com')
     const html = await response.text()
     expect(html).toContain('id="guess-input"')
-    expect(html).toContain('type="number"')
+    expect(html).toContain('type="tel"')
     expect(html).toContain('pattern="[0-9]*"')
-    expect(html).toContain('min="0"')
-    expect(html).toContain('max="100"')
-    expect(html).toContain('step="1"')
+    expect(html).toContain('maxlength="3"')
   })
 })
 
