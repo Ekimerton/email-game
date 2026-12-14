@@ -34,7 +34,7 @@ export const EMAIL_CSS_TEMPLATE = `:root {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
             background-color: var(--color-white);
             color: var(--color-ink);
-            padding: 12px 10px 20px 10px;
+            padding: 0;
             min-height: 100vh;
         }
 
@@ -54,8 +54,8 @@ export const EMAIL_CSS_TEMPLATE = `:root {
 
         .email-wrapper {
             margin: 0 auto;
-            max-width: 440px;
-            padding: 8px 6px 4px 6px;
+            max-width: 480px;
+            padding: 0;
             background-color: var(--color-white);
         }
 
@@ -945,7 +945,7 @@ export const EMAIL_HTML = `<!doctype html>
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
             background-color: #ffffff;
             color: #111827;
-            padding: 12px 10px 20px 10px;
+            padding: 0;
             min-height: 100vh;
         }
 
@@ -965,8 +965,8 @@ export const EMAIL_HTML = `<!doctype html>
 
         .email-wrapper {
             margin: 0 auto;
-            max-width: 440px;
-            padding: 8px 6px 4px 6px;
+            max-width: 480px;
+            padding: 0;
             background-color: #ffffff;
         }
 
