@@ -387,12 +387,13 @@ select {
 }
 
 .section-kicker {
+  display: block;
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.45px;
   color: var(--brand);
-  margin-right: 8px;
+  margin-bottom: 2px;
 }
 
 .section-sub {
@@ -689,6 +690,7 @@ tbody tr:hover th {
   }
 
   table,
+  caption,
   thead,
   tbody,
   tr,
@@ -1190,12 +1192,13 @@ select {
 }
 
 .section-kicker {
+  display: block;
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.45px;
   color: var(--brand);
-  margin-right: 8px;
+  margin-bottom: 2px;
 }
 
 .section-sub {
@@ -1492,6 +1495,7 @@ tbody tr:hover th {
   }
 
   table,
+  caption,
   thead,
   tbody,
   tr,
@@ -1662,7 +1666,7 @@ tbody tr:hover th {
                   id="catalog-search"
                   name="q"
                   class="search-input"
-                  placeholder="Search coffee, sleep, Pew, snooze-alarm..."
+                  placeholder="Search coffee, sleep, Pew..."
                   spellcheck="false"
                   autocorrect="off"
                   autocapitalize="none"
