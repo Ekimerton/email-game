@@ -38,6 +38,8 @@ describe('AMP HTML Validation', () => {
     const { app } = await import('../src/index')
     const res = await app.request('/?email=amp-step1@company.com&puzzle=1&forceHttps=true')
     const renderedHtml = await res.text()
+    expect(renderedHtml).toContain('type="number"')
+    expect(renderedHtml).toContain('pattern="[0-9]*"')
     expect(renderedHtml).toContain('class="data-source-link"')
     expect(renderedHtml).toContain('href="https://ir.buildabear.com/')
     expect(renderedHtml).not.toContain('data-source-placeholder')

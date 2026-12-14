@@ -2562,7 +2562,7 @@ li {
               name="guess"
               class="percent-input"
               inputmode="numeric"
-              pattern="^(100|[1-9]?[0-9])$"
+              pattern="[0-9]*"
               maxlength="3"
               placeholder="0"
               autocomplete="off"
