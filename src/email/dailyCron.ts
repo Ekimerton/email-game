@@ -184,9 +184,10 @@ export async function renderAmpGame(c: any) {
   const domainParam = c.req.query('domain')
   const reqUrl = new URL(c.req.url)
   const isLocalHost = reqUrl.hostname === 'localhost' || reqUrl.hostname === '127.0.0.1'
+  const isPreviewHost = reqUrl.hostname.endsWith('.workers.dev')
   const forceHttps = c.req.query('forceHttps') === 'true'
   const prodOrigin = (c.env?.PUBLIC_HTTPS_URL || process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
-  const currentOrigin = isLocalHost && !forceHttps ? reqUrl.origin : prodOrigin
+  const currentOrigin = (isLocalHost || isPreviewHost) && !forceHttps ? reqUrl.origin : prodOrigin
   const authSecret = c.env?.AUTH_SECRET || process.env.AUTH_SECRET
 
   const content = await buildPuzzleEmailContent(
@@ -213,6 +214,7 @@ export async function sendDailyPuzzleEmails(
     leadTimeMinutes?: number
     now?: Date
     allowWeekend?: boolean
+    origin?: string
   }
 ): Promise<DailyEmailDispatchResult> {
   const cronStr = options?.cronStr || env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
@@ -224,7 +226,12 @@ export async function sendDailyPuzzleEmails(
     getPuzzleDateForSendCron(options?.now || new Date(), cronStr, options?.leadTimeMinutes ?? 5)
   const puzzleTarget = options?.puzzleId !== undefined ? options.puzzleId : targetDate
   const puzzle = getDailyPuzzle(puzzleTarget)
-  const prodOrigin = (env?.PUBLIC_HTTPS_URL || process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
+  const prodOrigin = (
+    options?.origin ||
+    env?.PUBLIC_HTTPS_URL ||
+    process.env.PUBLIC_HTTPS_URL ||
+    'https://inboxed.fun'
+  ).replace(/\/$/, '')
   const authSecret = env?.AUTH_SECRET || process.env.AUTH_SECRET
   const mode = options?.mode || 'all'
 

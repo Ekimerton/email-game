@@ -252,6 +252,9 @@ export function registerSubscribersApiRoutes(app: Hono<{ Bindings: Bindings }>) 
     const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
     const modeParam = c.req.query('mode') as 'subscribers' | 'test' | 'all' | undefined
     const cronParam = c.req.query('cron') || c.env?.SEND_CRON || '0 15 * * *'
+    const reqUrl = new URL(c.req.url)
+    const originParam =
+      c.req.query('origin') || (reqUrl.hostname.endsWith('.workers.dev') ? reqUrl.origin : undefined)
 
     const targetEmails = emailParam ? emailParam.split(/[,;\s]+/).map((e: string) => e.trim()).filter(Boolean) : undefined
     const result = await sendDailyPuzzleEmails(c.env || {}, {
@@ -261,6 +264,7 @@ export function registerSubscribersApiRoutes(app: Hono<{ Bindings: Bindings }>) 
       isDryRun: dryRun,
       mode: modeParam,
       cronStr: cronParam,
+      origin: originParam,
     })
 
     return c.json({ success: true, ...result })
