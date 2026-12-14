@@ -22,7 +22,7 @@ export function getFallbackHtml(options: FallbackOptions): string {
   // Use clean public URL without raw query string email parameters to pass Gmail security filters
   const cleanPlayUrl = playUrl.split('?')[0]
   const origin = cleanPlayUrl.replace(/\/$/, '')
-  const logoUrl = `${origin}/logo-percentimate.png`
+  const logoUrl = `${origin}/logo-new.png`
   const accountUrl = options.accountUrl || getAccountUrl(email, cleanPlayUrl)
   const safeEmail = escapeHtml(email)
   const safeDomain = escapeHtml(domain)

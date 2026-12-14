@@ -2186,7 +2186,7 @@ li {
   <main class="container">
     <header class="game-top">
       <a href="/" class="logo-link" aria-label="inboxed.fun">
-        <img src="/logo-percentimate.png" alt="inboxed.fun" width="120" height="42" class="logo-img" fetchpriority="high">
+        <img src="/logo-new.png" alt="inboxed.fun" width="120" height="42" class="logo-img" fetchpriority="high">
       </a>
       <div class="puzzle-subhead">
         <span class="game-brand-name">Percentimate</span>
