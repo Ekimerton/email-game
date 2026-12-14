@@ -186,7 +186,6 @@ async function getEmailContent(
     puzzleOrDate,
     origin,
     process.env.AUTH_SECRET,
-    undefined,
     options
   )
   return content

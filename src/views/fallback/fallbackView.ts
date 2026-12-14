@@ -1,5 +1,5 @@
 import { getDailyPuzzle, escapeHtml } from '../../game'
-import { getAccountUrl, parseColorCombo, TAILWIND_PALETTES, type EmailTheme } from '../../core'
+import { getAccountUrl } from '../../core'
 import { COMMON_EMAIL_DOMAINS } from '../../services'
 
 export interface FallbackOptions {
@@ -10,14 +10,11 @@ export interface FallbackOptions {
   playerCount?: number
   playUrl: string
   accountUrl?: string
-  theme?: EmailTheme
-  colorCombo?: string
 }
 
 export function getFallbackHtml(options: FallbackOptions): string {
-  const { email, domain, coworkerCount, playerCount = 0, playUrl, theme = 'light', colorCombo = 'amber-blue' } = options
+  const { email, domain, coworkerCount, playerCount = 0, playUrl } = options
   const puzzle = getDailyPuzzle()
-  const isDark = theme === 'dark'
 
   // Use clean public URL without raw query string email parameters to pass Gmail security filters
   const cleanPlayUrl = playUrl.split('?')[0]
@@ -33,22 +30,16 @@ export function getFallbackHtml(options: FallbackOptions): string {
     ? `Join ${playerCount} players playing the game today.`
     : `Join ${coworkerCount} coworkers playing in the ${safeDomain} org.`
 
-  const bodyBg = isDark ? '#121212' : '#ffffff'
-  const cardBg = isDark ? '#18181b' : '#f4f4f5'
-  const cardBorder = isDark ? '#27272a' : '#e4e4e7'
-  const bodyText = isDark ? '#f4f4f5' : '#18181b'
-  const strongText = isDark ? '#ffffff' : '#18181b'
-  const pText = isDark ? '#e4e4e7' : '#27272a'
-  const dividerColor = isDark ? '#27272a' : '#e4e4e7'
-  const mutedText = isDark ? '#a1a1aa' : '#71717a'
-  const subStrongText = isDark ? '#d4d4d8' : '#52525b'
-
-  const { primary } = parseColorCombo(colorCombo)
-  const primaryPalette = TAILWIND_PALETTES[primary] || TAILWIND_PALETTES.amber
-  const defaultCtaColor = isDark ? '#C4F7CA' : '#14532d'
-  const ctaColor = (!colorCombo || colorCombo === 'amber-blue')
-    ? defaultCtaColor
-    : (isDark ? (primaryPalette['300'] || defaultCtaColor) : (primaryPalette['700'] || defaultCtaColor))
+  const bodyBg = '#ffffff'
+  const cardBg = '#f4f4f5'
+  const cardBorder = '#e4e4e7'
+  const bodyText = '#18181b'
+  const strongText = '#18181b'
+  const pText = '#27272a'
+  const dividerColor = '#e4e4e7'
+  const mutedText = '#71717a'
+  const subStrongText = '#52525b'
+  const ctaColor = '#14532d'
 
 
   return `<!doctype html>

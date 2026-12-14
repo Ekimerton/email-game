@@ -655,7 +655,6 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
       email: testEmail,
       domain: 'corp.com',
       showOnLeaderboard: true,
-      theme: 'light',
       playedPuzzles: ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11'],
       playedDates: [
         '2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03',

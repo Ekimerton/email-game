@@ -11,7 +11,6 @@ import {
 
 // Pure type re-exports (zero runtime values emitted to Cloudflare Workers module table)
 export type * from './core'
-export type { EmailTheme } from './core'
 
 // Explicit function re-exports for tests and helper scripts
 export { kvDelete, kvGet, kvPut } from './core'

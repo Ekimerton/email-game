@@ -72,7 +72,6 @@ export function syncEmailHtml() {
         .replaceAll('${', '\\${')
 
     const tsContent =
-      `export const EMAIL_CSS_TEMPLATE = \`${escapeTemplate(cssTemplate.trim())}\`;\n\n` +
       `export const EMAIL_HTML = \`${escapeTemplate(html)}\`;\n`
     fs.writeFileSync(domainTsPath, tsContent, 'utf8')
     console.log('✅ Synchronized src/email/emailHtml.ts')

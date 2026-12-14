@@ -89,10 +89,6 @@ export function normalizeUserSettings(email: string, existing: any): UserSetting
       submittedPuzzles: existing.submittedPuzzles,
       openedDates: existing.openedDates,
       openedPuzzles: existing.openedPuzzles,
-      theme: existing.theme === 'dark' ? 'dark' : 'light',
-      colorCombo: existing.colorCombo || 'amber-blue',
-      primaryColor: existing.primaryColor,
-      secondaryColor: existing.secondaryColor,
       leaderboardType: existing.leaderboardType,
       customLeaderboardId: existing.customLeaderboardId,
     }
@@ -103,8 +99,6 @@ export function normalizeUserSettings(email: string, existing: any): UserSetting
     domain,
     showOnLeaderboard: true,
     hideEmailOnLeaderboard: false,
-    theme: 'light',
-    colorCombo: 'amber-blue',
   }
 }
 

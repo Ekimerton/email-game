@@ -2,7 +2,7 @@ import type { Hono } from 'hono'
 import { LOGO_PNG_BASE64, INBOXED_FUN_PNG_BASE64, LOGO_NEW_PNG_BASE64, verifyConfirmationToken, getAccountUrl, type Bindings } from '../core'
 import { getDailyPuzzle, getPuzzleDateForSendCron } from '../game'
 import { addSubscriber, getUserEmail, extractDomain, recordUserActivity, getCoworkerCount, getPlayerCount } from '../services'
-import { renderAmpGame, type EmailTheme } from '../email'
+import { renderAmpGame } from '../email'
 import {
   getSignupHtml,
   getPrivacyPolicyHtml,
@@ -162,13 +162,11 @@ export function registerPageRoutes(app: Hono<{ Bindings: Bindings }>) {
     const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
     const dateParam = c.req.query('date')
     const target = puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
-    const themeParam = c.req.query('theme') as EmailTheme | undefined
     const puzzle = getDailyPuzzle(target)
     const domain = extractDomain(userEmail)
     const profile = await recordUserActivity(c.env, userEmail, puzzle.date)
     const coworkerCount = await getCoworkerCount(c.env, domain, userEmail)
     const playerCount = await getPlayerCount(c.env)
-    const theme: EmailTheme = themeParam || profile.theme || 'light'
 
     const reqUrl = new URL(c.req.url)
     const isLocalHost = reqUrl.hostname === 'localhost' || reqUrl.hostname === '127.0.0.1'
@@ -191,7 +189,6 @@ export function registerPageRoutes(app: Hono<{ Bindings: Bindings }>) {
       playerCount,
       playUrl,
       accountUrl,
-      theme,
     })
 
     return c.html(html)

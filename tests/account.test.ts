@@ -173,53 +173,31 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(emptyData.success).toBe(false)
   })
 
-  it('should toggle theme between light and dark with a valid token', async () => {
-    // 1. Initially default to light
+  it('should omit theme and color palette fields from GET /api/account and return 404 for removed toggle endpoints', async () => {
     const initRes = await app.request(`/api/account?token=${encodeURIComponent(validToken)}`)
+    expect(initRes.status).toBe(200)
     const initData = await initRes.json() as any
-    expect(initData.theme).toBe('light')
-    expect(initData.darkMode).toBe(false)
+    expect(initData.theme).toBeUndefined()
+    expect(initData.darkMode).toBeUndefined()
+    expect(initData.colorCombo).toBeUndefined()
+    expect(initData.colorCombos).toBeUndefined()
 
-    // 2. Enable dark mode
-    const darkRes = await app.request('/api/account/toggle-theme', {
+    const themeRes = await app.request('/api/account/toggle-theme', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token: validToken, theme: 'dark' })
     })
-    expect(darkRes.status).toBe(200)
-    const darkData = await darkRes.json() as any
-    expect(darkData.success).toBe(true)
-    expect(darkData.theme).toBe('dark')
-    expect(darkData.darkMode).toBe(true)
-    expect(darkData.message).toContain('Dark mode enabled')
+    expect(themeRes.status).toBe(404)
 
-    // 3. Verify settings reflect dark mode
-    const checkDarkRes = await app.request(`/api/account?token=${encodeURIComponent(validToken)}`)
-    const checkDarkData = await checkDarkRes.json() as any
-    expect(checkDarkData.theme).toBe('dark')
-    expect(checkDarkData.darkMode).toBe(true)
-
-    // 4. Switch back to light mode using darkMode boolean
-    const lightRes = await app.request('/api/account/toggle-theme', {
+    const colorRes = await app.request('/api/account/toggle-color-combo', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: validToken, darkMode: false })
+      body: JSON.stringify({ token: validToken, colorCombo: 'red-indigo' })
     })
-    expect(lightRes.status).toBe(200)
-    const lightData = await lightRes.json() as any
-    expect(lightData.success).toBe(true)
-    expect(lightData.theme).toBe('light')
-    expect(lightData.darkMode).toBe(false)
-    expect(lightData.message).toContain('Light mode enabled')
-
-    // 5. Verify settings reflect light mode
-    const checkLightRes = await app.request(`/api/account?token=${encodeURIComponent(validToken)}`)
-    const checkLightData = await checkLightRes.json() as any
-    expect(checkLightData.theme).toBe('light')
-    expect(checkLightData.darkMode).toBe(false)
+    expect(colorRes.status).toBe(404)
   })
 
-  it('should reject subscription, privacy, and theme toggles with invalid token', async () => {
+  it('should reject subscription and privacy toggles with invalid token', async () => {
     const invalidToken = 'invalid.token.signature'
 
     const subRes = await app.request('/api/account/toggle-subscription', {
@@ -235,13 +213,6 @@ describe('Spoof-Proof Account & Preferences API', () => {
       body: JSON.stringify({ token: invalidToken, showOnLeaderboard: false })
     })
     expect(privRes.status).toBe(401)
-
-    const themeRes = await app.request('/api/account/toggle-theme', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: invalidToken, theme: 'dark' })
-    })
-    expect(themeRes.status).toBe(401)
   })
 
   it('should include the spoof-proof account link in the fallback HTML', () => {
@@ -409,7 +380,7 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(html).toContain('section-divider')
     expect(html).toContain('General')
     expect(html).toContain('Leaderboards')
-    expect(html).toContain('Display')
+    expect(html).not.toContain('Display')
     expect(html).toContain('#14532d')
     expect(html).toContain('Game made with ❤️ by')
     expect(html).toContain('https://ekimerton.github.io')
@@ -469,7 +440,7 @@ describe('Spoof-Proof Account & Preferences API', () => {
     expect(players3[2].isCurrentPlayer).toBe(true)
   })
 
-  it('should render dark mode fallback HTML when theme is dark', () => {
+  it('should always render fixed light fallback HTML and omit Display/theme UI from /account', async () => {
     const html = getFallbackHtml({
       email: testEmail,
       domain: 'example.com',
@@ -477,144 +448,33 @@ describe('Spoof-Proof Account & Preferences API', () => {
       coworkerCount: 5,
       playerCount: 10,
       playUrl: 'https://inboxed.fun',
-      theme: 'dark',
     })
 
-    expect(html).toContain('background-color: #121212')
-    expect(html).toContain('background-color: #18181b')
-    expect(html).toContain('color: #f4f4f5')
+    expect(html).toContain('background-color: #ffffff')
+    expect(html).toContain('background-color: #f4f4f5')
+    expect(html).not.toContain('#121212')
+
+    const accRes = await app.request('/account?token=' + encodeURIComponent(validToken))
+    expect(accRes.status).toBe(200)
+    const accHtml = await accRes.text()
+    expect(accHtml).not.toContain('Color Palette')
+    expect(accHtml).not.toContain('Dark Mode')
+    expect(accHtml).not.toContain('color-combo-grid')
+    expect(accHtml).not.toContain('/api/account/toggle-theme')
+    expect(accHtml).not.toContain('/api/account/toggle-color-combo')
+    expect(accHtml).not.toContain('body.dark-theme')
   })
 
-  it('should render dark mode AMP email when theme=dark parameter is provided', async () => {
-    const res = await app.request(`/?email=${encodeURIComponent(testEmail)}&theme=dark&forceHttps=true`)
-    expect(res.status).toBe(200)
-    const html = await res.text()
-
-    expect(html).toContain('background-color: #121212')
-    expect(html).toContain('background-color: #18181b')
-    expect(html).toContain('color: #f4f4f5')
-  })
-
-  it('should keep the Dark Mode switch commented out in the account preferences page for now', async () => {
-    const res = await app.request('/account?token=' + encodeURIComponent(validToken))
-    expect(res.status).toBe(200)
-    const html = await res.text()
-
-    expect(html).toContain('Dark Mode')
-    expect(html).toContain('/api/account/toggle-theme')
-    expect(html).toContain('body.dark-theme')
-    expect(html).toContain("{/* Dark Mode Theme Switch - commented out until it's in a better state")
-    expect(html).toContain("/* Dark Mode Theme Overrides for Account Preferences SPA - commented out until it's in a better state")
-  })
-
-  it('should return exactly four color combinations in GET /api/account', async () => {
-    const res = await app.request(`/api/account?token=${encodeURIComponent(validToken)}`)
-    expect(res.status).toBe(200)
-    const data = (await res.json()) as any
-    expect(data.colorCombo).toBeDefined()
-    expect(Array.isArray(data.colorCombos)).toBe(true)
-    expect(data.colorCombos.length).toBe(4)
-    const ids = data.colorCombos.map((c: any) => c.id)
-    expect(ids).toEqual(['amber-blue', 'purple-blue', 'yellow-lime', 'red-indigo'])
-  })
-
-  it('should update color combination via POST /api/account/toggle-color-combo', async () => {
-    const res = await app.request('/api/account/toggle-color-combo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: validToken, colorCombo: 'red-indigo' })
-    })
-    expect(res.status).toBe(200)
-    const data = (await res.json()) as any
-    expect(data.success).toBe(true)
-    expect(data.colorCombo).toBe('red-indigo')
-    expect(data.primaryColor).toBe('red')
-    expect(data.secondaryColor).toBe('indigo')
-    expect(data.message).toContain('Red & Indigo')
-
-    // Verify GET /api/account reflects updated colorCombo
-    const getRes = await app.request(`/api/account?token=${encodeURIComponent(validToken)}`)
-    const getData = (await getRes.json()) as any
-    expect(getData.colorCombo).toBe('red-indigo')
-  })
-
-  it('should reject toggle-color-combo with invalid token or missing colorCombo', async () => {
-    const res1 = await app.request('/api/account/toggle-color-combo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: 'bad-token', colorCombo: 'red-indigo' })
-    })
-    expect(res1.status).toBe(401)
-
-    const res2 = await app.request('/api/account/toggle-color-combo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: validToken })
-    })
-    expect(res2.status).toBe(400)
-  })
-
-  it('should render AMP email with dynamic color combination (red-indigo)', async () => {
-    const res = await app.request(`/?email=${encodeURIComponent(testEmail)}&colorCombo=red-indigo&forceHttps=true`)
-    expect(res.status).toBe(200)
-    const html = await res.text()
-
-    // Light mode uses primary 600 (#dc2626) and secondary 200 (#c7d2fe)
-    expect(html).toContain('#dc2626')
-    expect(html).toContain('#c7d2fe')
-  })
-
-  it('should use the saved user preference color combination when rendering without query params', async () => {
-    // alice@example.com saved 'red-indigo' in previous test
-    const res = await app.request(`/?email=${encodeURIComponent(testEmail)}&forceHttps=true`)
-    expect(res.status).toBe(200)
-    const html = await res.text()
-    expect(html).toContain('#dc2626')
-    expect(html).toContain('#c7d2fe')
-  })
-
-  it('should render AMP email with dynamic color combination (purple-blue)', async () => {
-    const res = await app.request(`/?email=${encodeURIComponent(testEmail)}&colorCombo=purple-blue&forceHttps=true`)
-    expect(res.status).toBe(200)
-    const html = await res.text()
-
-    // Purple-600 primary (#9333ea) + Blue-200 delta (#bfdbfe)
-    expect(html).toContain('#9333ea')
-    expect(html).toContain('#bfdbfe')
-  })
-
-  it('should render AMP email with dynamic color combination (yellow-lime)', async () => {
-    const res = await app.request(`/?email=${encodeURIComponent(testEmail)}&colorCombo=yellow-lime&forceHttps=true`)
-    expect(res.status).toBe(200)
-    const html = await res.text()
-
-    // Yellow-600 primary (#ca8a04) + Lime-200 delta (#d9f99d)
-    expect(html).toContain('#ca8a04')
-    expect(html).toContain('#d9f99d')
-  })
-
-  it('should render AMP email with dark mode AND custom color combination', async () => {
+  it('should ignore theme=dark and colorCombo query params and render the single fixed Percentimate theme', async () => {
     const res = await app.request(`/?email=${encodeURIComponent(testEmail)}&theme=dark&colorCombo=red-indigo&forceHttps=true`)
     expect(res.status).toBe(200)
     const html = await res.text()
 
-    // Dark mode page background + Red-400 primary (#f87171) + Indigo-900 secondary (#312e81)
-    expect(html).toContain('#121212')
-    expect(html).toContain('#f87171')
-    expect(html).toContain('#312e81')
-  })
-
-  it('should render the Color Palette section in the account preferences page', async () => {
-    const res = await app.request('/account?token=' + encodeURIComponent(validToken))
-    expect(res.status).toBe(200)
-    const html = await res.text()
-
-    expect(html).toContain('Color Palette')
-    expect(html).toContain('/api/account/toggle-color-combo')
-    expect(html).toContain('color-combo-grid')
-    expect(html).toContain('color-combo-card')
-    expect(html).toContain('palette-preview-card')
-    expect(html).toContain('window-dot')
+    expect(html).toContain('background-color: #ffffff')
+    expect(html).toContain('background-color: #0b57d0')
+    expect(html).not.toContain('#121212')
+    expect(html).not.toContain('#c7d2fe')
+    expect(html).not.toContain('#312e81')
   })
 
   it('should return isCustomDomain flag in GET /api/account for custom vs public domains', async () => {

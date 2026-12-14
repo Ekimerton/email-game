@@ -71,11 +71,4 @@ describe('AMP HTML Validation', () => {
     expect(renderedHtml).toContain('server-step-result')
     await assertValidAmpEmail(renderedHtml, 'rendered Step 3 (result) HTML')
   })
-
-  it('should validate rendered GET / endpoint HTML with theme=dark as valid AMP4EMAIL', async () => {
-    const { app } = await import('../src/index')
-    const res = await app.request('/?email=amp-dark@company.com&forceHttps=true&theme=dark')
-    const renderedHtml = await res.text()
-    await assertValidAmpEmail(renderedHtml, 'rendered dark mode HTML')
-  })
 })

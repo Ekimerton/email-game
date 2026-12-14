@@ -124,7 +124,6 @@ export function registerSubscribersApiRoutes(app: Hono<{ Bindings: Bindings }>) 
         targetDate,
         currentOrigin,
         authSecret,
-        undefined,
         { isDev: false }
       )
 
@@ -456,14 +455,12 @@ export function registerSubscribersApiRoutes(app: Hono<{ Bindings: Bindings }>) 
       const updates: {
         showOnLeaderboard?: boolean
         hideEmailOnLeaderboard?: boolean
-        theme?: 'light' | 'dark'
         status?: 'active' | 'unsubscribed'
         isDev?: boolean
       } = {}
 
       if (body.showOnLeaderboard !== undefined) updates.showOnLeaderboard = Boolean(body.showOnLeaderboard)
       if (body.hideEmailOnLeaderboard !== undefined) updates.hideEmailOnLeaderboard = Boolean(body.hideEmailOnLeaderboard)
-      if (body.theme !== undefined) updates.theme = body.theme === 'dark' ? 'dark' : 'light'
       if (body.status !== undefined) updates.status = body.status === 'unsubscribed' ? 'unsubscribed' : 'active'
       if (body.isDev !== undefined) updates.isDev = Boolean(body.isDev)
 

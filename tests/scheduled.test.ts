@@ -144,26 +144,27 @@ describe('Cloudflare Daily Cron & Email Dispatch', () => {
     await expect(worker.scheduled(mockEvent, mockEnv, mockCtx)).resolves.not.toThrow()
   })
 
-  it('should dispatch dark mode CSS when user has dark theme enabled in settings', async () => {
-    const darkUser = 'darkmode_player@example.com'
-    const { generateAccountToken } = await import('../src/core')
-    const token = generateAccountToken(darkUser)
+  it('should ignore stored dark theme or custom colorCombo settings and render fixed light CSS', async () => {
+    const legacyUser = 'darkmode_player@example.com'
+    const { updateUserSettings } = await import('../src/services')
+    await updateUserSettings(undefined, {
+      email: legacyUser,
+      domain: 'example.com',
+      showOnLeaderboard: true,
+      theme: 'dark',
+      colorCombo: 'red-indigo',
+    } as any)
 
-    // Set user theme to dark
-    const toggleRes = await app.request('/api/account/toggle-theme', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, theme: 'dark' }),
-    })
-    expect(toggleRes.status).toBe(200)
-
-    // Build email content for user
     const { buildPuzzleEmailContent } = await import('../src/index')
-    const content = await buildPuzzleEmailContent(undefined, darkUser)
-    expect(content.theme).toBe('dark')
-    expect(content.ampHtml).toContain('background-color: #121212')
-    expect(content.ampHtml).toContain('color: #f4f4f5')
-    expect(content.fallbackHtml).toContain('background-color: #121212')
+    const content = await buildPuzzleEmailContent(undefined, legacyUser)
+    expect((content as any).theme).toBeUndefined()
+    expect((content as any).colorCombo).toBeUndefined()
+    expect(content.ampHtml).toContain('background-color: #ffffff')
+    expect(content.ampHtml).toContain('background-color: #0b57d0')
+    expect(content.ampHtml).not.toContain('#121212')
+    expect(content.ampHtml).not.toContain('#c7d2fe')
+    expect(content.fallbackHtml).toContain('background-color: #ffffff')
+    expect(content.fallbackHtml).not.toContain('#121212')
   })
 
   describe('Puzzle Switchover (5 Minutes Before Daily Send Cron)', () => {

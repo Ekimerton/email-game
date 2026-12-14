@@ -21,7 +21,6 @@ import {
   type StorageBackend,
 } from '../core'
 import { sendMailgunEmail } from './emailService'
-import { applyEmailTheme, type EmailTheme } from './emailThemes'
 import {
   getCoworkerCount,
   getDevTesters,
@@ -44,16 +43,13 @@ export async function buildPuzzleEmailContent(
   dateOrPuzzleParam?: string | number,
   currentOrigin?: string,
   authSecret?: string,
-  themeOverride?: EmailTheme,
-  options?: { isDev?: boolean; colorComboOverride?: string; domainOverride?: string }
+  options?: { isDev?: boolean; domainOverride?: string }
 ): Promise<{
   ampHtml: string
   fallbackHtml: string
   subject: string
   text: string
   puzzle: DailyAssignment
-  theme: EmailTheme
-  colorCombo: string
 }> {
   const isDev = options?.isDev !== undefined ? options.isDev : await isDevTester(kv, userEmail)
   const assignment = await resolveDailyAssignment(kv, dateOrPuzzleParam, { isDev })
@@ -69,9 +65,6 @@ export async function buildPuzzleEmailContent(
   const origin = (currentOrigin || process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
   const encodedEmail = encodeURIComponent(userEmail)
 
-  const theme: EmailTheme = themeOverride || profile.theme || 'light'
-  const colorCombo: string = options?.colorComboOverride || profile.colorCombo || 'amber-blue'
-
   const streak =
     state.step === 'result'
       ? Math.max(1, await getUserStreak(kv, userEmail, assignment.id, { preloadedSettings: profile }))
@@ -83,7 +76,6 @@ export async function buildPuzzleEmailContent(
   const initialStateJson = JSON.stringify(initialStatePayload, null, 2).replace(/</g, '\\u003c')
 
   let ampHtml = EMAIL_HTML
-  ampHtml = applyEmailTheme(ampHtml, theme, colorCombo)
 
   // Replace initial <amp-state id="gameState"> JSON safely (anti-spoiler: actualPercent is null before Step 2 completion)
   ampHtml = ampHtml.replace(
@@ -163,14 +155,12 @@ export async function buildPuzzleEmailContent(
     playerCount,
     playUrl,
     accountUrl,
-    theme,
-    colorCombo,
   })
 
   const subject = `Percentimate #${assignment.id} - ${formatPrettyDate(assignment.date)}`
   const text = `Play today's Percentimate (#${assignment.id}): ${origin}/?email=${encodedEmail}`
 
-  return { ampHtml, fallbackHtml, subject, text, puzzle: assignment, theme, colorCombo }
+  return { ampHtml, fallbackHtml, subject, text, puzzle: assignment }
 }
 
 export async function renderAmpGame(c: any) {
@@ -179,8 +169,6 @@ export async function renderAmpGame(c: any) {
   const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
   const dateParam = c.req.query('date')
   const target = puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
-  const themeParam = c.req.query('theme') as EmailTheme | undefined
-  const colorComboParam = c.req.query('colorCombo') || c.req.query('combo') || c.req.query('colors')
   const domainParam = c.req.query('domain')
   const reqUrl = new URL(c.req.url)
   const isLocalHost = reqUrl.hostname === 'localhost' || reqUrl.hostname === '127.0.0.1'
@@ -196,8 +184,7 @@ export async function renderAmpGame(c: any) {
     target,
     currentOrigin,
     authSecret,
-    themeParam,
-    { colorComboOverride: colorComboParam, domainOverride: domainParam }
+    { domainOverride: domainParam }
   )
   return c.html(content.ampHtml)
 }
@@ -376,7 +363,6 @@ export async function sendDailyPuzzleEmails(
         puzzleTarget,
         prodOrigin,
         authSecret,
-        undefined,
         { isDev }
       )
 

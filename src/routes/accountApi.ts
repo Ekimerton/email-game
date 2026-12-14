@@ -2,11 +2,7 @@ import type { Hono } from 'hono'
 import {
   verifyAccountToken,
   isGeneralLeaderboardDomain,
-  COLOR_COMBINATIONS,
-  parseColorCombo,
-  getColorComboLabel,
   type Bindings,
-  type EmailTheme,
   type EmailFrequency,
   type LeaderboardType
 } from '../core'
@@ -43,9 +39,6 @@ export function registerAccountApiRoutes(app: Hono<{ Bindings: Bindings }>) {
     const isPaused = isSubscribed && isSubscriberPaused(subscriber, todayDate)
     const pausedUntil = isPaused ? (subscriber?.pausedUntil || null) : null
     const emailFrequency: EmailFrequency = subscriber?.emailFrequency === 'weekdays' ? 'weekdays' : 'daily'
-    const theme = userProfile.theme || 'light'
-
-    const colorCombo = userProfile.colorCombo || 'amber-blue'
     const isCustomDomain = !isGeneralLeaderboardDomain(userProfile.domain)
     const currentEffective = getEffectiveLeaderboard(userProfile)
 
@@ -61,12 +54,6 @@ export function registerAccountApiRoutes(app: Hono<{ Bindings: Bindings }>) {
       pausedUntil,
       showOnLeaderboard: userProfile.showOnLeaderboard,
       hideEmailOnLeaderboard: Boolean(userProfile.hideEmailOnLeaderboard),
-      theme,
-      darkMode: theme === 'dark',
-      colorCombo,
-      primaryColor: userProfile.primaryColor,
-      secondaryColor: userProfile.secondaryColor,
-      colorCombos: COLOR_COMBINATIONS,
       leaderboardType: userProfile.leaderboardType || currentEffective.type,
       customLeaderboardId: userProfile.customLeaderboardId,
       activeLeaderboardName: currentEffective.name,
@@ -258,81 +245,6 @@ export function registerAccountApiRoutes(app: Hono<{ Bindings: Bindings }>) {
       })
     } catch (error: any) {
       return c.json({ success: false, message: 'Failed to update privacy preference.' }, 500)
-    }
-  })
-
-  // React API Endpoint: Toggle Theme / Dark Mode (AJAX)
-  app.post('/api/account/toggle-theme', async (c) => {
-    try {
-      const body = await c.req.json()
-      const token = body?.token
-      const authSecret = c.env?.AUTH_SECRET || process.env.AUTH_SECRET
-      const verified = verifyAccountToken(token, authSecret)
-
-      if (!verified) {
-        return c.json({ success: false, message: 'Invalid authentication token.' }, 401)
-      }
-
-      const userProfile = await getUserSettings(c.env, verified.email)
-      let nextTheme: EmailTheme = 'light'
-      if (typeof body.theme === 'string') {
-        nextTheme = body.theme === 'dark' ? 'dark' : 'light'
-      } else if (typeof body.darkMode === 'boolean') {
-        nextTheme = body.darkMode ? 'dark' : 'light'
-      } else {
-        nextTheme = userProfile.theme === 'dark' ? 'light' : 'dark'
-      }
-
-      userProfile.theme = nextTheme
-      await updateUserSettings(c.env, userProfile)
-
-      return c.json({
-        success: true,
-        theme: nextTheme,
-        darkMode: nextTheme === 'dark',
-        message: nextTheme === 'dark'
-          ? '🌙 Dark mode enabled for your daily emails!'
-          : '☀️ Light mode enabled for your daily emails!'
-      })
-    } catch (error: any) {
-      return c.json({ success: false, message: 'Failed to update theme preference.' }, 500)
-    }
-  })
-
-  // React API Endpoint: Toggle Color Combination (AJAX)
-  app.post('/api/account/toggle-color-combo', async (c) => {
-    try {
-      const body = await c.req.json()
-      const token = body?.token
-      const authSecret = c.env?.AUTH_SECRET || process.env.AUTH_SECRET
-      const verified = verifyAccountToken(token, authSecret)
-
-      if (!verified) {
-        return c.json({ success: false, message: 'Invalid authentication token.' }, 401)
-      }
-
-      const requestedCombo = typeof body.colorCombo === 'string' ? body.colorCombo.trim() : undefined
-      if (!requestedCombo) {
-        return c.json({ success: false, message: 'Missing colorCombo in request body.' }, 400)
-      }
-
-      const { primary, secondary } = parseColorCombo(requestedCombo)
-      const userProfile = await getUserSettings(c.env, verified.email)
-      userProfile.colorCombo = requestedCombo
-      userProfile.primaryColor = primary
-      userProfile.secondaryColor = secondary
-      await updateUserSettings(c.env, userProfile)
-
-      const comboLabel = getColorComboLabel(requestedCombo)
-      return c.json({
-        success: true,
-        colorCombo: requestedCombo,
-        primaryColor: primary,
-        secondaryColor: secondary,
-        message: `🎨 Color palette updated to ${comboLabel}!`
-      })
-    } catch (error: any) {
-      return c.json({ success: false, message: 'Failed to update color preference.' }, 500)
     }
   })
 

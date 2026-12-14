@@ -1,5 +1,3 @@
-export type EmailTheme = 'light' | 'dark'
-
 export type PercentimateStep = 'estimate' | 'survey' | 'result'
 
 export interface CuratedQuestion {
@@ -99,10 +97,6 @@ export interface UserSettings {
   submittedPuzzles?: string[]
   openedDates?: string[]
   openedPuzzles?: string[]
-  theme?: EmailTheme
-  colorCombo?: string
-  primaryColor?: string
-  secondaryColor?: string
   leaderboardType?: LeaderboardType
   customLeaderboardId?: string
 }

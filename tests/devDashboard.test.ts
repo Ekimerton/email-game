@@ -340,7 +340,7 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
         email: 'profiletest@acme.com',
         domain: 'acme.com',
         showOnLeaderboard: false,
-        theme: 'dark',
+        hideEmailOnLeaderboard: true,
         daysPlayed: 1,
         playedDates: ['2026-09-28'],
         playedPuzzles: ['1']
@@ -356,7 +356,8 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
       expect(user).toBeDefined()
       expect(user.domain).toBe('acme.com')
       expect(user.showOnLeaderboard).toBe(false)
-      expect(user.theme).toBe('dark')
+      expect(user.hideEmailOnLeaderboard).toBe(true)
+      expect(user.theme).toBeUndefined()
       expect(user.isSubscribed).toBe(true)
       expect(user.isDev).toBe(false)
       expect(user.daysPlayed).toBe(1)
@@ -372,7 +373,7 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
         const unauthRes = await app.request('/api/admin/user-settings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: 'user@test.com', theme: 'dark' })
+          body: JSON.stringify({ email: 'user@test.com', showOnLeaderboard: false })
         })
         expect(unauthRes.status).toBe(401)
 
@@ -383,12 +384,13 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
             'Content-Type': 'application/json',
             'Authorization': 'Bearer adminsecretkey'
           },
-          body: JSON.stringify({ email: 'user@test.com', theme: 'dark' })
+          body: JSON.stringify({ email: 'user@test.com', showOnLeaderboard: false })
         })
         expect(authRes.status).toBe(200)
         const json = await authRes.json() as any
         expect(json.success).toBe(true)
-        expect(json.profile.theme).toBe('dark')
+        expect(json.profile.showOnLeaderboard).toBe(false)
+        expect(json.profile.theme).toBeUndefined()
       } finally {
         if (origSecret === undefined) {
           delete process.env.ADMIN_SECRET
@@ -398,7 +400,7 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
       }
     })
 
-    it('should update showOnLeaderboard and theme via POST /api/admin/user-settings', async () => {
+    it('should update showOnLeaderboard and hideEmailOnLeaderboard via POST /api/admin/user-settings', async () => {
       const email = 'alex@techfirm.com'
       const res = await app.request('/api/admin/user-settings', {
         method: 'POST',
@@ -406,7 +408,7 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
         body: JSON.stringify({
           email,
           showOnLeaderboard: false,
-          theme: 'dark'
+          hideEmailOnLeaderboard: true
         })
       })
       expect(res.status).toBe(200)
@@ -414,7 +416,7 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
       expect(data.success).toBe(true)
       expect(data.profile.email).toBe(email)
       expect(data.profile.showOnLeaderboard).toBe(false)
-      expect(data.profile.theme).toBe('dark')
+      expect(data.profile.hideEmailOnLeaderboard).toBe(true)
 
       // Verify toggle back
       const toggleRes = await app.request('/api/admin/user-settings', {
@@ -423,13 +425,13 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
         body: JSON.stringify({
           email,
           showOnLeaderboard: true,
-          theme: 'light'
+          hideEmailOnLeaderboard: false
         })
       })
       const toggleData = await toggleRes.json() as any
       expect(toggleData.success).toBe(true)
       expect(toggleData.profile.showOnLeaderboard).toBe(true)
-      expect(toggleData.profile.theme).toBe('light')
+      expect(toggleData.profile.hideEmailOnLeaderboard).toBe(false)
     })
 
     it('should update subscription status and dev tester track via POST /api/admin/user-settings', async () => {
@@ -473,7 +475,7 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
         body: JSON.stringify({
           email,
           target: 'local',
-          theme: 'dark',
+          hideEmailOnLeaderboard: true,
           showOnLeaderboard: false
         })
       })
@@ -481,7 +483,7 @@ describe('Live Production Analytics Dashboard (/dev/dashboard & /api/admin/dashb
       const data = await res.json() as any
       expect(data.success).toBe(true)
       expect(data.target).toBe('local')
-      expect(data.profile.theme).toBe('dark')
+      expect(data.profile.hideEmailOnLeaderboard).toBe(true)
       expect(data.profile.showOnLeaderboard).toBe(false)
     })
 

@@ -362,9 +362,6 @@ export function getDevDashboardPageHtml(params: DevDashboardViewParams): string 
           ? `<span class="badge-vis-public">🕵️ Anonymous</span>`
           : `<span class="badge-vis-public">👁️ Visible</span>`)
       : `<span class="badge-vis-hidden">🔒 Hidden</span>`
-    const themeBadge = user.theme === 'dark'
-      ? `<span class="badge-theme-dark">🌙 Dark</span>`
-      : `<span class="badge-theme-light">☀️ Light</span>`
     const subBadge = user.isSubscribed
       ? `<span class="status-pill status-won">Active</span>`
       : `<span class="status-pill status-lost">Unsubscribed</span>`
@@ -385,7 +382,6 @@ export function getDevDashboardPageHtml(params: DevDashboardViewParams): string 
         </td>
         <td><span class="domain-pill">@${safeDomain}</span></td>
         <td>${visBadge}</td>
-        <td>${themeBadge}</td>
         <td><strong style="color: #38bdf8;">${user.daysPlayed}</strong> <span style="font-size: 11px; color: #64748b;">day${user.daysPlayed === 1 ? '' : 's'}</span></td>
         <td>${subBadge}</td>
         <td>${trackBadge}</td>
@@ -974,7 +970,6 @@ export function getDevDashboardPageHtml(params: DevDashboardViewParams): string 
                 <span class="domain-pill" id="inspector-domain">@company</span>
                 <span id="inspector-sub-status" class="status-pill status-won">Active</span>
                 <span id="inspector-visibility-pill" class="badge-vis-public">👁️ Public</span>
-                <span id="inspector-theme-pill" class="badge-theme-light">☀️ Light</span>
               </div>
             </div>
           </div>
@@ -1005,17 +1000,6 @@ export function getDevDashboardPageHtml(params: DevDashboardViewParams): string 
               <div class="segmented-toggle" id="toggle-group-leaderboard">
                 <button type="button" class="seg-btn active" id="btn-vis-public" onclick="setUserSetting('showOnLeaderboard', true)">👁️ Visible</button>
                 <button type="button" class="seg-btn" id="btn-vis-hidden" onclick="setUserSetting('showOnLeaderboard', false)">🔒 Hidden</button>
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <div class="setting-info">
-                <span class="setting-label">Email Theme</span>
-                <span class="setting-desc">Visual theme rendered in daily puzzle emails</span>
-              </div>
-              <div class="segmented-toggle" id="toggle-group-theme">
-                <button type="button" class="seg-btn active-amber" id="btn-theme-light" onclick="setUserSetting('theme', 'light')">☀️ Light</button>
-                <button type="button" class="seg-btn" id="btn-theme-dark" onclick="setUserSetting('theme', 'dark')">🌙 Dark</button>
               </div>
             </div>
           </div>
@@ -1163,7 +1147,6 @@ export function getDevDashboardPageHtml(params: DevDashboardViewParams): string 
                 <th>User</th>
                 <th>Domain</th>
                 <th>Leaderboard</th>
-                <th>Theme</th>
                 <th>Days Played</th>
                 <th>Subscription</th>
                 <th>Track</th>
@@ -2134,25 +2117,12 @@ export function getDevDashboardPageHtml(params: DevDashboardViewParams): string 
           : '🔒 Hidden';
       }
 
-      var themePill = document.getElementById('inspector-theme-pill');
-      if (themePill) {
-        themePill.className = user.theme === 'dark' ? 'badge-theme-dark' : 'badge-theme-light';
-        themePill.textContent = user.theme === 'dark' ? '🌙 Dark' : '☀️ Light';
-      }
-
-      // Col 1: Privacy & Theme buttons
+      // Col 1: Privacy buttons
       var btnVisPub = document.getElementById('btn-vis-public');
       var btnVisHid = document.getElementById('btn-vis-hidden');
       if (btnVisPub && btnVisHid) {
         btnVisPub.className = 'seg-btn ' + (user.showOnLeaderboard ? 'active' : '');
         btnVisHid.className = 'seg-btn ' + (!user.showOnLeaderboard ? 'active-rose' : '');
-      }
-
-      var btnThLight = document.getElementById('btn-theme-light');
-      var btnThDark = document.getElementById('btn-theme-dark');
-      if (btnThLight && btnThDark) {
-        btnThLight.className = 'seg-btn ' + (user.theme !== 'dark' ? 'active-amber' : '');
-        btnThDark.className = 'seg-btn ' + (user.theme === 'dark' ? 'active-dark' : '');
       }
 
       // Col 2: Sub & Track buttons
@@ -2278,7 +2248,6 @@ export function getDevDashboardPageHtml(params: DevDashboardViewParams): string 
           var user = currentData.userProfiles.find(function(u) { return u.email.toLowerCase().trim() === selectedUserEmail; });
           if (user) {
             if (field === 'showOnLeaderboard') user.showOnLeaderboard = value;
-            if (field === 'theme') user.theme = value;
             if (field === 'status') user.isSubscribed = (value === 'active');
             if (field === 'isDev') user.isDev = value;
           }

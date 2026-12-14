@@ -929,7 +929,7 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
     }
   })
 
-  // Development-only API to update user profile settings (privacy, theme, sub status, dev track)
+  // Development-only API to update user profile settings (privacy, sub status, dev track)
   app.post('/dev/api/user-settings/update', async (c) => {
     if (!isDevelopment(c)) {
       return c.text('Not Found', 404)
@@ -946,14 +946,12 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
       const updates: {
         showOnLeaderboard?: boolean
         hideEmailOnLeaderboard?: boolean
-        theme?: 'light' | 'dark'
         status?: 'active' | 'unsubscribed'
         isDev?: boolean
       } = {}
 
       if (body.showOnLeaderboard !== undefined) updates.showOnLeaderboard = Boolean(body.showOnLeaderboard)
       if (body.hideEmailOnLeaderboard !== undefined) updates.hideEmailOnLeaderboard = Boolean(body.hideEmailOnLeaderboard)
-      if (body.theme !== undefined) updates.theme = body.theme === 'dark' ? 'dark' : 'light'
       if (body.status !== undefined) updates.status = body.status === 'unsubscribed' ? 'unsubscribed' : 'active'
       if (body.isDev !== undefined) updates.isDev = Boolean(body.isDev)
 

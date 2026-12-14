@@ -3,7 +3,6 @@ import {
   extractEmailDomain,
   generateAccountToken,
   getLeaderboardDomain,
-  parseColorCombo,
   MEMORY_STORE,
   type StorageBackend,
   type SubscriberEntry,
@@ -38,10 +37,6 @@ export interface UserProfileSummary {
   domain: string
   showOnLeaderboard: boolean
   hideEmailOnLeaderboard?: boolean
-  theme: 'light' | 'dark'
-  colorCombo?: string
-  primaryColor?: string
-  secondaryColor?: string
   daysPlayed: number
   playedDates: string[]
   playedPuzzles: string[]
@@ -614,7 +609,6 @@ export async function getDashboardStats(
     const isDev = devSet.has(cleanEmail)
     const showOnLeaderboard = typeof saved.showOnLeaderboard === 'boolean' ? saved.showOnLeaderboard : true
     const hideEmailOnLeaderboard = Boolean(saved.hideEmailOnLeaderboard)
-    const theme: 'light' | 'dark' = saved.theme === 'dark' ? 'dark' : 'light'
 
     // Aggregate plays for this user
     const userPlays = allPlays.filter(p => p.email === cleanEmail)
@@ -648,19 +642,11 @@ export async function getDashboardStats(
       accountToken = generateAccountToken(cleanEmail, process.env.AUTH_SECRET)
     } catch (_) {}
 
-    const colorCombo = saved.colorCombo || 'amber-blue'
-    const primaryColor = saved.primaryColor
-    const secondaryColor = saved.secondaryColor
-
     return {
       email: cleanEmail,
       domain,
       showOnLeaderboard,
       hideEmailOnLeaderboard,
-      theme,
-      colorCombo,
-      primaryColor,
-      secondaryColor,
       daysPlayed,
       playedDates,
       playedPuzzles,
@@ -937,8 +923,6 @@ export async function updateUserProfileSettings(
   updates: {
     showOnLeaderboard?: boolean
     hideEmailOnLeaderboard?: boolean
-    theme?: 'light' | 'dark'
-    colorCombo?: string
     status?: 'active' | 'unsubscribed'
     isDev?: boolean
   }
@@ -948,12 +932,10 @@ export async function updateUserProfileSettings(
     return { success: false, error: 'A valid email address is required.' }
   }
 
-  // 1. Update user settings (showOnLeaderboard, hideEmailOnLeaderboard, theme, colorCombo) if provided
+  // 1. Update user settings (showOnLeaderboard, hideEmailOnLeaderboard) if provided
   if (
     updates.showOnLeaderboard !== undefined ||
-    updates.hideEmailOnLeaderboard !== undefined ||
-    updates.theme !== undefined ||
-    updates.colorCombo !== undefined
+    updates.hideEmailOnLeaderboard !== undefined
   ) {
     const current = await getUserSettings(storage, cleanEmail)
     if (updates.showOnLeaderboard !== undefined) {
@@ -961,15 +943,6 @@ export async function updateUserProfileSettings(
     }
     if (updates.hideEmailOnLeaderboard !== undefined) {
       current.hideEmailOnLeaderboard = Boolean(updates.hideEmailOnLeaderboard)
-    }
-    if (updates.theme !== undefined) {
-      current.theme = updates.theme === 'dark' ? 'dark' : 'light'
-    }
-    if (updates.colorCombo !== undefined) {
-      current.colorCombo = updates.colorCombo
-      const { primary, secondary } = parseColorCombo(updates.colorCombo)
-      current.primaryColor = primary
-      current.secondaryColor = secondary
     }
     await updateUserSettings(storage, current)
   }

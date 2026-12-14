@@ -113,19 +113,19 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).not.toContain('>Patch Notes<')
   })
 
-  it('should render the clean top header, bottom update strip, and readable dark theme styling', async () => {
+  it('should ignore theme=dark and render the single fixed Percentimate light design and update strip', async () => {
     const res = await app.request('/?email=player@company.com&forceHttps=true&theme=dark')
     expect(res.status).toBe(200)
     const html = await res.text()
 
-    expect(html).toContain('background-color: #121212')
+    expect(html).toContain('background-color: #ffffff')
+    expect(html).not.toContain('#121212')
     expect(html).toContain('.email-top')
     expect(html).toContain('.puzzle-subhead')
-    expect(html).toContain('#3b82f6')
     expect(html).toContain('.news-ticker-box')
     expect(html).toContain('.news-ticker-badge')
     expect(html).toContain('.news-ticker-link')
-    expect(html).toContain('color: #60a5fa')
+    expect(html).toContain('color: #2563eb')
     expect(html).toContain('background-color: #bfdbfe')
     expect(html).toContain('Read more')
     expect(html).toContain('/updates')
