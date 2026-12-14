@@ -5,6 +5,7 @@ import { addSubscriber, getUserEmail, extractDomain, recordUserActivity, getCowo
 import { renderAmpGame } from '../email'
 import {
   getSignupHtml,
+  resolveLandingPuzzle,
   getPrivacyPolicyHtml,
   getUpdatesHtml,
   getInvalidConfirmationHtml,
@@ -20,7 +21,8 @@ export function registerPageRoutes(app: Hono<{ Bindings: Bindings }>) {
     const isExplicitSignup = c.req.query('signup') === 'true' || c.req.query('subscribed') === 'true'
 
     if (!hasEmailParam || isExplicitSignup) {
-      return c.html(getSignupHtml(c))
+      const puzzle = await resolveLandingPuzzle(c)
+      return c.html(getSignupHtml(c, undefined, undefined, puzzle))
     }
 
     return renderAmpGame(c)
@@ -117,7 +119,8 @@ export function registerPageRoutes(app: Hono<{ Bindings: Bindings }>) {
 
   // Explicit Email Signup Landing Page route
   app.get('/signup', async (c) => {
-    return c.html(getSignupHtml(c))
+    const puzzle = await resolveLandingPuzzle(c)
+    return c.html(getSignupHtml(c, undefined, undefined, puzzle))
   })
 
   // Privacy Policy page route

@@ -396,5 +396,98 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       expect(kvCalls).toBe(0)
       expect(prompt.surveyId).toBe('snooze-alarm')
     })
+
+    it('serves Known & Survey Questions JSON/HTML catalog and supports survey reset (dev only, blocks inboxed.fun)', async () => {
+      // 1. JSON catalog endpoint on localhost
+      const apiRes = await app.request('http://localhost:8787/dev/api/questions')
+      expect(apiRes.status).toBe(200)
+      const apiData = (await apiRes.json()) as any
+      expect(apiData.success).toBe(true)
+      expect(apiData.minSubmissions).toBe(100)
+      expect(apiData.curated).toHaveLength(100)
+      expect(apiData.surveys).toHaveLength(100)
+      expect(apiData.counts).toMatchObject({
+        curated: 100,
+        surveys: 100,
+        total: 200,
+      })
+      expect(apiData.curated[0].id).toBe('sleep-plushie')
+      expect(apiData.surveys[0].surveyId).toBe('snooze-alarm')
+
+      // 2. HTML & raw catalog endpoints on localhost
+      const [qPageRes, qSubRes, sPageRes, qRawRes] = await Promise.all([
+        app.request('http://localhost:8787/dev/questions'),
+        app.request('http://localhost:8787/dev/page/questions'),
+        app.request('http://localhost:8787/dev/surveys'),
+        app.request('http://localhost:8787/dev/raw?page=questions'),
+      ])
+      expect(qPageRes.status).toBe(200)
+      expect(qSubRes.status).toBe(200)
+      expect(sPageRes.status).toBe(200)
+      expect(qRawRes.status).toBe(200)
+      expect(qRawRes.headers.get('content-type')).toContain('text/plain')
+
+      const qPageHtml = await qPageRes.text()
+      expect(qPageHtml).toContain('Percentimate Question Bank')
+      expect(qPageHtml).toContain('sleep-plushie')
+      expect(qPageHtml).toContain('snooze-alarm')
+      expect(qPageHtml).toContain('All (200)')
+      expect(qPageHtml).toContain('Known (100)')
+      expect(qPageHtml).toContain('Surveys (100)')
+
+      const sPageHtml = await sPageRes.text()
+      expect(sPageHtml).toContain('id="scope-surveys" class="scope-btn" data-scope="surveys" aria-pressed="true"')
+
+      // 3. Boost then reset survey votes
+      const surveyId = SURVEY_PROMPTS[0].surveyId
+      const boostRes = await app.request('http://localhost:8787/dev/api/surveys/boost', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ surveyId, count: 100, yesRatio: 0.65 }),
+      })
+      expect(boostRes.status).toBe(200)
+      const boostData = (await boostRes.json()) as any
+      expect(boostData.totalResponses).toBe(100)
+      expect(boostData.graduated).toBe(true)
+
+      const resetRes = await app.request('http://localhost:8787/dev/api/surveys/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ surveyId }),
+      })
+      expect(resetRes.status).toBe(200)
+      const resetData = (await resetRes.json()) as any
+      expect(resetData.success).toBe(true)
+      expect(resetData.surveyId).toBe(surveyId)
+      expect(resetData.totalResponses).toBe(0)
+      expect(resetData.graduated).toBe(false)
+
+      // 4. Preview environment allows /dev/questions with preview origin (not localhost:8787)
+      const previewOrigin = 'https://percentimate-prototype-email-game.teamify.workers.dev'
+      const previewRes = await app.request(`${previewOrigin}/dev/questions`, undefined, {
+        ENVIRONMENT: 'development',
+      } as any)
+      expect(previewRes.status).toBe(200)
+      const previewHtml = await previewRes.text()
+      expect(previewHtml).toContain(previewOrigin)
+      expect(previewHtml).not.toContain('http://localhost:8787')
+
+      // 5. Blocked on production host without ENVIRONMENT=development
+      const prodChecks = await Promise.all([
+        app.request('https://inboxed.fun/dev/api/questions'),
+        app.request('https://inboxed.fun/dev/questions'),
+        app.request('https://inboxed.fun/dev/page/questions'),
+        app.request('https://inboxed.fun/dev/surveys'),
+        app.request('https://inboxed.fun/dev/raw?page=questions'),
+        app.request('https://inboxed.fun/dev/api/surveys/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ surveyId }),
+        }),
+      ])
+      for (const r of prodChecks) {
+        expect(r.status).toBe(404)
+      }
+    })
   })
 })

@@ -7,7 +7,7 @@ export const SIGNUP_CSS = `*,
 }
 
 body {
-  font-family: "Helvetica Neue", Helvetica, Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   background-color: #ffffff;
   color: #18181b;
   min-height: 100vh;
@@ -113,6 +113,32 @@ li {
 
 .step-panel {
   width: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .step-panel:not([hidden]) {
+    animation: step-fade-in 0.18s ease-out both;
+  }
+
+  @keyframes step-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+.step-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  color: #0b57d0;
+  margin-bottom: 6px;
 }
 
 .question-heading {
@@ -627,6 +653,49 @@ li {
   flex-shrink: 0;
 }
 
+/* Inline Quick Subscribe Bar */
+.quick-subscribe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.quick-subscribe-copy {
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.inline-cta-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: #0b57d0;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.inline-cta-link:hover {
+  color: #0842a0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.inline-cta-link:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 /* State 2: Post-Game Leaderboard Tease + Subscribe CTA */
 .postgame-section {
   display: flex;
@@ -647,14 +716,12 @@ li {
   gap: 8px;
 }
 
-.lb-lock-pill {
+.lb-lock-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
   color: #0b57d0;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  padding: 2px 9px;
-  border-radius: 999px;
 }
 
 .lb-rank-callout {
@@ -777,6 +844,7 @@ li {
 
 .email-input {
   width: 100%;
+  min-height: 44px;
   padding: 10px 12px;
   border: 1.5px solid #d4d4d8;
   border-radius: 8px;
@@ -791,8 +859,12 @@ li {
 }
 
 .email-input:focus {
-  outline: none;
-  border-color: #18181b;
+  border-color: #0b57d0;
+}
+
+.email-input:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
 }
 
 .email-input:is(:user-invalid, .user-invalid-fallback) {
@@ -818,7 +890,7 @@ li {
 
 .btn-submit {
   padding: 10px 18px;
-  min-height: 42px;
+  min-height: 44px;
   background: #0b57d0;
   color: #ffffff;
   border: none;
@@ -905,9 +977,84 @@ li {
   color: #18181b;
 }
 
+.client-note a:focus-visible,
+.inline-link-btn:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* Updates / Patch Notes Strip */
+.news-ticker-container {
+  width: 100%;
+  margin: 22px 0 0;
+}
+
+.news-ticker-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 0;
+  background-color: transparent;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.news-ticker-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.news-ticker-label {
+  color: #0b57d0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  line-height: 1.3;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.news-ticker-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #111827;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.news-ticker-link {
+  color: #0b57d0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: underline;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.news-ticker-link:hover {
+  color: #0842a0;
+}
+
+.news-ticker-link:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 /* Footer */
 .footer-text {
-  margin-top: 28px;
+  margin-top: 20px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 14px 16px;
@@ -969,7 +1116,7 @@ li {
 
 .footer-col-list a:focus-visible,
 .footer-link-btn:focus-visible {
-  outline: 2px solid #18181b;
+  outline: 2px solid #0b57d0;
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -1076,6 +1223,15 @@ li {
   .input-row {
     flex-direction: row;
     align-items: flex-start;
+  }
+}
+
+@media (pointer: coarse) {
+  .email-input,
+  .btn-pill,
+  .btn-submit,
+  .survey-option {
+    min-height: 48px;
   }
 }
 `;
@@ -1110,7 +1266,7 @@ export const SIGNUP_HTML = `<!doctype html>
 }
 
 body {
-  font-family: "Helvetica Neue", Helvetica, Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   background-color: #ffffff;
   color: #18181b;
   min-height: 100vh;
@@ -1216,6 +1372,32 @@ li {
 
 .step-panel {
   width: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .step-panel:not([hidden]) {
+    animation: step-fade-in 0.18s ease-out both;
+  }
+
+  @keyframes step-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+.step-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  color: #0b57d0;
+  margin-bottom: 6px;
 }
 
 .question-heading {
@@ -1730,6 +1912,49 @@ li {
   flex-shrink: 0;
 }
 
+/* Inline Quick Subscribe Bar */
+.quick-subscribe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.quick-subscribe-copy {
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.inline-cta-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: #0b57d0;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.inline-cta-link:hover {
+  color: #0842a0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.inline-cta-link:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 /* State 2: Post-Game Leaderboard Tease + Subscribe CTA */
 .postgame-section {
   display: flex;
@@ -1750,14 +1975,12 @@ li {
   gap: 8px;
 }
 
-.lb-lock-pill {
+.lb-lock-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
   color: #0b57d0;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  padding: 2px 9px;
-  border-radius: 999px;
 }
 
 .lb-rank-callout {
@@ -1880,6 +2103,7 @@ li {
 
 .email-input {
   width: 100%;
+  min-height: 44px;
   padding: 10px 12px;
   border: 1.5px solid #d4d4d8;
   border-radius: 8px;
@@ -1894,8 +2118,12 @@ li {
 }
 
 .email-input:focus {
-  outline: none;
-  border-color: #18181b;
+  border-color: #0b57d0;
+}
+
+.email-input:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
 }
 
 .email-input:is(:user-invalid, .user-invalid-fallback) {
@@ -1921,7 +2149,7 @@ li {
 
 .btn-submit {
   padding: 10px 18px;
-  min-height: 42px;
+  min-height: 44px;
   background: #0b57d0;
   color: #ffffff;
   border: none;
@@ -2008,9 +2236,84 @@ li {
   color: #18181b;
 }
 
+.client-note a:focus-visible,
+.inline-link-btn:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* Updates / Patch Notes Strip */
+.news-ticker-container {
+  width: 100%;
+  margin: 22px 0 0;
+}
+
+.news-ticker-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 0;
+  background-color: transparent;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.news-ticker-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.news-ticker-label {
+  color: #0b57d0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  line-height: 1.3;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.news-ticker-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #111827;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.news-ticker-link {
+  color: #0b57d0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: underline;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.news-ticker-link:hover {
+  color: #0842a0;
+}
+
+.news-ticker-link:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 /* Footer */
 .footer-text {
-  margin-top: 28px;
+  margin-top: 20px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 14px 16px;
@@ -2072,7 +2375,7 @@ li {
 
 .footer-col-list a:focus-visible,
 .footer-link-btn:focus-visible {
-  outline: 2px solid #18181b;
+  outline: 2px solid #0b57d0;
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -2179,6 +2482,15 @@ li {
   .input-row {
     flex-direction: row;
     align-items: flex-start;
+  }
+}
+
+@media (pointer: coarse) {
+  .email-input,
+  .btn-pill,
+  .btn-submit,
+  .survey-option {
+    min-height: 48px;
   }
 }</style>
 </head>
@@ -2240,6 +2552,7 @@ li {
       <!-- Step 2: Crowdsourced Survey Loop -->
       <div id="demo-step2-panel" class="step-panel" hidden>
         <form id="demo-survey-form" class="survey-form" novalidate>
+          <p class="step-eyebrow">Quick survey &middot; unlocks your result</p>
           <fieldset class="survey-fieldset">
             <legend id="demo-step2-heading" class="question-heading" tabindex="-1">{{SURVEY_QUESTION}}</legend>
             <div class="survey-options" id="demo-survey-options">
@@ -2341,6 +2654,11 @@ li {
           </div>
         </div>
       </div>
+
+      <div class="quick-subscribe-bar">
+        <span class="quick-subscribe-copy">New question every weekday at 9am PT in your inbox.</span>
+        <button type="button" class="inline-cta-link" id="quick-subscribe-btn">Get daily emails &rarr;</button>
+      </div>
     </section>
 
     <!-- State 2: Leaderboard Tease + Subscribe CTA (revealed on finish, or via explicit signup link) -->
@@ -2348,7 +2666,7 @@ li {
       <div class="leaderboard-tease" id="leaderboard-tease" hidden>
         <div class="lb-head">
           <h2 class="leaderboard-heading">Today's Leaderboard</h2>
-          <span class="lb-lock-pill">Sign up to join</span>
+          <span class="lb-lock-label">Sign up to join</span>
         </div>
         <div class="lb-tabs lb-tabs-demo" aria-hidden="true">
           <span class="lb-tab active">Global</span>
@@ -2405,6 +2723,16 @@ li {
       </p>
     </section>
 
+    <section class="news-ticker-container" aria-label="Latest update">
+      <div class="news-ticker-box">
+        <div class="news-ticker-content">
+          <span class="news-ticker-label">Update</span>
+          <span class="news-ticker-text">{{UPDATE_TEASER}}</span>
+        </div>
+        <a href="/updates" class="news-ticker-link">Read more</a>
+      </div>
+    </section>
+
     <footer class="footer-text">
       <div class="footer-col">
         <h2 class="footer-col-title">Inboxed</h2>
@@ -2417,6 +2745,7 @@ li {
         <h2 class="footer-col-title">Resources</h2>
         <ul class="footer-col-list" role="list">
           <li><a href="https://amp.dev/support/faq/email-support/" target="_blank" rel="noopener noreferrer">Supported Clients</a></li>
+          <li><a href="/updates">Updates</a></li>
           <li><a href="/privacy">Privacy Policy</a></li>
         </ul>
       </div>
@@ -2576,18 +2905,21 @@ li {
       const postgameSection = document.getElementById('postgame-section');
       const howToPlaySection = document.getElementById('how-to-play-section');
       const footerSubBtn = document.getElementById('footer-subscribe-btn');
+      const quickSubBtn = document.getElementById('quick-subscribe-btn');
 
-      if (footerSubBtn && postgameSection) {
-        footerSubBtn.addEventListener('click', () => {
-          postgameSection.hidden = false;
-          const emailEl = document.getElementById('email-input');
-          postgameSection.scrollIntoView({
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-            block: 'nearest',
-          });
-          emailEl?.focus({ preventScroll: true });
+      const revealSubscribeForm = () => {
+        if (!postgameSection) return;
+        postgameSection.hidden = false;
+        const emailEl = document.getElementById('email-input');
+        postgameSection.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          block: 'nearest',
         });
-      }
+        emailEl?.focus({ preventScroll: true });
+      };
+
+      footerSubBtn?.addEventListener('click', revealSubscribeForm);
+      quickSubBtn?.addEventListener('click', revealSubscribeForm);
 
       const signupForm = document.getElementById('signup-form');
       if (signupForm) {

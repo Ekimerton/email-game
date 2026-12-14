@@ -473,3 +473,24 @@ export async function seedSurveyVotes(
 
   return updated
 }
+
+export async function resetSurveyVotes(
+  kv: StorageBackend,
+  surveyId: string
+): Promise<SurveyTally> {
+  const cleanId = String(surveyId || '').trim()
+  const prompt = getSurveyPromptById(cleanId)
+  if (!prompt) {
+    throw new Error(`Unknown survey prompt: ${cleanId}`)
+  }
+
+  const surveyKey = `${SURVEY_KEY_PREFIX}${cleanId}`
+  const reset = await withKeyLock(surveyKey, async () => {
+    const empty = createEmptyTally(prompt)
+    await kvPut(kv, surveyKey, empty)
+    return empty
+  })
+
+  await removeGraduatedSurveyId(kv, cleanId)
+  return reset
+}

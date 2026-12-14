@@ -58,6 +58,7 @@
       }
     ],
     "vars": {
+      "ENVIRONMENT": "development",
       "PUBLIC_HTTPS_URL": "https://percentimate-prototype-email-game.teamify.workers.dev",
       "SENDER_EMAIL": "Inboxed <game@inboxed.fun>",
       "MAILGUN_DOMAIN": "inboxed.fun",

@@ -7,7 +7,14 @@ import {
   parsePercentGuess,
   computeSpectrumGeometry,
   formatShortDate,
+  getPuzzleDateForSendCron,
+  LAUNCH_DATE,
+  resolveDailyAssignment,
+  seedSurveyVotes,
+  resetSurveyVotes,
+  SURVEY_PROMPTS,
 } from '../src/game'
+import { MEMORY_STORE } from '../src/core'
 import { app, getFallbackHtml, renderConfirmationEmailHtml, renderConfirmationEmailText, buildPuzzleEmailContent } from '../src/index'
 import { EMAIL_HTML } from '../src/email'
 
@@ -259,6 +266,38 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(homeHtml).not.toContain('data-puzzle-id="124"')
     expect(futureHomeHtml).not.toContain('data-puzzle-id="124"')
     expect(futureHomeHtml).toContain(`data-puzzle-id="${currentPuzzle.id}"`)
+  })
+
+  it('should serve live crowdsourced D1 assignment and polished UI elements on GET /', async () => {
+    const liveDate = getPuzzleDateForSendCron(new Date())
+    const effectiveDate = liveDate < LAUNCH_DATE ? LAUNCH_DATE : liveDate
+    const livePuzzle = getDailyPuzzle(effectiveDate, { isDev: false })
+    const assignmentKey = `pct:assignment:${livePuzzle.id}`
+    const targetSurvey = SURVEY_PROMPTS[1]
+
+    MEMORY_STORE.delete(assignmentKey)
+    try {
+      await seedSurveyVotes(undefined, targetSurvey.surveyId, 100, 0.72)
+      const assigned = await resolveDailyAssignment(undefined, effectiveDate, { isDev: false })
+      expect(assigned.questionType).toBe('crowdsourced')
+      expect(assigned.question).toBe(targetSurvey.estimationQuestion)
+
+      const res = await app.request('/')
+      expect(res.status).toBe(200)
+      const html = await res.text()
+      expect(html).toContain(targetSurvey.estimationQuestion)
+      expect(html).toContain('class="quick-subscribe-bar"')
+      expect(html).toContain('id="quick-subscribe-btn"')
+      expect(html).toContain('class="news-ticker-container"')
+      expect(html).toContain('Puzzles will now only send on weekdays + streak updates!')
+      expect(html).toContain('href="/updates"')
+      expect(html).toContain('class="lb-lock-label"')
+      expect(html).not.toContain('class="lb-lock-pill"')
+      expect(html).toContain('class="step-eyebrow"')
+    } finally {
+      MEMORY_STORE.delete(assignmentKey)
+      await resetSurveyVotes(undefined, targetSurvey.surveyId)
+    }
   })
 
   it('should include optional Gmail demo dialog with demo-4 video and 16px input styling to avoid iOS zoom', async () => {
@@ -742,6 +781,8 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       expect(html).toContain('data-page="fallback"')
       expect(html).toContain('data-page="invalid"')
       expect(html).toContain('data-page="privacy"')
+      expect(html).toContain('data-page="questions"')
+      expect(html).toContain('/dev/page/questions')
       expect(html).toContain('/dev/dashboard')
 
       const p1DevRes = await app.request('http://localhost:8787/dev?puzzle=1')

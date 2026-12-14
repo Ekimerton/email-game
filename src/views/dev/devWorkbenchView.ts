@@ -173,6 +173,7 @@ export function getDevWorkbenchHtml(params: {
       <button type="button" class="page-tab-btn" data-page="invalid">⚠️ Invalid / Expired Token</button>
       <button type="button" class="page-tab-btn" data-page="privacy">🔒 Privacy Policy</button>
       <button type="button" class="page-tab-btn" data-page="updates">📢 Updates &amp; Patch Notes</button>
+      <button type="button" class="page-tab-btn" data-page="questions">📚 Questions &amp; Surveys</button>
       <a href="/dev/dashboard" target="_blank" class="page-tab-btn" style="text-decoration: none; display: inline-flex; align-items: center; color: #38bdf8; font-weight: 700;">📊 Live Dashboard ↗</a>
       <button type="button" class="page-tab-btn" data-page="brand">🎨 Brand Assets</button>
     </div>
@@ -202,7 +203,8 @@ export function getDevWorkbenchHtml(params: {
 
         <div id="signup-variants-group" style="display: none; align-items: center; gap: 4px;">
           <span style="font-size: 11px; font-weight: 600; color: #64748b; margin-right: 4px;">State:</span>
-          <button type="button" class="sub-switch-btn active" onclick="setSignupVariant('default', this)">Form</button>
+          <button type="button" class="sub-switch-btn active" onclick="setSignupVariant('playable', this)">Playable (Default)</button>
+          <button type="button" class="sub-switch-btn" onclick="setSignupVariant('default', this)">Form</button>
           <button type="button" class="sub-switch-btn" onclick="setSignupVariant('pending', this)">Check Email (Pending)</button>
           <button type="button" class="sub-switch-btn" onclick="setSignupVariant('subscribed', this)">Subscribed</button>
         </div>
@@ -249,7 +251,10 @@ export function getDevWorkbenchHtml(params: {
           <strong id="survey-modal-title" style="font-size: 15px;">Crowdsourced Survey Pool (100-vote threshold)</strong>
           <div style="font-size: 12px; color: #64748b;">Surveys unlock for future puzzle days once at least 100 unique submissions arrive.</div>
         </div>
-        <button type="button" id="close-survey-modal" class="btn-dev btn-secondary">Close</button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <a href="/dev/questions?tab=surveys" target="_blank" rel="noopener noreferrer" class="btn-dev btn-secondary">Open full page ↗</a>
+          <button type="button" id="close-survey-modal" class="btn-dev btn-secondary">Close</button>
+        </div>
       </div>
       <div id="survey-modal-body" class="survey-modal-body">Loading surveys...</div>
     </div>
@@ -263,7 +268,7 @@ export function getDevWorkbenchHtml(params: {
     var currentPuzzle = '${encodedPuzzle}';
     var currentPage = 'game';
     var currentViewMode = 'preview';
-    var currentSignupVariant = 'default';
+    var currentSignupVariant = 'playable';
 
     var PAGE_DEFS = {
       game: {
@@ -334,6 +339,12 @@ export function getDevWorkbenchHtml(params: {
         badge: 'Changelog',
         url: '/dev/page/updates'
       },
+      questions: {
+        title: '📚 Known Questions &amp; Survey Pool',
+        desc: 'Browse all 100 curated percentage estimation questions and 100 crowdsourced Yes/No survey prompts.',
+        badge: 'Catalog',
+        url: '/dev/page/questions'
+      },
       brand: {
         title: '🎨 Brand Assets (Favicon & Social Share Cards)',
         desc: 'Master favicon and social share assets.',
@@ -368,8 +379,12 @@ export function getDevWorkbenchHtml(params: {
       document.getElementById('signup-variants-group').style.display = def.hasSignupVariants ? 'flex' : 'none';
 
       var targetUrl = def.url;
-      if (pageKey === 'signup' && currentSignupVariant !== 'default') {
-        targetUrl += '&' + currentSignupVariant + '=true';
+      if (pageKey === 'signup') {
+        if (currentSignupVariant === 'playable') {
+          targetUrl = '/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate;
+        } else if (currentSignupVariant !== 'default') {
+          targetUrl += '&' + currentSignupVariant + '=true';
+        }
       }
 
       var iframe = document.getElementById('preview-iframe');
@@ -389,8 +404,11 @@ export function getDevWorkbenchHtml(params: {
       });
       if (btn) btn.classList.add('active');
 
-      var targetUrl = '/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate + '&email=' + currentEmail;
-      if (variant !== 'default') {
+      var targetUrl = '/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate;
+      if (variant !== 'playable') {
+        targetUrl += '&email=' + currentEmail;
+      }
+      if (variant !== 'default' && variant !== 'playable') {
         targetUrl += '&' + variant + '=true';
       }
 
@@ -423,8 +441,14 @@ export function getDevWorkbenchHtml(params: {
 
       try {
         var url = '/dev/raw?page=' + pageKey + '&puzzle=' + currentPuzzle + '&email=' + currentEmail + '&date=' + currentDate;
-        if (pageKey === 'signup' && currentSignupVariant !== 'default') {
-          url += '&' + currentSignupVariant + '=true';
+        if (pageKey === 'signup') {
+          url = '/dev/raw?page=signup&puzzle=' + currentPuzzle + '&date=' + currentDate;
+          if (currentSignupVariant !== 'playable') {
+            url += '&email=' + currentEmail;
+          }
+          if (currentSignupVariant !== 'default' && currentSignupVariant !== 'playable') {
+            url += '&' + currentSignupVariant + '=true';
+          }
         }
         var res = await fetch(url);
         var text = await res.text();
@@ -564,7 +588,7 @@ export function getDevWorkbenchHtml(params: {
           return;
         }
         surveyModalBody.replaceChildren();
-        data.surveys.slice(0, 15).forEach(function(s) {
+        data.surveys.forEach(function(s) {
           var row = document.createElement('div');
           row.className = 'survey-item-row';
 

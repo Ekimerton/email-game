@@ -125,6 +125,7 @@ export function syncAllViews() {
   syncView('dev', 'devWorkbench', 'DEV_WORKBENCH')
   syncView('dev', 'devSubscribers', 'DEV_SUBSCRIBERS')
   syncView('dev', 'devDashboard', 'DEV_DASHBOARD')
+  syncView('dev', 'devQuestions', 'DEV_QUESTIONS')
 }
 
 syncAllViews()

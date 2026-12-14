@@ -80,6 +80,7 @@
       <!-- Step 2: Crowdsourced Survey Loop -->
       <div id="demo-step2-panel" class="step-panel" hidden>
         <form id="demo-survey-form" class="survey-form" novalidate>
+          <p class="step-eyebrow">Quick survey &middot; unlocks your result</p>
           <fieldset class="survey-fieldset">
             <legend id="demo-step2-heading" class="question-heading" tabindex="-1">{{SURVEY_QUESTION}}</legend>
             <div class="survey-options" id="demo-survey-options">
@@ -181,6 +182,11 @@
           </div>
         </div>
       </div>
+
+      <div class="quick-subscribe-bar">
+        <span class="quick-subscribe-copy">New question every weekday at 9am PT in your inbox.</span>
+        <button type="button" class="inline-cta-link" id="quick-subscribe-btn">Get daily emails &rarr;</button>
+      </div>
     </section>
 
     <!-- State 2: Leaderboard Tease + Subscribe CTA (revealed on finish, or via explicit signup link) -->
@@ -188,7 +194,7 @@
       <div class="leaderboard-tease" id="leaderboard-tease" hidden>
         <div class="lb-head">
           <h2 class="leaderboard-heading">Today's Leaderboard</h2>
-          <span class="lb-lock-pill">Sign up to join</span>
+          <span class="lb-lock-label">Sign up to join</span>
         </div>
         <div class="lb-tabs lb-tabs-demo" aria-hidden="true">
           <span class="lb-tab active">Global</span>
@@ -245,6 +251,16 @@
       </p>
     </section>
 
+    <section class="news-ticker-container" aria-label="Latest update">
+      <div class="news-ticker-box">
+        <div class="news-ticker-content">
+          <span class="news-ticker-label">Update</span>
+          <span class="news-ticker-text">{{UPDATE_TEASER}}</span>
+        </div>
+        <a href="/updates" class="news-ticker-link">Read more</a>
+      </div>
+    </section>
+
     <footer class="footer-text">
       <div class="footer-col">
         <h2 class="footer-col-title">Inboxed</h2>
@@ -257,6 +273,7 @@
         <h2 class="footer-col-title">Resources</h2>
         <ul class="footer-col-list" role="list">
           <li><a href="https://amp.dev/support/faq/email-support/" target="_blank" rel="noopener noreferrer">Supported Clients</a></li>
+          <li><a href="/updates">Updates</a></li>
           <li><a href="/privacy">Privacy Policy</a></li>
         </ul>
       </div>
@@ -416,18 +433,21 @@
       const postgameSection = document.getElementById('postgame-section');
       const howToPlaySection = document.getElementById('how-to-play-section');
       const footerSubBtn = document.getElementById('footer-subscribe-btn');
+      const quickSubBtn = document.getElementById('quick-subscribe-btn');
 
-      if (footerSubBtn && postgameSection) {
-        footerSubBtn.addEventListener('click', () => {
-          postgameSection.hidden = false;
-          const emailEl = document.getElementById('email-input');
-          postgameSection.scrollIntoView({
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-            block: 'nearest',
-          });
-          emailEl?.focus({ preventScroll: true });
+      const revealSubscribeForm = () => {
+        if (!postgameSection) return;
+        postgameSection.hidden = false;
+        const emailEl = document.getElementById('email-input');
+        postgameSection.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          block: 'nearest',
         });
-      }
+        emailEl?.focus({ preventScroll: true });
+      };
+
+      footerSubBtn?.addEventListener('click', revealSubscribeForm);
+      quickSubBtn?.addEventListener('click', revealSubscribeForm);
 
       const signupForm = document.getElementById('signup-form');
       if (signupForm) {

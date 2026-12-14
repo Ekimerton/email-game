@@ -435,6 +435,9 @@ export function getDevDashboardPageHtml(params: DevDashboardViewParams): string 
         <button type="button" id="refresh-btn" class="btn btn-primary" onclick="refreshData()" title="Fetch latest production numbers">
           <span id="refresh-icon">🔄</span> Refresh Live
         </button>
+        <a href="/dev/questions" class="btn btn-secondary" title="Browse all known &amp; survey questions">
+          📚 Questions Bank
+        </a>
         <a href="/dev" class="btn btn-secondary" title="Go to UI &amp; Email Preview Workbench">
           🎨 UI Preview Workbench
         </a>

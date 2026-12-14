@@ -1,14 +1,49 @@
+import type { DailyAssignment } from '../../core'
 import {
   getDailyPuzzle,
   getPuzzleDateForSendCron,
   formatShortDate,
   escapeHtml,
   LAUNCH_DATE,
+  resolveDailyAssignment,
+  resolvePuzzleMeta,
   SURVEY_PROMPTS,
+  type DailyPuzzle,
 } from '../../game'
+import { LATEST_UPDATE } from '../updates/updatesData'
 import { SIGNUP_HTML } from './signupTemplate'
 
-export function getSignupHtml(c: any, dateOverride?: string, nowOverride?: Date): string {
+export async function resolveLandingPuzzle(c: any): Promise<DailyAssignment> {
+  const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+  const puzzleParam = c?.req?.query ? (c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')) : undefined
+  const dateParam = c?.req?.query ? c.req.query('date') : undefined
+
+  const liveDate = getPuzzleDateForSendCron(new Date(), cronStr)
+  const liveEffectiveDate = (!liveDate || liveDate < LAUNCH_DATE) ? LAUNCH_DATE : liveDate
+  const liveMeta = resolvePuzzleMeta(liveEffectiveDate, { isDev: false })
+
+  let chosenTarget: string = liveEffectiveDate
+  if (puzzleParam || dateParam) {
+    const requestedTarget = String(puzzleParam || dateParam)
+    const isNumericPuzzle = Boolean(puzzleParam && /^#?\d+$/.test(String(puzzleParam).trim()))
+    const effectiveTarget = (!isNumericPuzzle && requestedTarget < LAUNCH_DATE)
+      ? LAUNCH_DATE
+      : requestedTarget
+    const requestedMeta = resolvePuzzleMeta(effectiveTarget, { isDev: false })
+    if (Number(requestedMeta.id) <= Number(liveMeta.id)) {
+      chosenTarget = isNumericPuzzle ? requestedMeta.id : effectiveTarget
+    }
+  }
+
+  return resolveDailyAssignment(c?.env, chosenTarget, { isDev: false })
+}
+
+export function getSignupHtml(
+  c: any,
+  dateOverride?: string,
+  nowOverride?: Date,
+  puzzleOverride?: DailyPuzzle | DailyAssignment
+): string {
   const queryEmail = c?.req?.query ? (c.req.query('email') || '') : ''
   const isSubscribed = c?.req?.query ? (c.req.query('subscribed') === 'true') : false
   const isPending = c?.req?.query ? (c.req.query('pending') === 'true') : false
@@ -27,30 +62,39 @@ export function getSignupHtml(c: any, dateOverride?: string, nowOverride?: Date)
 
   // Landing page always shows the normal-track live puzzle (never dev prescreen track and never future puzzles).
   // For dates prior to official launch (LAUNCH_DATE = '2026-09-28'), showcase the launch puzzle (Puzzle #1).
-  const liveDate = getPuzzleDateForSendCron(nowOverride || new Date(), cronStr)
-  const liveEffectiveDate = (!liveDate || (liveDate < LAUNCH_DATE && !dateOverride && !nowOverride))
-    ? LAUNCH_DATE
-    : liveDate
-  const livePuzzle = getDailyPuzzle(liveEffectiveDate, { isDev: false })
-
-  let puzzle = livePuzzle
-  if (dateOverride) {
-    puzzle = getDailyPuzzle(dateOverride, { isDev: false })
-  } else if (!nowOverride && (puzzleParam || dateParam)) {
-    const requestedTarget = puzzleParam || dateParam
-    const isNumericPuzzle = Boolean(puzzleParam && /^#?\d+$/.test(String(puzzleParam).trim()))
-    const effectiveTarget = (!isNumericPuzzle && String(requestedTarget) < LAUNCH_DATE)
+  let puzzle: DailyPuzzle | DailyAssignment
+  if (puzzleOverride) {
+    puzzle = puzzleOverride
+  } else {
+    const liveDate = getPuzzleDateForSendCron(nowOverride || new Date(), cronStr)
+    const liveEffectiveDate = (!liveDate || (liveDate < LAUNCH_DATE && !dateOverride && !nowOverride))
       ? LAUNCH_DATE
-      : requestedTarget
-    const requested = getDailyPuzzle(effectiveTarget, { isDev: false })
-    if (Number(requested.id) <= Number(livePuzzle.id)) {
-      puzzle = requested
+      : liveDate
+    const livePuzzle = getDailyPuzzle(liveEffectiveDate, { isDev: false })
+
+    puzzle = livePuzzle
+    if (dateOverride) {
+      puzzle = getDailyPuzzle(dateOverride, { isDev: false })
+    } else if (!nowOverride && (puzzleParam || dateParam)) {
+      const requestedTarget = puzzleParam || dateParam
+      const isNumericPuzzle = Boolean(puzzleParam && /^#?\d+$/.test(String(puzzleParam).trim()))
+      const effectiveTarget = (!isNumericPuzzle && String(requestedTarget) < LAUNCH_DATE)
+        ? LAUNCH_DATE
+        : requestedTarget
+      const requested = getDailyPuzzle(effectiveTarget, { isDev: false })
+      if (Number(requested.id) <= Number(livePuzzle.id)) {
+        puzzle = requested
+      }
     }
   }
 
   const puzzleNum = Math.max(1, parseInt(puzzle.id, 10) || 1)
   const surveyPrompt = SURVEY_PROMPTS[(puzzleNum - 1) % SURVEY_PROMPTS.length]
   const shortDate = formatShortDate(puzzle.date)
+  const updateTeaser =
+    LATEST_UPDATE?.title === 'Now weekdays only (Mon–Fri) + streak updates!'
+      ? 'Puzzles will now only send on weekdays + streak updates!'
+      : (LATEST_UPDATE?.title || 'Puzzles will now only send on weekdays + streak updates!')
 
   let statusContent = `
         <form id="signup-form" class="signup-form" method="POST" action="/api/subscribe">
@@ -67,6 +111,10 @@ export function getSignupHtml(c: any, dateOverride?: string, nowOverride?: Date)
                 value="${safeEmail}"
                 required
                 autocomplete="email"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                enterkeyhint="done"
                 aria-invalid="false"
                 aria-describedby="email-hint"
                 data-error="email-error"
@@ -110,6 +158,7 @@ export function getSignupHtml(c: any, dateOverride?: string, nowOverride?: Date)
     .replaceAll('{{SURVEY_ID}}', escapeHtml(surveyPrompt.surveyId))
     .replaceAll('{{SURVEY_QUESTION}}', escapeHtml(surveyPrompt.surveyQuestion))
     .replaceAll('{{DATA_SOURCE}}', escapeHtml(puzzle.sourceLabel))
+    .replaceAll('{{UPDATE_TEASER}}', escapeHtml(updateTeaser))
     .replace('{{STATUS_CONTENT}}', statusContent)
     .replace('{{SUBSCRIBE_HIDDEN}}', explicitSignup ? '' : 'hidden')
     .replace('{{HOW_TO_PLAY_HIDDEN}}', (isPending || isSubscribed) ? 'hidden' : '')
