@@ -267,22 +267,25 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       expect(nextPrompt.surveyId).not.toBe(targetPrompt.surveyId)
     })
 
-    it('backfills sourceUrl on legacy cached curated assignments in storage', async () => {
+    it('syncs sourceLabel and sourceUrl on legacy cached curated assignments while preserving historical actualPercent', async () => {
       const legacy = {
         id: '71',
         date: '2026-12-14',
         questionType: 'curated',
-        questionId: CURATED_QUESTIONS[70].id,
-        question: CURATED_QUESTIONS[70].question,
-        actualPercent: CURATED_QUESTIONS[70].actualPercent,
-        sourceLabel: CURATED_QUESTIONS[70].sourceLabel,
+        questionId: CURATED_QUESTIONS[0].id,
+        question: CURATED_QUESTIONS[0].question,
+        actualPercent: 41,
+        sourceLabel: 'Data collected from 2024 Sleep Foundation Survey',
         assignedAt: '2026-12-14T00:00:00.000Z',
       }
-      MEMORY_STORE.set('pct:assignment:71', JSON.stringify(legacy))
+      MEMORY_STORE.set('pct:assignment:71', legacy)
 
       const hydrated = await resolveDailyAssignment(undefined, '71')
       expect(hydrated.questionType).toBe('curated')
-      expect(hydrated.sourceUrl).toBe(CURATED_QUESTIONS[70].sourceUrl)
+      expect(hydrated.questionId).toBe(CURATED_QUESTIONS[0].id)
+      expect(hydrated.sourceLabel).toBe(CURATED_QUESTIONS[0].sourceLabel)
+      expect(hydrated.sourceUrl).toBe(CURATED_QUESTIONS[0].sourceUrl)
+      expect(hydrated.actualPercent).toBe(41)
     })
   })
 

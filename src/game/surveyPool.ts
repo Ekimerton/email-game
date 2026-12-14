@@ -299,11 +299,12 @@ function hydrateAssignment(raw: any, fallbackId: string, effectiveDate: string):
     id: String(raw.id || fallbackId),
     date: effectiveDate,
   }
-  if (hydrated.questionType === 'curated' && !hydrated.sourceUrl) {
+  if (hydrated.questionType === 'curated') {
     const matched = CURATED_QUESTIONS.find(
       (q) => q.id === hydrated.questionId || q.question === hydrated.question
     )
     if (matched) {
+      hydrated.sourceLabel = matched.sourceLabel
       hydrated.sourceUrl = matched.sourceUrl
     }
   }
