@@ -259,7 +259,7 @@ export async function selectSurveyForUser(
   const userKey = `${USER_SURVEYS_KEY_PREFIX}${cleanEmail}`
   const surveyKeys = SURVEY_PROMPTS.map((s) => `${SURVEY_KEY_PREFIX}${s.surveyId}`)
 
-  const batch = await kvGetMany(kv, [userKey, ...surveyKeys])
+  const batch = await kvGetMany(kv, [userKey, ...surveyKeys], { skipKvFallback: true })
   const rawAnswered = batch.get(userKey)
   const answeredSet = new Set<string>(Array.isArray(rawAnswered) ? rawAnswered.map(String) : [])
 
@@ -328,7 +328,8 @@ export async function resolveDailyAssignment(
     if (graduatedIds.length > 0) {
       const tallyMap = await kvGetMany(
         kv,
-        graduatedIds.map((id) => `${SURVEY_KEY_PREFIX}${id}`)
+        graduatedIds.map((id) => `${SURVEY_KEY_PREFIX}${id}`),
+        { skipKvFallback: true }
       )
 
       for (const sId of graduatedIds) {
@@ -398,7 +399,7 @@ export async function resolveDailyAssignment(
 
 export async function getSurveyPoolSummary(kv: StorageBackend): Promise<SurveyPoolSummaryItem[]> {
   const keys = SURVEY_PROMPTS.map((s) => `${SURVEY_KEY_PREFIX}${s.surveyId}`)
-  const batch = await kvGetMany(kv, keys)
+  const batch = await kvGetMany(kv, keys, { skipKvFallback: true })
 
   return SURVEY_PROMPTS.map((prompt) => {
     const raw = batch.get(`${SURVEY_KEY_PREFIX}${prompt.surveyId}`)

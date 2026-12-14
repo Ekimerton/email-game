@@ -67,12 +67,36 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       expect(parsePercentGuess(null)).toBeNull()
     })
 
-    it('ensures zero apostrophes in surveyQuestion and sourceLabel for AMP Mustache safety', () => {
+    it('validates 100-item curated and crowdsourced banks for uniqueness, bounds, and AMP Mustache safety', () => {
+      expect(CURATED_QUESTIONS).toHaveLength(100)
+      const curatedIds = new Set<string>()
       for (const q of CURATED_QUESTIONS) {
+        expect(q.id.length).toBeGreaterThan(0)
+        expect(curatedIds.has(q.id)).toBe(false)
+        curatedIds.add(q.id)
+        expect(q.question.endsWith('?')).toBe(true)
+        expect(Number.isInteger(q.actualPercent)).toBe(true)
+        expect(q.actualPercent).toBeGreaterThanOrEqual(0)
+        expect(q.actualPercent).toBeLessThanOrEqual(100)
+        expect(q.sourceLabel.startsWith('Data collected from ')).toBe(true)
+        expect(q.question).not.toContain("'")
+        expect(q.question).not.toContain('"')
         expect(q.sourceLabel).not.toContain("'")
+        expect(q.sourceLabel).not.toContain('"')
       }
+
+      expect(SURVEY_PROMPTS).toHaveLength(100)
+      const surveyIds = new Set<string>()
       for (const s of SURVEY_PROMPTS) {
+        expect(s.surveyId.length).toBeGreaterThan(0)
+        expect(surveyIds.has(s.surveyId)).toBe(false)
+        surveyIds.add(s.surveyId)
+        expect(s.surveyQuestion.endsWith('?')).toBe(true)
+        expect(s.estimationQuestion.endsWith('?')).toBe(true)
         expect(s.surveyQuestion).not.toContain("'")
+        expect(s.surveyQuestion).not.toContain('"')
+        expect(s.estimationQuestion).not.toContain("'")
+        expect(s.estimationQuestion).not.toContain('"')
       }
     })
   })
@@ -345,6 +369,32 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       const boost100Data = (await boost100.json()) as any
       expect(boost100Data.totalResponses).toBe(100)
       expect(boost100Data.graduated).toBe(true)
+    })
+
+    it('selects from 100-item survey pool via D1 without fanning out to legacy KV fallback reads', async () => {
+      let kvCalls = 0
+      const mockDb = {
+        prepare: () => ({
+          bind: (..._args: any[]) => ({
+            all: async () => ({ results: [] }),
+          }),
+        }),
+      }
+      const mockKv = {
+        get: async () => {
+          kvCalls += 1
+          return null
+        },
+      }
+
+      const prompt = await selectSurveyForUser(
+        { DB: mockDb, GAME_STATE_KV: mockKv } as any,
+        'd1-user@example.com',
+        '1'
+      )
+
+      expect(kvCalls).toBe(0)
+      expect(prompt.surveyId).toBe('snooze-alarm')
     })
   })
 })
