@@ -5,6 +5,8 @@ import path from 'path'
 import { EMAIL_HTML } from '../src/email'
 import { MEMORY_STORE } from '../src/core'
 
+import { recordSurveyVote, SURVEY_PROMPTS, MIN_SURVEY_SUBMISSIONS, CROWDSOURCED_SOURCE_LABEL } from '../src/game'
+
 async function assertValidAmpEmail(html: string, label: string) {
   const validator = await amphtmlValidator.getInstance()
   const result = validator.validateString(html, 'AMP4EMAIL')
@@ -34,8 +36,11 @@ describe('AMP HTML Validation', () => {
 
   it('should validate Step 1 rendered GET /?email=... HTML as valid AMP4EMAIL', async () => {
     const { app } = await import('../src/index')
-    const res = await app.request('/?email=amp-step1@company.com&forceHttps=true')
+    const res = await app.request('/?email=amp-step1@company.com&puzzle=1&forceHttps=true')
     const renderedHtml = await res.text()
+    expect(renderedHtml).toContain('class="data-source-link"')
+    expect(renderedHtml).toContain('href="https://ir.buildabear.com/')
+    expect(renderedHtml).not.toContain('data-source-placeholder')
     await assertValidAmpEmail(renderedHtml, 'rendered Step 1 HTML')
   })
 
@@ -44,12 +49,13 @@ describe('AMP HTML Validation', () => {
     await app.request('/api/guess', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'amp-step2@company.com', guess: 34 }),
+      body: JSON.stringify({ email: 'amp-step2@company.com', puzzleId: '1', guess: 34 }),
     })
 
-    const res = await app.request('/?email=amp-step2@company.com&forceHttps=true')
+    const res = await app.request('/?email=amp-step2@company.com&puzzle=1&forceHttps=true')
     const renderedHtml = await res.text()
     expect(renderedHtml).toContain('server-step-survey')
+    expect(renderedHtml).toContain('<span id="puzzle-source-note" hidden')
     await assertValidAmpEmail(renderedHtml, 'rendered Step 2 (survey) HTML')
   })
 
@@ -58,17 +64,33 @@ describe('AMP HTML Validation', () => {
     await app.request('/api/guess', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'amp-step3@company.com', guess: 34 }),
+      body: JSON.stringify({ email: 'amp-step3@company.com', puzzleId: '1', guess: 34 }),
     })
     await app.request('/api/survey', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'amp-step3@company.com', answer: 'yes' }),
+      body: JSON.stringify({ email: 'amp-step3@company.com', puzzleId: '1', answer: 'yes' }),
     })
 
-    const res = await app.request('/?email=amp-step3@company.com&forceHttps=true')
+    const res = await app.request('/?email=amp-step3@company.com&puzzle=1&forceHttps=true')
     const renderedHtml = await res.text()
     expect(renderedHtml).toContain('server-step-result')
+    expect(renderedHtml).toContain('class="data-source-link"')
     await assertValidAmpEmail(renderedHtml, 'rendered Step 3 (result) HTML')
+  })
+
+  it('should render plain unlinked attribution for crowdsourced puzzles and pass AMP4EMAIL validation', async () => {
+    const prompt = SURVEY_PROMPTS[0]
+    for (let i = 1; i <= MIN_SURVEY_SUBMISSIONS; i++) {
+      await recordSurveyVote(undefined, prompt.surveyId, `crowd${i}@example.com`, i <= 60 ? 'yes' : 'no')
+    }
+
+    const { app } = await import('../src/index')
+    const res = await app.request('/?email=amp-crowd@company.com&puzzle=51&forceHttps=true')
+    const renderedHtml = await res.text()
+    expect(renderedHtml).toContain(CROWDSOURCED_SOURCE_LABEL)
+    expect(renderedHtml).not.toContain('class="data-source-link"')
+    expect(renderedHtml).not.toContain('data-source-placeholder')
+    await assertValidAmpEmail(renderedHtml, 'rendered crowdsourced AMP4EMAIL HTML')
   })
 })

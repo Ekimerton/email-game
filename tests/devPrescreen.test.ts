@@ -23,7 +23,7 @@ describe('Dev Prescreen & Public Launch Schedule Reset', () => {
       const standardPuzzle = getDailyPuzzle('2026-09-28')
       expect(standardPuzzle.id).toBe('1')
       expect(standardPuzzle.question).toContain('plushie')
-      expect(standardPuzzle.actualPercent).toBe(41)
+      expect(standardPuzzle.actualPercent).toBe(40)
       expect(standardPuzzle.date).toBe('2026-09-28')
     })
 

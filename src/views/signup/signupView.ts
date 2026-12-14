@@ -151,6 +151,11 @@ export function getSignupHtml(
     `
   }
 
+  const sourceUrl = puzzle.sourceUrl || ''
+  const dataSourceHtml = sourceUrl
+    ? `<a class="data-source-link" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(puzzle.sourceLabel)}</a>`
+    : escapeHtml(puzzle.sourceLabel)
+
   return SIGNUP_HTML
     .replaceAll('{{PUZZLE_ID}}', String(puzzle.id))
     .replaceAll('{{SHORT_DATE}}', escapeHtml(shortDate))
@@ -158,6 +163,8 @@ export function getSignupHtml(
     .replaceAll('{{SURVEY_ID}}', escapeHtml(surveyPrompt.surveyId))
     .replaceAll('{{SURVEY_QUESTION}}', escapeHtml(surveyPrompt.surveyQuestion))
     .replaceAll('{{DATA_SOURCE}}', escapeHtml(puzzle.sourceLabel))
+    .replaceAll('{{DATA_SOURCE_URL}}', escapeHtml(sourceUrl))
+    .replaceAll('{{DATA_SOURCE_HTML}}', dataSourceHtml)
     .replaceAll('{{UPDATE_TEASER}}', escapeHtml(updateTeaser))
     .replace('{{STATUS_CONTENT}}', statusContent)
     .replace('{{SUBSCRIBE_HIDDEN}}', explicitSignup ? '' : 'hidden')

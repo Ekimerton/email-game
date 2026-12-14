@@ -810,6 +810,22 @@ li {
   line-height: 1.4;
 }
 
+.data-source-link {
+  color: #64748b;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.data-source-link:hover {
+  color: #0b57d0;
+}
+
+.data-source-link:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 /* Subscribe Form */
 .subscribe-wrap {
   padding-top: 2px;
@@ -2069,6 +2085,22 @@ li {
   line-height: 1.4;
 }
 
+.data-source-link {
+  color: #64748b;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.data-source-link:hover {
+  color: #0b57d0;
+}
+
+.data-source-link:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 /* Subscribe Form */
 .subscribe-wrap {
   padding-top: 2px;
@@ -2516,6 +2548,7 @@ li {
       data-survey-id="{{SURVEY_ID}}"
       data-survey-question="{{SURVEY_QUESTION}}"
       data-source-label="{{DATA_SOURCE}}"
+      data-source-url="{{DATA_SOURCE_URL}}"
     >
       <!-- Step 1: Daily Percentage Estimate -->
       <div id="demo-step1-panel" class="step-panel">
@@ -2758,7 +2791,7 @@ li {
       </div>
     </footer>
 
-    <p id="demo-source-caption" class="data-source-note">{{DATA_SOURCE}}</p>
+    <p id="demo-source-caption" class="data-source-note">{{DATA_SOURCE_HTML}}</p>
   </main>
 
   <!-- Native Modal Dialog for Optional Gmail Demo Clip -->
@@ -2991,6 +3024,7 @@ li {
       if (demoGame) {
         const puzzleId = demoGame.dataset.puzzleId || '';
         const initialSourceLabel = demoGame.dataset.sourceLabel || '';
+        const initialSourceUrl = demoGame.dataset.sourceUrl || '';
 
         const step1Panel = document.getElementById('demo-step1-panel');
         const step2Panel = document.getElementById('demo-step2-panel');
@@ -3071,6 +3105,23 @@ li {
         };
 
         const clampLabelPos = (pct) => Math.max(12, Math.min(88, pct));
+
+        const renderSourceCaption = (label, url) => {
+          if (!sourceCaptionEl) return;
+          const cleanLabel = label || '';
+          const cleanUrl = url && /^https:\\/\\//i.test(url) ? url : '';
+          if (cleanUrl) {
+            const link = document.createElement('a');
+            link.className = 'data-source-link';
+            link.href = cleanUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = cleanLabel;
+            sourceCaptionEl.replaceChildren(link);
+          } else {
+            sourceCaptionEl.textContent = cleanLabel;
+          }
+        };
 
         const revealPostgameCta = async (score) => {
           if (howToPlaySection) howToPlaySection.hidden = true;
@@ -3173,8 +3224,8 @@ li {
             if (step2Heading && data.surveyQuestion) {
               step2Heading.textContent = data.surveyQuestion;
             }
-            if (sourceCaptionEl && data.surveySourceLabel) {
-              sourceCaptionEl.textContent = data.surveySourceLabel;
+            if (data.surveySourceLabel) {
+              renderSourceCaption(data.surveySourceLabel, '');
             }
 
             step1Panel.hidden = true;
@@ -3255,9 +3306,10 @@ li {
             statOffByEl.textContent = \`\${offBy}%\`;
             statStreakEl.textContent = data.streakLabel || '1 day';
 
-            if (sourceCaptionEl) {
-              sourceCaptionEl.textContent = data.sourceLabel || initialSourceLabel;
-            }
+            renderSourceCaption(
+              data.sourceLabel || initialSourceLabel,
+              data.sourceUrl !== undefined ? data.sourceUrl : initialSourceUrl
+            );
 
             step2Panel.hidden = true;
             step3Panel.hidden = false;

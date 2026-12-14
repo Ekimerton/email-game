@@ -1,6 +1,5 @@
 import {
   buildStatePayload,
-  CROWDSOURCED_SOURCE_LABEL,
   escapeHtml,
   formatPrettyDate,
   formatShortDate,
@@ -83,12 +82,17 @@ export async function buildPuzzleEmailContent(
     `<amp-state id="gameState">\n            <script type="application/json">\n${initialStateJson}\n            </script>\n        </amp-state>`
   )
 
-  const initialAttribution =
-    state.step === 'survey' ? CROWDSOURCED_SOURCE_LABEL : assignment.sourceLabel
+  const puzzleSourceHtml = assignment.sourceUrl
+    ? `<a class="data-source-link" href="${escapeHtml(assignment.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(assignment.sourceLabel)}</a>`
+    : escapeHtml(assignment.sourceLabel)
 
   const bakedDomainValue = activeLb.type === 'custom' ? `custom:${activeLb.name}` : activeLb.name
 
   ampHtml = ampHtml
+    .replace(
+      '<a class="data-source-link" href="https://inboxed.fun/data-source-placeholder" target="_blank" rel="noopener noreferrer">DATA_SOURCE_PLACEHOLDER</a>',
+      puzzleSourceHtml
+    )
     .replaceAll('https://inboxed.fun', origin)
     .replaceAll('USER_EMAIL_PLACEHOLDER', encodedEmail)
     .replaceAll('value="USER_DOMAIN_PLACEHOLDER"', `value="${escapeHtml(bakedDomainValue)}"`)
@@ -101,14 +105,22 @@ export async function buildPuzzleEmailContent(
     .replaceAll('SURVEY_QUESTION_PLACEHOLDER', escapeHtml(state.surveyQuestion))
     .replaceAll('QUESTION_PLACEHOLDER', escapeHtml(assignment.question))
     .replaceAll('SURVEY_ID_PLACEHOLDER', escapeHtml(state.surveyId))
+    .replaceAll('DATA_SOURCE_URL_PLACEHOLDER', escapeHtml(assignment.sourceUrl || ''))
     .replaceAll('DATA_SOURCE_PLACEHOLDER', escapeHtml(assignment.sourceLabel))
-    .replaceAll('INITIAL_ATTRIBUTION_PLACEHOLDER', escapeHtml(initialAttribution))
 
   // Server-side step panel initial visibility (important because amp-bind doesn't run on initial paint)
   if (state.step === 'survey') {
     ampHtml = ampHtml
       .replace('<div id="step1-panel" class="step-panel"', '<div id="step1-panel" class="step-panel" hidden')
       .replace('<div id="step2-panel" class="step-panel" hidden', '<div id="step2-panel" class="step-panel"')
+      .replace(
+        '<span id="puzzle-source-note" [hidden]="gameState.step == \'survey\'">',
+        '<span id="puzzle-source-note" hidden [hidden]="gameState.step == \'survey\'">'
+      )
+      .replace(
+        '<span id="survey-source-note" hidden [hidden]="gameState.step != \'survey\'">',
+        '<span id="survey-source-note" [hidden]="gameState.step != \'survey\'">'
+      )
   } else if (state.step === 'result') {
     ampHtml = ampHtml
       .replace('<div id="step1-panel" class="step-panel"', '<div id="step1-panel" class="step-panel" hidden')

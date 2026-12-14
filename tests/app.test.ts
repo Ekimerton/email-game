@@ -114,7 +114,7 @@ describe('Percentimate Scoring & Input Validation', () => {
 
   it('should enforce Step 1 guess before Step 2 survey and reveal Step 3 result afterward', async () => {
     const testEmail = `player_${Date.now()}@example.com`
-    const puzzleDate = '2026-08-17' // Stitch showcase: actualPercent = 41
+    const puzzleDate = '2026-08-17' // Puzzle #1: sleep-plushie (actualPercent = 40)
 
     // 1. Initial state is Step 1 estimate with anti-spoiler actualPercent = null
     const initStateRes = await app.request(`/api/state?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`)
@@ -166,10 +166,10 @@ describe('Percentimate Scoring & Input Validation', () => {
     const step3Data = (await step2Res.json()) as any
     expect(step3Data.step).toBe('result')
     expect(step3Data.hasWon).toBe(true)
-    expect(step3Data.actualPercent).toBe(41)
-    expect(step3Data.score).toBe(93)
-    expect(step3Data.offBy).toBe(7)
-    expect(computeSpectrumGeometry(34, 41).deltaWidth).toBe(7)
+    expect(step3Data.actualPercent).toBe(40)
+    expect(step3Data.score).toBe(94)
+    expect(step3Data.offBy).toBe(6)
+    expect(computeSpectrumGeometry(34, 40).deltaWidth).toBe(6)
   })
 })
 
@@ -1039,7 +1039,7 @@ describe('Cold Start & Network Resilience Handling', () => {
     const data = (await res.json()) as any
     expect(data.step).toBe('result')
     expect(data.hasWon).toBe(true)
-    expect(data.score).toBe(93)
+    expect(data.score).toBe(94)
   })
 
   it('should include diffable and fallback on amp-list components in EMAIL_HTML', () => {

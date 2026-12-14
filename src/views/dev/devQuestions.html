@@ -356,7 +356,21 @@
 
           const tdSrc = document.createElement('td');
           tdSrc.className = 'source-cell';
-          tdSrc.textContent = item.sourceLabel;
+          if (item.sourceUrl && /^https:\/\//i.test(item.sourceUrl)) {
+            const srcLink = document.createElement('a');
+            srcLink.className = 'source-link';
+            srcLink.href = item.sourceUrl;
+            srcLink.target = '_blank';
+            srcLink.rel = 'noopener noreferrer';
+            srcLink.append(item.sourceLabel, ' ');
+            const arrow = document.createElement('span');
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '↗';
+            srcLink.append(arrow);
+            tdSrc.append(srcLink);
+          } else {
+            tdSrc.textContent = item.sourceLabel;
+          }
 
           const tdPrev = document.createElement('td');
           tdPrev.className = 'actions-cell';
@@ -517,7 +531,8 @@
             return (
               item.id.toLowerCase().includes(q) ||
               item.question.toLowerCase().includes(q) ||
-              item.sourceLabel.toLowerCase().includes(q)
+              item.sourceLabel.toLowerCase().includes(q) ||
+              (item.sourceUrl || '').toLowerCase().includes(q)
             );
           })
           .sort((a, b) => {

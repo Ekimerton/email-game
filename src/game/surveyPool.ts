@@ -293,6 +293,23 @@ export async function selectSurveyForUser(
   return SURVEY_PROMPTS[idx]
 }
 
+function hydrateAssignment(raw: any, fallbackId: string, effectiveDate: string): DailyAssignment {
+  const hydrated: DailyAssignment = {
+    ...raw,
+    id: String(raw.id || fallbackId),
+    date: effectiveDate,
+  }
+  if (hydrated.questionType === 'curated' && !hydrated.sourceUrl) {
+    const matched = CURATED_QUESTIONS.find(
+      (q) => q.id === hydrated.questionId || q.question === hydrated.question
+    )
+    if (matched) {
+      hydrated.sourceUrl = matched.sourceUrl
+    }
+  }
+  return hydrated
+}
+
 export async function resolveDailyAssignment(
   kv: StorageBackend,
   dateOrPuzzleId?: string | number,
@@ -304,21 +321,13 @@ export async function resolveDailyAssignment(
 
   const existing = await kvGet(kv, assignmentKey)
   if (existing && typeof existing === 'object' && existing.question) {
-    return {
-      ...existing,
-      id: String(existing.id || meta.id),
-      date: effectiveDate,
-    } as DailyAssignment
+    return hydrateAssignment(existing, meta.id, effectiveDate)
   }
 
   return withKeyLock(assignmentKey, async () => {
     const cached = await kvGet(kv, assignmentKey)
     if (cached && typeof cached === 'object' && cached.question) {
-      return {
-        ...cached,
-        id: String(cached.id || meta.id),
-        date: effectiveDate,
-      } as DailyAssignment
+      return hydrateAssignment(cached, meta.id, effectiveDate)
     }
 
     // Check graduated crowdsourced surveys queue
@@ -386,6 +395,7 @@ export async function resolveDailyAssignment(
       question: curated.question,
       actualPercent: curated.actualPercent,
       sourceLabel: curated.sourceLabel,
+      sourceUrl: curated.sourceUrl,
       assignedAt: new Date().toISOString(),
     }
 

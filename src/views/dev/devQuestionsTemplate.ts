@@ -159,6 +159,7 @@ select {
 .search-input:focus-visible,
 .filter-select:focus-visible,
 .table-action-link:focus-visible,
+.source-link:focus-visible,
 .row-btn:focus-visible,
 .table-wrapper:focus-visible {
   outline: 2px solid var(--brand);
@@ -554,6 +555,17 @@ tbody tr:hover th {
   min-width: 200px;
   font-size: 12.5px;
   color: var(--ink-secondary);
+}
+
+.source-link {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
+}
+
+.source-link:hover {
+  color: var(--brand-hover);
 }
 
 .votes-cell {
@@ -964,6 +976,7 @@ select {
 .search-input:focus-visible,
 .filter-select:focus-visible,
 .table-action-link:focus-visible,
+.source-link:focus-visible,
 .row-btn:focus-visible,
 .table-wrapper:focus-visible {
   outline: 2px solid var(--brand);
@@ -1359,6 +1372,17 @@ tbody tr:hover th {
   min-width: 200px;
   font-size: 12.5px;
   color: var(--ink-secondary);
+}
+
+.source-link {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
+}
+
+.source-link:hover {
+  color: var(--brand-hover);
 }
 
 .votes-cell {
@@ -1950,7 +1974,21 @@ tbody tr:hover th {
 
           const tdSrc = document.createElement('td');
           tdSrc.className = 'source-cell';
-          tdSrc.textContent = item.sourceLabel;
+          if (item.sourceUrl && /^https:\\/\\//i.test(item.sourceUrl)) {
+            const srcLink = document.createElement('a');
+            srcLink.className = 'source-link';
+            srcLink.href = item.sourceUrl;
+            srcLink.target = '_blank';
+            srcLink.rel = 'noopener noreferrer';
+            srcLink.append(item.sourceLabel, ' ');
+            const arrow = document.createElement('span');
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '↗';
+            srcLink.append(arrow);
+            tdSrc.append(srcLink);
+          } else {
+            tdSrc.textContent = item.sourceLabel;
+          }
 
           const tdPrev = document.createElement('td');
           tdPrev.className = 'actions-cell';
@@ -2111,7 +2149,8 @@ tbody tr:hover th {
             return (
               item.id.toLowerCase().includes(q) ||
               item.question.toLowerCase().includes(q) ||
-              item.sourceLabel.toLowerCase().includes(q)
+              item.sourceLabel.toLowerCase().includes(q) ||
+              (item.sourceUrl || '').toLowerCase().includes(q)
             );
           })
           .sort((a, b) => {

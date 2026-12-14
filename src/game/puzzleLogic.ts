@@ -8,6 +8,7 @@ export interface DailyPuzzle {
   question: string
   actualPercent: number
   sourceLabel: string
+  sourceUrl?: string
   sampleSize?: number
 }
 
@@ -168,6 +169,7 @@ export function getPuzzleById(id: string | number, options?: { isDev?: boolean }
     question: curated.question,
     actualPercent: curated.actualPercent,
     sourceLabel: curated.sourceLabel,
+    sourceUrl: curated.sourceUrl,
   }
 }
 
@@ -183,6 +185,7 @@ export function getDailyPuzzle(dateOrPuzzleId?: string | number, options?: { isD
     question: curated.question,
     actualPercent: curated.actualPercent,
     sourceLabel: curated.sourceLabel,
+    sourceUrl: curated.sourceUrl,
   }
 }
 

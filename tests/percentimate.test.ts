@@ -24,15 +24,16 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
   })
 
   describe('Scoring & Input Validation', () => {
-    it('computes Stitch example: guess 34% vs actual 41% -> 93 pts, 7% off', () => {
+    it('computes scoring math and Stitch Puzzle #1 (40%): guess 34% -> 94 pts, 6% off', () => {
       expect(CURATED_QUESTIONS[0].id).toBe('sleep-plushie')
-      expect(CURATED_QUESTIONS[0].actualPercent).toBe(41)
+      expect(CURATED_QUESTIONS[0].actualPercent).toBe(40)
 
-      const score = calculatePercentimateScore(34, 41)
-      expect(score.points).toBe(93)
-      expect(score.offBy).toBe(7)
+      const score = calculatePercentimateScore(34, 40)
+      expect(score.points).toBe(94)
+      expect(score.offBy).toBe(6)
 
-      expect(calculatePercentimateScore(41, 41)).toEqual({ points: 100, offBy: 0 })
+      expect(calculatePercentimateScore(34, 41)).toEqual({ points: 93, offBy: 7 })
+      expect(calculatePercentimateScore(40, 40)).toEqual({ points: 100, offBy: 0 })
       expect(calculatePercentimateScore(0, 100)).toEqual({ points: 0, offBy: 100 })
     })
 
@@ -67,7 +68,7 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       expect(parsePercentGuess(null)).toBeNull()
     })
 
-    it('validates 100-item curated and crowdsourced banks for uniqueness, bounds, and AMP Mustache safety', () => {
+    it('validates 100-item curated and crowdsourced banks for uniqueness, bounds, verified HTTPS sourceUrl, and AMP Mustache safety', () => {
       expect(CURATED_QUESTIONS).toHaveLength(100)
       const curatedIds = new Set<string>()
       for (const q of CURATED_QUESTIONS) {
@@ -79,10 +80,14 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
         expect(q.actualPercent).toBeGreaterThanOrEqual(0)
         expect(q.actualPercent).toBeLessThanOrEqual(100)
         expect(q.sourceLabel.startsWith('Data collected from ')).toBe(true)
+        expect(q.sourceUrl.length).toBeGreaterThan(0)
+        expect(new URL(q.sourceUrl).protocol).toBe('https:')
         expect(q.question).not.toContain("'")
         expect(q.question).not.toContain('"')
         expect(q.sourceLabel).not.toContain("'")
         expect(q.sourceLabel).not.toContain('"')
+        expect(q.sourceUrl).not.toContain("'")
+        expect(q.sourceUrl).not.toContain('"')
       }
 
       expect(SURVEY_PROMPTS).toHaveLength(100)
@@ -112,6 +117,7 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       expect(state1.actualPercent).toBeNull()
       expect(state1.offBy).toBeNull()
       expect(state1.hasWon).toBe(false)
+      expect(state1.sourceUrl).toBe(p1.sourceUrl)
 
       // Leaderboard must stay locked before completion
       const lbLocked = (await (await app.request(`/api/leaderboard?email=${encodeURIComponent(email)}&puzzleId=1`)).json()) as any
@@ -172,8 +178,9 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       expect(step3.hasWon).toBe(true)
       expect(step3.guess).toBe(34)
       expect(step3.actualPercent).toBe(p1.actualPercent)
-      expect(step3.score).toBe(93)
-      expect(step3.offBy).toBe(7)
+      expect(step3.score).toBe(94)
+      expect(step3.offBy).toBe(6)
+      expect(step3.sourceUrl).toBe(p1.sourceUrl)
       expect(step3.globalLeaderboard).toBeDefined()
       expect(step3.domainLeaderboard).toBeDefined()
       expect(step3.globalLeaderboard.players[0].displayName).toBe('You')
@@ -196,9 +203,15 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       })
       const demoStep3 = (await demoStep3Res.json()) as any
       expect(demoStep3.ok).toBe(true)
-      expect(demoStep3.actualPercent).toBe(41)
-      expect(demoStep3.points).toBe(93)
-      expect(demoStep3.offBy).toBe(7)
+      expect(demoStep3.actualPercent).toBe(40)
+      expect(demoStep3.points).toBe(94)
+      expect(demoStep3.offBy).toBe(6)
+      expect(demoStep3.sourceUrl).toBe(p1.sourceUrl)
+
+      // Landing page renders linked data source caption
+      const landingHtml = await (await app.request('/?puzzle=1')).text()
+      expect(landingHtml).toContain(`href="${p1.sourceUrl}"`)
+      expect(landingHtml).toContain('class="data-source-link"')
     })
   })
 
@@ -222,6 +235,7 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       // Below 100 -> daily puzzle #50 falls back to curated question bank
       const curatedAssignment = await resolveDailyAssignment(undefined, '50')
       expect(curatedAssignment.questionType).toBe('curated')
+      expect(curatedAssignment.sourceUrl).toBe(CURATED_QUESTIONS[49].sourceUrl)
 
       // 100th unique vote (no) graduates the prompt (62 / 100 = 62%)
       const tally100 = await recordSurveyVote(undefined, targetPrompt.surveyId, 'voter100@example.com', 'no')
@@ -237,6 +251,7 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       expect(crowdsourcedAssignment.question).toBe(targetPrompt.estimationQuestion)
       expect(crowdsourcedAssignment.actualPercent).toBe(62)
       expect(crowdsourcedAssignment.sourceLabel).toBe(CROWDSOURCED_SOURCE_LABEL)
+      expect(crowdsourcedAssignment.sourceUrl).toBeUndefined()
 
       // Additional late votes on the same survey do NOT alter Puzzle #51's locked actualPercent
       await recordSurveyVote(undefined, targetPrompt.surveyId, 'latecomer@example.com', 'no')
@@ -250,6 +265,24 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       // User selection skips graduated prompt & already-answered prompts
       const nextPrompt = await selectSurveyForUser(undefined, 'voter1@example.com', '51', targetPrompt.surveyId)
       expect(nextPrompt.surveyId).not.toBe(targetPrompt.surveyId)
+    })
+
+    it('backfills sourceUrl on legacy cached curated assignments in storage', async () => {
+      const legacy = {
+        id: '71',
+        date: '2026-12-14',
+        questionType: 'curated',
+        questionId: CURATED_QUESTIONS[70].id,
+        question: CURATED_QUESTIONS[70].question,
+        actualPercent: CURATED_QUESTIONS[70].actualPercent,
+        sourceLabel: CURATED_QUESTIONS[70].sourceLabel,
+        assignedAt: '2026-12-14T00:00:00.000Z',
+      }
+      MEMORY_STORE.set('pct:assignment:71', JSON.stringify(legacy))
+
+      const hydrated = await resolveDailyAssignment(undefined, '71')
+      expect(hydrated.questionType).toBe('curated')
+      expect(hydrated.sourceUrl).toBe(CURATED_QUESTIONS[70].sourceUrl)
     })
   })
 
@@ -412,6 +445,7 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
         total: 200,
       })
       expect(apiData.curated[0].id).toBe('sleep-plushie')
+      expect(apiData.curated[0].sourceUrl).toBe(CURATED_QUESTIONS[0].sourceUrl)
       expect(apiData.surveys[0].surveyId).toBe('snooze-alarm')
 
       // 2. HTML & raw catalog endpoints on localhost
@@ -430,6 +464,8 @@ describe('Percentimate Core Logic, Crowdsourced Survey Pool & API', () => {
       const qPageHtml = await qPageRes.text()
       expect(qPageHtml).toContain('Percentimate Question Bank')
       expect(qPageHtml).toContain('sleep-plushie')
+      expect(qPageHtml).toContain(`href="${CURATED_QUESTIONS[0].sourceUrl}"`)
+      expect(qPageHtml).toContain('class="source-link"')
       expect(qPageHtml).toContain('snooze-alarm')
       expect(qPageHtml).toContain('All (200)')
       expect(qPageHtml).toContain('Known (100)')

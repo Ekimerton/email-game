@@ -486,6 +486,7 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         points,
         streakLabel: '1 day',
         sourceLabel: assignment.sourceLabel,
+        sourceUrl: assignment.sourceUrl || '',
         question: assignment.question,
       })
     } catch (error: any) {

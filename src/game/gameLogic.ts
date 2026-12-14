@@ -181,6 +181,7 @@ export function buildStatePayload(
     questionType: assignment.questionType,
     question: assignment.question,
     sourceLabel: assignment.sourceLabel,
+    sourceUrl: assignment.sourceUrl || '',
     surveySourceLabel: CROWDSOURCED_SOURCE_LABEL,
     step: state.step,
     isEstimate,

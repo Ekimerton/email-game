@@ -7,6 +7,7 @@ export interface DevCuratedQuestionItem {
   question: string
   actualPercent: number
   sourceLabel: string
+  sourceUrl: string
   defaultPuzzleId: string
   defaultDate: string
 }
@@ -40,6 +41,9 @@ export function getDevQuestionsPageHtml(params: DevQuestionsPageParams): string 
       const safeId = escapeHtml(item.id)
       const safeQuestion = escapeHtml(item.question)
       const safeSource = escapeHtml(item.sourceLabel)
+      const sourceCellHtml = item.sourceUrl
+        ? `<a href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="source-link">${safeSource} <span aria-hidden="true">↗</span></a>`
+        : safeSource
       const isToday = String(item.defaultPuzzleId) === String(todayPuzzleId)
       const wbUrl = `/dev?puzzle=${encodeURIComponent(item.defaultPuzzleId)}&date=${encodeURIComponent(item.defaultDate)}`
       const ampUrl = `/dev/render?puzzle=${encodeURIComponent(item.defaultPuzzleId)}&date=${encodeURIComponent(item.defaultDate)}&email=dev%40inboxed.fun`
@@ -59,7 +63,7 @@ export function getDevQuestionsPageHtml(params: DevQuestionsPageParams): string 
               </div>
             </div>
           </td>
-          <td class="source-cell">${safeSource}</td>
+          <td class="source-cell">${sourceCellHtml}</td>
           <td class="actions-cell">
             <div class="action-row">
               <a href="${escapeHtml(wbUrl)}" target="_blank" rel="noopener noreferrer" class="table-action-link">Workbench ↗</a>

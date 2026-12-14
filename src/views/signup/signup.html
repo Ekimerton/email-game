@@ -44,6 +44,7 @@
       data-survey-id="{{SURVEY_ID}}"
       data-survey-question="{{SURVEY_QUESTION}}"
       data-source-label="{{DATA_SOURCE}}"
+      data-source-url="{{DATA_SOURCE_URL}}"
     >
       <!-- Step 1: Daily Percentage Estimate -->
       <div id="demo-step1-panel" class="step-panel">
@@ -286,7 +287,7 @@
       </div>
     </footer>
 
-    <p id="demo-source-caption" class="data-source-note">{{DATA_SOURCE}}</p>
+    <p id="demo-source-caption" class="data-source-note">{{DATA_SOURCE_HTML}}</p>
   </main>
 
   <!-- Native Modal Dialog for Optional Gmail Demo Clip -->
@@ -519,6 +520,7 @@
       if (demoGame) {
         const puzzleId = demoGame.dataset.puzzleId || '';
         const initialSourceLabel = demoGame.dataset.sourceLabel || '';
+        const initialSourceUrl = demoGame.dataset.sourceUrl || '';
 
         const step1Panel = document.getElementById('demo-step1-panel');
         const step2Panel = document.getElementById('demo-step2-panel');
@@ -599,6 +601,23 @@
         };
 
         const clampLabelPos = (pct) => Math.max(12, Math.min(88, pct));
+
+        const renderSourceCaption = (label, url) => {
+          if (!sourceCaptionEl) return;
+          const cleanLabel = label || '';
+          const cleanUrl = url && /^https:\/\//i.test(url) ? url : '';
+          if (cleanUrl) {
+            const link = document.createElement('a');
+            link.className = 'data-source-link';
+            link.href = cleanUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = cleanLabel;
+            sourceCaptionEl.replaceChildren(link);
+          } else {
+            sourceCaptionEl.textContent = cleanLabel;
+          }
+        };
 
         const revealPostgameCta = async (score) => {
           if (howToPlaySection) howToPlaySection.hidden = true;
@@ -701,8 +720,8 @@
             if (step2Heading && data.surveyQuestion) {
               step2Heading.textContent = data.surveyQuestion;
             }
-            if (sourceCaptionEl && data.surveySourceLabel) {
-              sourceCaptionEl.textContent = data.surveySourceLabel;
+            if (data.surveySourceLabel) {
+              renderSourceCaption(data.surveySourceLabel, '');
             }
 
             step1Panel.hidden = true;
@@ -783,9 +802,10 @@
             statOffByEl.textContent = `${offBy}%`;
             statStreakEl.textContent = data.streakLabel || '1 day';
 
-            if (sourceCaptionEl) {
-              sourceCaptionEl.textContent = data.sourceLabel || initialSourceLabel;
-            }
+            renderSourceCaption(
+              data.sourceLabel || initialSourceLabel,
+              data.sourceUrl !== undefined ? data.sourceUrl : initialSourceUrl
+            );
 
             step2Panel.hidden = true;
             step3Panel.hidden = false;

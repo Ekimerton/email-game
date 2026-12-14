@@ -97,6 +97,7 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
       question: q.question,
       actualPercent: q.actualPercent,
       sourceLabel: q.sourceLabel,
+      sourceUrl: q.sourceUrl,
       defaultPuzzleId: String(idx + 1),
       defaultDate: getDateForPuzzleId(idx + 1, { isDev: false }),
     }))

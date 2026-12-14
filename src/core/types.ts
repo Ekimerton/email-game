@@ -5,6 +5,7 @@ export interface CuratedQuestion {
   question: string
   actualPercent: number
   sourceLabel: string
+  sourceUrl: string
 }
 
 export interface SurveyPromptDefinition {
@@ -35,6 +36,7 @@ export interface DailyAssignment {
   question: string
   actualPercent: number
   sourceLabel: string
+  sourceUrl?: string
   sampleSize?: number
   assignedAt: string
 }

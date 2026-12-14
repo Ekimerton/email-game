@@ -802,6 +802,15 @@ export const EMAIL_HTML = `<!doctype html>
             line-height: 1.4;
         }
 
+        .data-source-link {
+            color: #94a3b8;
+            text-decoration: underline;
+        }
+
+        .data-source-link:hover {
+            color: #0b57d0;
+        }
+
         .p-0{left:0%}
 .p-1{left:1%}
 .p-2{left:2%}
@@ -1041,6 +1050,7 @@ export const EMAIL_HTML = `<!doctype html>
                     "surveyId": "SURVEY_ID_PLACEHOLDER",
                     "surveyQuestion": "SURVEY_QUESTION_PLACEHOLDER",
                     "sourceLabel": "DATA_SOURCE_PLACEHOLDER",
+                    "sourceUrl": "DATA_SOURCE_URL_PLACEHOLDER",
                     "errorMessage": "",
                     "version": 0
                 }
@@ -1596,7 +1606,10 @@ export const EMAIL_HTML = `<!doctype html>
             </div>
         </div>
 
-        <div class="data-source-note" [text]="gameState.step == 'survey' ? 'Data collected from previous survey submissions' : (gameState.sourceLabel || 'DATA_SOURCE_PLACEHOLDER')">INITIAL_ATTRIBUTION_PLACEHOLDER</div>
+        <div class="data-source-note">
+            <span id="puzzle-source-note" [hidden]="gameState.step == 'survey'"><a class="data-source-link" href="https://inboxed.fun/data-source-placeholder" target="_blank" rel="noopener noreferrer">DATA_SOURCE_PLACEHOLDER</a></span>
+            <span id="survey-source-note" hidden [hidden]="gameState.step != 'survey'">Data collected from previous survey submissions</span>
+        </div>
     </div>
 </body>
 
