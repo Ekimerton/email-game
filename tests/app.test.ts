@@ -1002,7 +1002,7 @@ describe('Cold Start & Network Resilience Handling', () => {
   })
 
   it('should include diffable and fallback on amp-list components in EMAIL_HTML', () => {
-    expect(EMAIL_HTML).toContain('<amp-list id="stateList" class="state-hydrate-list" layout="container" diffable')
+    expect(EMAIL_HTML).toContain('<amp-list id="stateList" class="state-hydrate-list" layout="container" binding="refresh" diffable')
     expect(EMAIL_HTML).toContain('<amp-list id="leaderboardList" layout="container" binding="refresh" diffable')
     expect(EMAIL_HTML).toContain('<div fallback>')
     expect(EMAIL_HTML).toContain('on="tap:leaderboardList.refresh"')
@@ -1022,6 +1022,34 @@ describe('Cold Start & Network Resilience Handling', () => {
 
     expect(EMAIL_HTML).toContain('<div id="leaderboard-live-panel" class="unlocked-leaderboard" hidden [hidden]="!uiState.liveCompleted">')
     expect(EMAIL_HTML).toContain('<div class="leaderboard-hydrate-wrap" [hidden]="uiState.liveCompleted">')
+  })
+
+  it('should give #stateList a full-height placeholder, stacking-safe overlay rules, and zero amp-bind inside {{#isResult}}', () => {
+    const stateMatch = EMAIL_HTML.match(/<amp-list id="stateList"[\s\S]*?<\/amp-list>/)?.[0] || ''
+    const statePlaceholder = stateMatch.match(/<div placeholder>([\s\S]*?)<div fallback>/)?.[1] || ''
+    const isResultBranch = stateMatch.match(/\{\{#isResult\}\}([\s\S]*?)\{\{\/isResult\}\}/)?.[1] || ''
+    const continueOn = stateMatch.match(/<button[^>]*on="([^"]*)"[^>]*>[\s\S]*?Continue to Survey[\s\S]*?<\/button>/)?.[1] || ''
+
+    expect(EMAIL_HTML).toContain('<div class="state-hydrate-wrap" [hidden]="uiState.interacted">')
+    expect(statePlaceholder).toContain('class="state-placeholder"')
+    expect(statePlaceholder).toContain('state-placeholder-q')
+    expect(statePlaceholder).toContain('state-placeholder-body')
+    expect(statePlaceholder).not.toContain('hydrate-empty')
+
+    expect(isResultBranch.length).toBeGreaterThan(0)
+    expect(isResultBranch).not.toMatch(/\[[a-z-]+\]="[^"]*"/)
+    expect(continueOn).toContain('uiState: { interacted: true }')
+    expect(continueOn).not.toMatch(/\{\{[^}]+\}\}/)
+
+    const wrapCss = EMAIL_HTML.match(/\.state-hydrate-wrap\s*\{[^}]*\}/)?.[0] || ''
+    const listCss = EMAIL_HTML.match(/\.state-hydrate-list\s*\{[^}]*\}/)?.[0] || ''
+    const stepPanelCss = EMAIL_HTML.match(/\.step-panel\s*\{[^}]*\}/)?.[0] || ''
+    const hydrateCardCss = EMAIL_HTML.match(/\.hydrate-card\s*\{[^}]*\}/)?.[0] || ''
+
+    expect(wrapCss).not.toContain('z-index')
+    expect(listCss).not.toContain('z-index')
+    expect(stepPanelCss).toContain('z-index: 5')
+    expect(hydrateCardCss).toContain('z-index: 20')
   })
 
   it('should render resilient submit-error handler preserving gameState without blanking stateList', () => {

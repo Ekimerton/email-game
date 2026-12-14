@@ -102,11 +102,17 @@ export const EMAIL_CSS_TEMPLATE = `:root {
         /* Main Game Stage */
         .game-stage {
             position: relative;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
         }
 
         .step-panel {
+            position: relative;
+            z-index: 5;
             width: 100%;
+        }
+
+        #step1-panel {
+            padding-bottom: 18px;
         }
 
         .question-heading {
@@ -366,12 +372,29 @@ export const EMAIL_CSS_TEMPLATE = `:root {
         }
 
         /* Reopen Hydration Overlay for Gmail Cached Emails */
-        .state-hydrate-list {
+        /* Keep wrapper & amp-list at z-index: auto (no stacking context) so full-height placeholder & empty state stay BEHIND .step-panel (z-index: 5), while .hydrate-card (z-index: 20) paints cleanly ON TOP when Step 2 or Step 3 is hydrated. */
+        .state-hydrate-wrap {
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            z-index: 20;
+        }
+
+        .state-hydrate-list {
+            display: block;
+            width: 100%;
+        }
+
+        .state-placeholder {
+            width: 100%;
+        }
+
+        .state-placeholder-q {
+            visibility: hidden;
+        }
+
+        .state-placeholder-body {
+            height: 150px;
         }
 
         .hydrate-empty {
@@ -380,8 +403,9 @@ export const EMAIL_CSS_TEMPLATE = `:root {
         }
 
         .hydrate-card {
+            position: relative;
+            z-index: 20;
             background-color: var(--color-white);
-            min-height: 230px;
             padding-bottom: 6px;
         }
 
@@ -389,7 +413,8 @@ export const EMAIL_CSS_TEMPLATE = `:root {
             display: flex;
             flex-direction: column;
             justify-content: center;
-            padding-top: 8px;
+            padding-top: 4px;
+            padding-bottom: 42px;
         }
 
         .hydrate-survey-sub {
@@ -1015,11 +1040,17 @@ export const EMAIL_HTML = `<!doctype html>
         /* Main Game Stage */
         .game-stage {
             position: relative;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
         }
 
         .step-panel {
+            position: relative;
+            z-index: 5;
             width: 100%;
+        }
+
+        #step1-panel {
+            padding-bottom: 18px;
         }
 
         .question-heading {
@@ -1279,12 +1310,29 @@ export const EMAIL_HTML = `<!doctype html>
         }
 
         /* Reopen Hydration Overlay for Gmail Cached Emails */
-        .state-hydrate-list {
+        /* Keep wrapper & amp-list at z-index: auto (no stacking context) so full-height placeholder & empty state stay BEHIND .step-panel (z-index: 5), while .hydrate-card (z-index: 20) paints cleanly ON TOP when Step 2 or Step 3 is hydrated. */
+        .state-hydrate-wrap {
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            z-index: 20;
+        }
+
+        .state-hydrate-list {
+            display: block;
+            width: 100%;
+        }
+
+        .state-placeholder {
+            width: 100%;
+        }
+
+        .state-placeholder-q {
+            visibility: hidden;
+        }
+
+        .state-placeholder-body {
+            height: 150px;
         }
 
         .hydrate-empty {
@@ -1293,8 +1341,9 @@ export const EMAIL_HTML = `<!doctype html>
         }
 
         .hydrate-card {
+            position: relative;
+            z-index: 20;
             background-color: #ffffff;
-            min-height: 230px;
             padding-bottom: 6px;
         }
 
@@ -1302,7 +1351,8 @@ export const EMAIL_HTML = `<!doctype html>
             display: flex;
             flex-direction: column;
             justify-content: center;
-            padding-top: 8px;
+            padding-top: 4px;
+            padding-bottom: 42px;
         }
 
         .hydrate-survey-sub {
@@ -1888,7 +1938,7 @@ export const EMAIL_HTML = `<!doctype html>
 
         <amp-state id="uiState">
             <script type="application/json">
-                { "submitting": false, "liveCompleted": false }
+                { "submitting": false, "interacted": false, "liveCompleted": false }
             </script>
         </amp-state>
 
@@ -1907,7 +1957,7 @@ export const EMAIL_HTML = `<!doctype html>
                 <form id="guess-form" method="POST"
                     action-xhr="https://inboxed.fun/api/guess?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER&domain=USER_DOMAIN_PLACEHOLDER"
                     on="submit:AMP.setState({ uiState: { submitting: true }, gameState: { errorMessage: '' } });
-                        submit-success:AMP.setState({ gameState: event.response, uiState: { submitting: false } });
+                        submit-success:AMP.setState({ gameState: event.response, uiState: { submitting: false, interacted: true } });
                         submit-error:AMP.setState({ gameState: { errorMessage: (event.response && (event.response.errorMessage || event.response.error)) ? (event.response.errorMessage || event.response.error) : 'Enter a whole number between 0 and 100.' }, uiState: { submitting: false } })">
 
                     <input type="hidden" name="email" value="USER_EMAIL_PLACEHOLDER">
@@ -1942,7 +1992,7 @@ export const EMAIL_HTML = `<!doctype html>
                 <form id="survey-form" method="POST"
                     action-xhr="https://inboxed.fun/api/survey?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER&domain=USER_DOMAIN_PLACEHOLDER"
                     on="submit:AMP.setState({ uiState: { submitting: true }, gameState: { errorMessage: '' } });
-                        submit-success:AMP.setState({ gameState: event.response, uiState: { submitting: false, liveCompleted: true } });
+                        submit-success:AMP.setState({ gameState: event.response, uiState: { submitting: false, interacted: true, liveCompleted: true } });
                         submit-error:AMP.setState({ gameState: { errorMessage: (event.response && (event.response.errorMessage || event.response.error)) ? (event.response.errorMessage || event.response.error) : 'Please choose Yes or No to see your results.' }, uiState: { submitting: false } })">
 
                     <input type="hidden" name="email" value="USER_EMAIL_PLACEHOLDER">
@@ -2018,65 +2068,70 @@ export const EMAIL_HTML = `<!doctype html>
             </div>
 
             <!-- Reopen Hydration List (reflects Step 2 or Step 3 when a previously sent email is reopened) -->
-            <amp-list id="stateList" class="state-hydrate-list" layout="container" diffable
-                src="https://inboxed.fun/api/state?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER">
-                <template type="amp-mustache">
-                    <div>
-                        {{#isEstimate}}
-                        <div class="hydrate-empty"></div>
-                        {{/isEstimate}}
-                        {{#isSurvey}}
-                        <div class="hydrate-card hydrate-survey-card" [hidden]="gameState.step == 'survey' || gameState.step == 'result'">
-                            <h1 class="question-heading">{{question}}</h1>
-                            <p class="hydrate-survey-sub">You locked in <strong>{{guess}}%</strong>! Answer one quick survey question to reveal your results.</p>
-                            <button type="button" class="btn-pill"
-                                on="tap:AMP.setState({ gameState: { step: 'survey', guess: {{guess}}, surveyId: '{{surveyId}}', surveyQuestion: '{{surveyQuestion}}', sourceLabel: '{{sourceLabel}}', errorMessage: '' } })">
-                                Continue to Survey
-                            </button>
-                        </div>
-                        {{/isSurvey}}
-                        {{#isResult}}
-                        <div class="hydrate-card hydrate-result-card" [hidden]="gameState.step == 'result'">
-                            <h1 class="question-heading">{{question}}</h1>
-                            <div class="spectrum-wrap">
-                                <div class="spectrum-labels-top">
-                                    <span class="spectrum-label-you p-{{guessLabelPos}}">You {{guess}}%</span>
+            <div class="state-hydrate-wrap" [hidden]="uiState.interacted">
+                <amp-list id="stateList" class="state-hydrate-list" layout="container" binding="refresh" diffable
+                    src="https://inboxed.fun/api/state?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER">
+                    <template type="amp-mustache">
+                        <div>
+                            {{#isEstimate}}
+                            <div class="hydrate-empty"></div>
+                            {{/isEstimate}}
+                            {{#isSurvey}}
+                            <div class="hydrate-card hydrate-survey-card">
+                                <h1 class="question-heading">{{question}}</h1>
+                                <p class="hydrate-survey-sub">You locked in <strong>{{guess}}%</strong>! Answer one quick survey question to reveal your results.</p>
+                                <button type="button" class="btn-pill"
+                                    on="tap:AMP.setState({ gameState: { step: 'survey', errorMessage: '' }, uiState: { interacted: true } })">
+                                    Continue to Survey
+                                </button>
+                            </div>
+                            {{/isSurvey}}
+                            {{#isResult}}
+                            <div class="hydrate-card hydrate-result-card">
+                                <h1 class="question-heading">{{question}}</h1>
+                                <div class="spectrum-wrap">
+                                    <div class="spectrum-labels-top">
+                                        <span class="spectrum-label-you p-{{guessLabelPos}}">You {{guess}}%</span>
+                                    </div>
+                                    <div class="spectrum-track-wrap">
+                                        <div class="spectrum-track"></div>
+                                        <div class="spectrum-delta p-{{deltaStart}} w-{{deltaWidth}}"></div>
+                                        <div class="spectrum-dot spectrum-dot-you p-{{guess}}"></div>
+                                        <div class="spectrum-dot spectrum-dot-real p-{{actualPercent}}"></div>
+                                    </div>
+                                    <div class="spectrum-labels-bottom">
+                                        <span class="spectrum-label-real p-{{actualLabelPos}}">Real {{actualPercent}}%</span>
+                                    </div>
                                 </div>
-                                <div class="spectrum-track-wrap">
-                                    <div class="spectrum-track"></div>
-                                    <div class="spectrum-delta p-{{deltaStart}} w-{{deltaWidth}}"></div>
-                                    <div class="spectrum-dot spectrum-dot-you p-{{guess}}"></div>
-                                    <div class="spectrum-dot spectrum-dot-real p-{{actualPercent}}"></div>
-                                </div>
-                                <div class="spectrum-labels-bottom">
-                                    <span class="spectrum-label-real p-{{actualLabelPos}}">Real {{actualPercent}}%</span>
+                                <div class="stats-grid">
+                                    <div class="stat-col">
+                                        <span class="stat-label">Points</span>
+                                        <span class="stat-value">{{score}} pts</span>
+                                    </div>
+                                    <div class="stat-col">
+                                        <span class="stat-label">Off by</span>
+                                        <span class="stat-value">{{offBy}}%</span>
+                                    </div>
+                                    <div class="stat-col">
+                                        <span class="stat-label">Streak</span>
+                                        <span class="stat-value">{{streakLabel}}</span>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="stats-grid">
-                                <div class="stat-col">
-                                    <span class="stat-label">Points</span>
-                                    <span class="stat-value">{{score}} pts</span>
-                                </div>
-                                <div class="stat-col">
-                                    <span class="stat-label">Off by</span>
-                                    <span class="stat-value">{{offBy}}%</span>
-                                </div>
-                                <div class="stat-col">
-                                    <span class="stat-label">Streak</span>
-                                    <span class="stat-value">{{streakLabel}}</span>
-                                </div>
-                            </div>
+                            {{/isResult}}
                         </div>
-                        {{/isResult}}
+                    </template>
+                    <div placeholder>
+                        <div class="state-placeholder" aria-hidden="true">
+                            <div class="question-heading state-placeholder-q">QUESTION_PLACEHOLDER</div>
+                            <div class="state-placeholder-body"></div>
+                        </div>
                     </div>
-                </template>
-                <div placeholder>
-                    <div class="hydrate-empty"></div>
-                </div>
-                <div fallback>
-                    <div class="hydrate-empty"></div>
-                </div>
-            </amp-list>
+                    <div fallback>
+                        <div class="hydrate-empty"></div>
+                    </div>
+                </amp-list>
+            </div>
         </div>
 
         <hr class="section-divider">
