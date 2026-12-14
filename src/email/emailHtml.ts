@@ -93,18 +93,32 @@ export const EMAIL_HTML = `<!doctype html>
 
         /* Main Game Stage */
         .game-stage {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
             position: relative;
             margin-bottom: 16px;
         }
 
         .step-panel {
+            grid-area: 1 / 1;
             position: relative;
             z-index: 5;
             width: 100%;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
         }
 
-        #step1-panel {
-            padding-bottom: 18px;
+        .step-panel-inactive {
+            visibility: hidden;
+            opacity: 0;
+            z-index: 1;
+        }
+
+        .step-form {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
         }
 
         .question-heading {
@@ -123,7 +137,8 @@ export const EMAIL_HTML = `<!doctype html>
             align-items: baseline;
             justify-content: center;
             gap: 6px;
-            margin: 10px 0 22px 0;
+            margin: auto 0;
+            padding: 10px 0 12px 0;
         }
 
         .percent-input {
@@ -156,7 +171,8 @@ export const EMAIL_HTML = `<!doctype html>
             display: flex;
             flex-direction: column;
             gap: 10px;
-            margin-bottom: 18px;
+            margin-top: auto;
+            margin-bottom: 4px;
         }
 
         .survey-option {
@@ -201,7 +217,9 @@ export const EMAIL_HTML = `<!doctype html>
             font-weight: 600;
             color: #dc2626;
             text-align: center;
-            margin-bottom: 10px;
+            min-height: 16px;
+            line-height: 16px;
+            margin: 4px 0 8px 0;
         }
 
         /* Primary Pill CTA Button */
@@ -248,8 +266,8 @@ export const EMAIL_HTML = `<!doctype html>
 
         /* Step 3 Result Spectrum Bar */
         .spectrum-wrap {
-            margin: 8px 0 22px 0;
-            padding: 0 2px;
+            margin: auto 0;
+            padding: 8px 2px 14px 2px;
         }
 
         .spectrum-labels-top,
@@ -337,7 +355,7 @@ export const EMAIL_HTML = `<!doctype html>
             align-items: flex-start;
             justify-content: space-between;
             gap: 12px;
-            padding: 2px 0 4px 0;
+            padding: 4px 0 2px 0;
         }
 
         .stat-col {
@@ -368,13 +386,21 @@ export const EMAIL_HTML = `<!doctype html>
         .state-hydrate-wrap {
             position: absolute;
             top: 0;
-            left: 0;
             right: 0;
+            bottom: 0;
+            left: 0;
         }
 
         .state-hydrate-list {
             display: block;
             width: 100%;
+            height: 100%;
+        }
+
+        .state-hydrate-list>[role="list"],
+        .state-hydrate-list [role="listitem"],
+        .hydrate-slot {
+            height: 100%;
         }
 
         .state-placeholder {
@@ -398,21 +424,20 @@ export const EMAIL_HTML = `<!doctype html>
             position: relative;
             z-index: 20;
             background-color: #ffffff;
-            padding-bottom: 6px;
+            min-height: 100%;
+            display: flex;
+            flex-direction: column;
         }
 
         .hydrate-survey-card {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            padding-top: 4px;
-            padding-bottom: 42px;
+            padding-top: 0;
         }
 
         .hydrate-survey-sub {
             font-size: 13.5px;
             color: #64748b;
-            margin-bottom: 18px;
+            margin: auto 0;
+            padding: 8px 0 16px 0;
         }
 
         .server-step-survey .hydrate-survey-card,
@@ -1084,10 +1109,10 @@ export const EMAIL_HTML = `<!doctype html>
         <!-- Main Game Stage (Forms kept strictly outside amp-list for Gmail sanitizer compliance) -->
         <div class="game-stage">
             <!-- Step 1: Daily Percentage Estimate -->
-            <div id="step1-panel" class="step-panel" [hidden]="gameState.step != 'estimate'">
+            <div id="step1-panel" class="step-panel" [class]="gameState.step == 'estimate' ? 'step-panel' : 'step-panel step-panel-inactive'">
                 <h1 class="question-heading">QUESTION_PLACEHOLDER</h1>
 
-                <form id="guess-form" method="POST"
+                <form id="guess-form" class="step-form" method="POST"
                     action-xhr="https://inboxed.fun/api/guess?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER&domain=USER_DOMAIN_PLACEHOLDER"
                     on="submit:AMP.setState({ uiState: { submitting: true }, gameState: { errorMessage: '' } });
                         submit-success:AMP.setState({ gameState: event.response, uiState: { submitting: false, interacted: true } });
@@ -1107,7 +1132,7 @@ export const EMAIL_HTML = `<!doctype html>
                         <span class="percent-symbol" aria-hidden="true">%</span>
                     </div>
 
-                    <div class="error-banner" hidden [hidden]="!gameState.errorMessage" [text]="gameState.errorMessage || ''"></div>
+                    <div class="error-banner" [text]="gameState.errorMessage || ''"></div>
 
                     <button type="submit" class="btn-pill"
                         [disabled]="uiState.submitting"
@@ -1120,10 +1145,10 @@ export const EMAIL_HTML = `<!doctype html>
             </div>
 
             <!-- Step 2: Survey Question for Later -->
-            <div id="step2-panel" class="step-panel" hidden [hidden]="gameState.step != 'survey'">
+            <div id="step2-panel" class="step-panel step-panel-inactive" [class]="gameState.step == 'survey' ? 'step-panel' : 'step-panel step-panel-inactive'">
                 <h1 class="question-heading" [text]="gameState.surveyQuestion || 'SURVEY_QUESTION_PLACEHOLDER'">SURVEY_QUESTION_PLACEHOLDER</h1>
 
-                <form id="survey-form" method="POST"
+                <form id="survey-form" class="step-form" method="POST"
                     action-xhr="https://inboxed.fun/api/survey?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER&domain=USER_DOMAIN_PLACEHOLDER"
                     on="submit:AMP.setState({ uiState: { submitting: true }, gameState: { errorMessage: '' } });
                         submit-success:AMP.setState({ gameState: event.response, uiState: { submitting: false, interacted: true, liveCompleted: true } });
@@ -1148,7 +1173,7 @@ export const EMAIL_HTML = `<!doctype html>
                         </label>
                     </div>
 
-                    <div class="error-banner" hidden [hidden]="!gameState.errorMessage" [text]="gameState.errorMessage || ''"></div>
+                    <div class="error-banner" [text]="gameState.errorMessage || ''"></div>
 
                     <button type="submit" class="btn-pill"
                         [disabled]="uiState.submitting"
@@ -1160,7 +1185,7 @@ export const EMAIL_HTML = `<!doctype html>
             </div>
 
             <!-- Step 3: Live Results & Spectrum Bar -->
-            <div id="step3-live-panel" class="step-panel" hidden [hidden]="gameState.step != 'result'">
+            <div id="step3-live-panel" class="step-panel step-panel-inactive" [class]="gameState.step == 'result' ? 'step-panel' : 'step-panel step-panel-inactive'">
                 <h1 class="question-heading">QUESTION_PLACEHOLDER</h1>
 
                 <div class="spectrum-wrap">
@@ -1206,7 +1231,7 @@ export const EMAIL_HTML = `<!doctype html>
                 <amp-list id="stateList" class="state-hydrate-list" layout="container" binding="refresh" diffable
                     src="https://inboxed.fun/api/state?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER">
                     <template type="amp-mustache">
-                        <div>
+                        <div class="hydrate-slot">
                             {{#isEstimate}}
                             <div class="hydrate-empty"></div>
                             {{/isEstimate}}

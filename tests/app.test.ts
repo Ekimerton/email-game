@@ -1106,10 +1106,14 @@ describe('Cold Start & Network Resilience Handling', () => {
     expect(EMAIL_HTML).toContain('<input type="hidden" name="date" value="USER_DATE_PLACEHOLDER">')
   })
 
-  it('should include dynamic 3-step visibility bindings, spectrum classes, and anti-spoiler initial state', async () => {
-    expect(EMAIL_HTML).toContain('<div id="step1-panel" class="step-panel" [hidden]="gameState.step != \'estimate\'">')
-    expect(EMAIL_HTML).toContain('<div id="step2-panel" class="step-panel" hidden [hidden]="gameState.step != \'survey\'">')
-    expect(EMAIL_HTML).toContain('<div id="step3-live-panel" class="step-panel" hidden [hidden]="gameState.step != \'result\'">')
+  it('should include dynamic 3-step visibility bindings, equal-height grid layout, spectrum classes, and anti-spoiler initial state', async () => {
+    expect(EMAIL_HTML).toContain('<div id="step1-panel" class="step-panel" [class]="gameState.step == \'estimate\' ? \'step-panel\' : \'step-panel step-panel-inactive\'">')
+    expect(EMAIL_HTML).toContain('<div id="step2-panel" class="step-panel step-panel-inactive" [class]="gameState.step == \'survey\' ? \'step-panel\' : \'step-panel step-panel-inactive\'">')
+    expect(EMAIL_HTML).toContain('<div id="step3-live-panel" class="step-panel step-panel-inactive" [class]="gameState.step == \'result\' ? \'step-panel\' : \'step-panel step-panel-inactive\'">')
+    expect(EMAIL_HTML).toContain('display: grid')
+    expect(EMAIL_HTML).toContain('grid-area: 1 / 1')
+    const inactiveCss = EMAIL_HTML.match(/\.step-panel-inactive\s*\{[^}]*\}/)?.[0] || ''
+    expect(inactiveCss).toContain('visibility: hidden')
     expect(EMAIL_HTML).toContain('spectrum-delta')
     expect(EMAIL_HTML).toContain('stats-grid')
     expect(EMAIL_HTML).toContain('ghost-leaderboard')

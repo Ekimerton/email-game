@@ -111,8 +111,8 @@ export async function buildPuzzleEmailContent(
   // Server-side step panel initial visibility (important because amp-bind doesn't run on initial paint)
   if (state.step === 'survey') {
     ampHtml = ampHtml
-      .replace('<div id="step1-panel" class="step-panel"', '<div id="step1-panel" class="step-panel" hidden')
-      .replace('<div id="step2-panel" class="step-panel" hidden', '<div id="step2-panel" class="step-panel"')
+      .replace('<div id="step1-panel" class="step-panel"', '<div id="step1-panel" class="step-panel step-panel-inactive"')
+      .replace('<div id="step2-panel" class="step-panel step-panel-inactive"', '<div id="step2-panel" class="step-panel"')
       .replace(
         '<span id="puzzle-source-note" [hidden]="gameState.step == \'survey\'">',
         '<span id="puzzle-source-note" hidden [hidden]="gameState.step == \'survey\'">'
@@ -123,8 +123,8 @@ export async function buildPuzzleEmailContent(
       )
   } else if (state.step === 'result') {
     ampHtml = ampHtml
-      .replace('<div id="step1-panel" class="step-panel"', '<div id="step1-panel" class="step-panel" hidden')
-      .replace('<div id="step3-live-panel" class="step-panel" hidden', '<div id="step3-live-panel" class="step-panel"')
+      .replace('<div id="step1-panel" class="step-panel"', '<div id="step1-panel" class="step-panel step-panel-inactive"')
+      .replace('<div id="step3-live-panel" class="step-panel step-panel-inactive"', '<div id="step3-live-panel" class="step-panel"')
   }
 
   // Populate Step 3 SSR placeholders when completed (or clean defaults before completion)
