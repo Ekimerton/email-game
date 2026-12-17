@@ -20,7 +20,8 @@ export const LIGHT_THEME_VARS = `
             --color-update-bg: #f0f7ff;
             --color-update-border: #bfdbfe;
             --color-update-eyebrow: #1d4ed8;
-            --color-update-dot: #3b82f6;
+            --color-update-btn-bg: #dbeafe;
+            --color-update-btn-hover: #bfdbfe;
 
             /* Tailwind Amber Scale (Game Accent Palette) */
             --color-amber-50: #fffbeb;
@@ -94,7 +95,8 @@ export const DARK_THEME_VARS = `
             --color-update-bg: #172033;
             --color-update-border: #1e3a5f;
             --color-update-eyebrow: #93c5fd;
-            --color-update-dot: #60a5fa;
+            --color-update-btn-bg: #1e3a5f;
+            --color-update-btn-hover: #244775;
 
             /* Tailwind Amber Scale (Game Accent Palette) */
             --color-amber-50: #fffbeb;
@@ -1221,55 +1223,16 @@ export const SHARED_GAME_CSS = `
             box-sizing: border-box;
         }
 
-        .news-ticker-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 5px;
-            min-width: 0;
-        }
-
-        .news-ticker-eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            min-width: 0;
-        }
-
-        .news-ticker-dot {
-            display: inline-block;
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background-color: var(--color-update-dot);
-            flex-shrink: 0;
-        }
-
         .news-ticker-badge {
-            display: inline-block;
+            display: block;
             color: var(--color-update-eyebrow);
             font-size: 10.5px;
             font-weight: 800;
             letter-spacing: 0.6px;
             text-transform: uppercase;
             line-height: 1.2;
+            margin-bottom: 4px;
             white-space: nowrap;
-        }
-
-        .news-ticker-link {
-            display: inline-block;
-            color: var(--color-update-eyebrow);
-            font-size: 11.5px;
-            font-weight: 700;
-            line-height: 1.2;
-            text-decoration: none;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-
-        .news-ticker-box:hover .news-ticker-link {
-            text-decoration: underline;
         }
 
         .news-ticker-title {
@@ -1294,6 +1257,24 @@ export const SHARED_GAME_CSS = `
         .news-ticker-body strong {
             color: var(--color-zinc-900);
             font-weight: 600;
+        }
+
+        .news-ticker-link {
+            display: inline-block;
+            margin-top: 9px;
+            padding: 5px 11px;
+            border-radius: 7px;
+            background-color: var(--color-update-btn-bg);
+            color: var(--color-update-eyebrow);
+            font-size: 11.5px;
+            font-weight: 700;
+            line-height: 1.2;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .news-ticker-box:hover .news-ticker-link {
+            background-color: var(--color-update-btn-hover);
         }
 `
 

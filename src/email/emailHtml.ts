@@ -1082,55 +1082,16 @@ export const EMAIL_HTML = `<!doctype html>
             box-sizing: border-box;
         }
 
-        .news-ticker-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 5px;
-            min-width: 0;
-        }
-
-        .news-ticker-eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            min-width: 0;
-        }
-
-        .news-ticker-dot {
-            display: inline-block;
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background-color: #3b82f6;
-            flex-shrink: 0;
-        }
-
         .news-ticker-badge {
-            display: inline-block;
+            display: block;
             color: #1d4ed8;
             font-size: 10.5px;
             font-weight: 800;
             letter-spacing: 0.6px;
             text-transform: uppercase;
             line-height: 1.2;
+            margin-bottom: 4px;
             white-space: nowrap;
-        }
-
-        .news-ticker-link {
-            display: inline-block;
-            color: #1d4ed8;
-            font-size: 11.5px;
-            font-weight: 700;
-            line-height: 1.2;
-            text-decoration: none;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-
-        .news-ticker-box:hover .news-ticker-link {
-            text-decoration: underline;
         }
 
         .news-ticker-title {
@@ -1156,6 +1117,24 @@ export const EMAIL_HTML = `<!doctype html>
             color: #18181b;
             font-weight: 600;
         }
+
+        .news-ticker-link {
+            display: inline-block;
+            margin-top: 9px;
+            padding: 5px 11px;
+            border-radius: 7px;
+            background-color: #dbeafe;
+            color: #1d4ed8;
+            font-size: 11.5px;
+            font-weight: 700;
+            line-height: 1.2;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .news-ticker-box:hover .news-ticker-link {
+            background-color: #bfdbfe;
+        }
     </style>
 </head>
 
@@ -1175,15 +1154,10 @@ export const EMAIL_HTML = `<!doctype html>
         <!-- Top Update Announcement Card -->
         <div class="news-ticker-container">
             <a href="https://inboxed.fun/updates" class="news-ticker-box" target="_blank" aria-label="Update: Switching to a new game: Percentimate">
-                <span class="news-ticker-header">
-                    <span class="news-ticker-eyebrow">
-                        <span class="news-ticker-dot" aria-hidden="true"></span>
-                        <span class="news-ticker-badge">Update</span>
-                    </span>
-                    <span class="news-ticker-link">Read more &#8594;</span>
-                </span>
+                <span class="news-ticker-badge">Update</span>
                 <span class="news-ticker-title">Switching to a new game: Percentimate</span>
                 <span class="news-ticker-body">Starting <strong>Tuesday, Dec 22 at 9:00 AM PST</strong>, I&rsquo;m switching to a daily percentage-guessing game.</span>
+                <span class="news-ticker-link">Read more &#8594;</span>
             </a>
         </div>
 
