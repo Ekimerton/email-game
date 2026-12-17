@@ -19,6 +19,17 @@ export const GAME_IDEAS_FORM_URL = 'https://forms.gle/YoPVkYgR7cHwFUAP9'
 
 export const UPDATES: PatchNote[] = [
   {
+    id: 'december-17-2026',
+    title: 'New game starting Tuesday, Dec 22: Percentimate!',
+    date: 'December 17, 2026',
+    paragraphs: [
+      'Hey everyone! I’ve been working on a new game to replace the current word-guessing prototype, and I wanted to give you a heads up before I switch it over. Starting <strong>Tuesday, December 22 at 9:00 AM PST</strong>, Inboxed is switching to a new game called <strong>Percentimate</strong>. I’m keeping <strong>inboxed.fun</strong> as the main domain, and might add more games down the road too.',
+      'The idea is pretty simple: each weekday you get a question like “What percent of US adults sleep with a plushie in their bed?” and you guess a percentage from 0 to 100. The closer your guess is to the real number, the higher your score out of 100, and it still has the Global and domain leaderboards at the bottom.',
+      'Right after you submit your guess, you’ll answer a quick yes/no survey question before seeing your results, and those answers get used to create future puzzles. There will also be questions pulled from outside surveys and studies (with links to the sources).',
+      'Your weekday schedule and account settings will stay the same, so you’ll automatically get the first Percentimate puzzle in your inbox Tuesday morning. If you have any thoughts or ideas for survey questions you’d want to see, feel free to drop a note in the <a href="https://forms.gle/o3rAMb56i7cL1T1n8" target="_blank" rel="noopener noreferrer">feedback form</a>.<br><br>Thanks again for playing,<br><br>Ekim'
+    ]
+  },
+  {
     id: 'november-24-2026',
     title: 'Now weekdays only (Mon–Fri) + streak updates!',
     date: 'November 24, 2026',

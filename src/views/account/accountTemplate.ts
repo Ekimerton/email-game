@@ -2475,7 +2475,7 @@ body.dark-theme .footer-text a {
                   </div>
                   <div className="palette-preview-body">
                     <div className="preview-news-bar" style={{ backgroundColor: activeCombo.preview.secondary }}>
-                      <span className="preview-news-text">Inboxed is now weekdays only (Mon–Fri)!</span>
+                      <span className="preview-news-text">New game starting Tuesday, Dec 22: Percentimate!</span>
                       <span className="preview-news-btn">Read more</span>
                     </div>
 

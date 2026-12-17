@@ -3,12 +3,13 @@ import { app } from '../src/index'
 import { UPDATES, LATEST_UPDATE, getUpdatesHtml } from '../src/views'
 
 describe('Updates & Patch Notes Feature (/updates)', () => {
-  it('should have valid updates data structure with November 24 update, October 29 update, October 12 update, October 6 update, and First update', () => {
+  it('should have valid updates data structure with December 17 update, November 24 update, October 29 update, October 12 update, October 6 update, and First update', () => {
     expect(UPDATES).toBeDefined()
     expect(Array.isArray(UPDATES)).toBe(true)
-    expect(UPDATES.length).toBeGreaterThanOrEqual(5)
-    expect(LATEST_UPDATE.title).toBe('Now weekdays only (Mon–Fri) + streak updates!')
-    expect(LATEST_UPDATE.id).toBe('november-24-2026')
+    expect(UPDATES.length).toBeGreaterThanOrEqual(6)
+    expect(LATEST_UPDATE.title).toBe('New game starting Tuesday, Dec 22: Percentimate!')
+    expect(LATEST_UPDATE.id).toBe('december-17-2026')
+    expect(UPDATES.some(u => u.id === 'november-24-2026')).toBe(true)
     expect(UPDATES.some(u => u.id === 'october-29-2026')).toBe(true)
     expect(UPDATES.some(u => u.id === 'october-12-2026')).toBe(true)
     expect(UPDATES.some(u => u.id === 'october-6-2026')).toBe(true)
@@ -22,6 +23,10 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
 
     const html = await res.text()
     expect(html).toContain('Updates &amp; Patch Notes')
+    expect(html).toContain('New game starting Tuesday, Dec 22: Percentimate!')
+    expect(html).toContain('Tuesday, December 22 at 9:00 AM PST')
+    expect(html).toContain('Percentimate')
+    expect(html).toContain('inboxed.fun')
     expect(html).toContain('Now weekdays only (Mon–Fri) + streak updates!')
     expect(html).toContain('weekdays-only schedule')
     expect(html).toContain('free grace day')
@@ -48,6 +53,7 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
   it('getUpdatesHtml function should produce complete HTML with accordion', () => {
     const html = getUpdatesHtml()
     expect(html).toContain('<!doctype html>')
+    expect(html).toContain('New game starting Tuesday, Dec 22: Percentimate!')
     expect(html).toContain('Now weekdays only (Mon–Fri) + streak updates!')
     expect(html).toContain('Have an idea for a new game? Tell me what to build next!')
     expect(html).toContain('Custom leaderboards are here! Create, join, and play with friends')
@@ -57,6 +63,7 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).toContain('class="update-header"')
     expect(html).toContain('class="update-date"')
     expect(html).toContain('class="update-title"')
+    expect(html).toContain('December 17, 2026')
     expect(html).toContain('November 24, 2026')
     expect(html).toContain('October 29, 2026')
     expect(html).toContain('October 12, 2026')
@@ -67,7 +74,9 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
 
   it('should only expand the latest update accordion by default', () => {
     const html = getUpdatesHtml()
-    expect(html).toContain('id="november-24-2026" open')
+    expect(html).toContain('id="december-17-2026" open')
+    expect(html).toContain('id="november-24-2026"')
+    expect(html).not.toContain('id="november-24-2026" open')
     expect(html).toContain('id="october-29-2026"')
     expect(html).not.toContain('id="october-29-2026" open')
     expect(html).toContain('id="october-12-2026"')
@@ -78,7 +87,7 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).not.toContain('id="first-update" open')
   })
 
-  it('should show the smaller logo and puzzle subhead at top, render a patch-note update card with blue Read more link inside the win leaderboard, and omit Patch Notes from the footer', async () => {
+  it('should show the smaller logo and puzzle subhead at top, render a patch-note update card below the top header and above the game, and omit Patch Notes from the footer', async () => {
     const res = await app.request('/?email=player@company.com&forceHttps=true')
     expect(res.status).toBe(200)
     const html = await res.text()
@@ -92,34 +101,40 @@ describe('Updates & Patch Notes Feature (/updates)', () => {
     expect(html).toContain('width="120" height="42" layout="fixed" alt="inboxed.fun" data-hero noloading')
     expect(html).toContain('class="puzzle-subhead"')
     expect(html).toContain('Puzzle #')
-    expect(html).toContain('class="news-ticker-container"')
+    expect(html.match(/class="news-ticker-container"/g)).toHaveLength(1)
     expect(html).toContain('class="news-ticker-box"')
-    expect(html).toContain('border-top: 1px solid #e4e4e7')
-    expect(html).toContain('border-bottom: 1px solid #e4e4e7')
-    expect(html).toContain('background-color: transparent')
+    expect(html).toContain('border: 1px solid #e4e4e7')
+    expect(html).toContain('border-radius: 10px')
+    expect(html).toContain('background-color: #fafafa')
     expect(html).toContain('class="news-ticker-badge"')
     expect(html).toContain('<span class="news-ticker-badge">Update</span>')
-    expect(html).toContain('Puzzles will now only send on weekdays + streak updates!')
+    expect(html).toContain('class="news-ticker-title"')
+    expect(html).toContain('class="news-ticker-body"')
+    expect(html).toContain('New game starting Tuesday, Dec 22: Percentimate!')
+    expect(html).toContain('Tuesday, Dec 22 at 9:00 AM PST')
     expect(html).toContain('class="news-ticker-link"')
     expect(html).toContain('color: #2563eb')
     expect(html).toContain('Read more')
-    expect(html.indexOf('class="news-ticker-container"')).toBeGreaterThan(html.indexOf('id="leaderboardList"'))
-    expect(html.lastIndexOf('class="news-ticker-container"')).toBeLessThan(html.indexOf('class="ticket-stub-divider"'))
+    expect(html.indexOf('class="news-ticker-container"')).toBeGreaterThan(html.indexOf('class="email-top"'))
+    expect(html.indexOf('class="news-ticker-container"')).toBeLessThan(html.indexOf('class="game-section"'))
     expect(html.match(/<hr class="section-divider">/g)).toHaveLength(1)
     expect(html).not.toContain('>Patch Notes<')
     expect(html).toContain('/updates')
   })
 
-  it('should render the clean top header and bottom update card with readable dark theme styling', async () => {
+  it('should render the clean top header and top update card with readable dark theme styling', async () => {
     const res = await app.request('/?email=player@company.com&forceHttps=true&theme=dark')
     expect(res.status).toBe(200)
     const html = await res.text()
 
     expect(html).toContain('.news-ticker-box')
     expect(html).toContain('.news-ticker-badge')
+    expect(html).toContain('.news-ticker-title')
+    expect(html).toContain('.news-ticker-body')
     expect(html).toContain('.news-ticker-link')
     expect(html).toContain('color: #60a5fa')
     expect(html).toContain('background-color: #bfdbfe')
+    expect(html).toContain('background-color: #18181b')
     expect(html).toContain('background-color: #121212')
     expect(html).toContain('Read more')
     expect(html).toContain('.email-top')
