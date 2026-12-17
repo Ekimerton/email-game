@@ -1120,12 +1120,9 @@ export const EMAIL_HTML = `<!doctype html>
 
         .news-ticker-link {
             display: inline-block;
-            margin-top: 9px;
-            padding: 5px 11px;
-            border-radius: 7px;
-            background-color: #dbeafe;
+            margin-top: 7px;
             color: #1d4ed8;
-            font-size: 11.5px;
+            font-size: 12px;
             font-weight: 700;
             line-height: 1.2;
             text-decoration: none;
@@ -1133,7 +1130,7 @@ export const EMAIL_HTML = `<!doctype html>
         }
 
         .news-ticker-box:hover .news-ticker-link {
-            background-color: #bfdbfe;
+            text-decoration: underline;
         }
     </style>
 </head>

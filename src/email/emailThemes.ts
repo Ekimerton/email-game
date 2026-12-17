@@ -20,8 +20,6 @@ export const LIGHT_THEME_VARS = `
             --color-update-bg: #f0f7ff;
             --color-update-border: #bfdbfe;
             --color-update-eyebrow: #1d4ed8;
-            --color-update-btn-bg: #dbeafe;
-            --color-update-btn-hover: #bfdbfe;
 
             /* Tailwind Amber Scale (Game Accent Palette) */
             --color-amber-50: #fffbeb;
@@ -95,8 +93,6 @@ export const DARK_THEME_VARS = `
             --color-update-bg: #172033;
             --color-update-border: #1e3a5f;
             --color-update-eyebrow: #93c5fd;
-            --color-update-btn-bg: #1e3a5f;
-            --color-update-btn-hover: #244775;
 
             /* Tailwind Amber Scale (Game Accent Palette) */
             --color-amber-50: #fffbeb;
@@ -1261,12 +1257,9 @@ export const SHARED_GAME_CSS = `
 
         .news-ticker-link {
             display: inline-block;
-            margin-top: 9px;
-            padding: 5px 11px;
-            border-radius: 7px;
-            background-color: var(--color-update-btn-bg);
+            margin-top: 7px;
             color: var(--color-update-eyebrow);
-            font-size: 11.5px;
+            font-size: 12px;
             font-weight: 700;
             line-height: 1.2;
             text-decoration: none;
@@ -1274,7 +1267,7 @@ export const SHARED_GAME_CSS = `
         }
 
         .news-ticker-box:hover .news-ticker-link {
-            background-color: var(--color-update-btn-hover);
+            text-decoration: underline;
         }
 `
 
