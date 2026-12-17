@@ -1063,7 +1063,7 @@
         /* Updates & Patch Notes Top Card */
         .news-ticker-container {
             width: 100%;
-            margin: 0 0 14px 0;
+            margin: 0 0 16px 0;
             padding: 0;
             box-sizing: border-box;
             flex-shrink: 0;
@@ -1072,63 +1072,89 @@
         .news-ticker-box {
             display: block;
             width: 100%;
-            padding: 11px 13px;
-            background-color: #fafafa;
-            border: 1px solid #e4e4e7;
-            border-radius: 10px;
+            padding: 12px 14px;
+            background-color: #f0f7ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
             text-align: left;
+            text-decoration: none;
+            color: #18181b;
             box-sizing: border-box;
         }
 
         .news-ticker-header {
             display: flex;
             align-items: center;
-            gap: 7px;
+            justify-content: space-between;
+            gap: 8px;
             margin-bottom: 5px;
             min-width: 0;
         }
 
+        .news-ticker-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .news-ticker-dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #3b82f6;
+            flex-shrink: 0;
+        }
+
         .news-ticker-badge {
             display: inline-block;
-            padding: 2px 6px;
-            border-radius: 4px;
-            background-color: #bfdbfe;
-            color: #000000;
-            font-size: 9.5px;
+            color: #1d4ed8;
+            font-size: 10.5px;
             font-weight: 800;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.6px;
             text-transform: uppercase;
-            line-height: 1.3;
-            flex-shrink: 0;
+            line-height: 1.2;
             white-space: nowrap;
-        }
-
-        .news-ticker-title {
-            color: #18181b;
-            font-weight: 700;
-            font-size: 12.5px;
-            line-height: 1.3;
-        }
-
-        .news-ticker-body {
-            color: #52525b;
-            font-weight: 500;
-            font-size: 11.5px;
-            line-height: 1.4;
-            margin: 0;
         }
 
         .news-ticker-link {
-            color: #2563eb;
+            display: inline-block;
+            color: #1d4ed8;
             font-size: 11.5px;
-            font-weight: 600;
-            line-height: 1.4;
-            text-decoration: underline;
+            font-weight: 700;
+            line-height: 1.2;
+            text-decoration: none;
             white-space: nowrap;
+            flex-shrink: 0;
         }
 
-        .news-ticker-link:hover {
-            color: #1d4ed8;
+        .news-ticker-box:hover .news-ticker-link {
+            text-decoration: underline;
+        }
+
+        .news-ticker-title {
+            display: block;
+            color: #09090b;
+            font-weight: 700;
+            font-size: 14px;
+            line-height: 1.3;
+            letter-spacing: -0.15px;
+            margin-bottom: 4px;
+        }
+
+        .news-ticker-body {
+            display: block;
+            color: #52525b;
+            font-weight: 400;
+            font-size: 12.5px;
+            line-height: 1.45;
+            margin: 0;
+        }
+
+        .news-ticker-body strong {
+            color: #18181b;
+            font-weight: 600;
         }
     </style>
 </head>
@@ -1148,13 +1174,17 @@
 
         <!-- Top Update Announcement Card -->
         <div class="news-ticker-container">
-            <div class="news-ticker-box">
-                <div class="news-ticker-header">
-                    <span class="news-ticker-badge">Update</span>
-                    <span class="news-ticker-title">New game starting Tuesday, Dec 22: Percentimate!</span>
-                </div>
-                <p class="news-ticker-body">I&rsquo;m switching from the word game to a new percentage-guessing game starting Tuesday, Dec 22 at 9:00 AM PST. <a href="https://inboxed.fun/updates" class="news-ticker-link" target="_blank" aria-label="Update: New game starting Tuesday, Dec 22: Percentimate!">Read more</a></p>
-            </div>
+            <a href="https://inboxed.fun/updates" class="news-ticker-box" target="_blank" aria-label="Update: Switching to a new game: Percentimate">
+                <span class="news-ticker-header">
+                    <span class="news-ticker-eyebrow">
+                        <span class="news-ticker-dot" aria-hidden="true"></span>
+                        <span class="news-ticker-badge">Update</span>
+                    </span>
+                    <span class="news-ticker-link">Read more &#8594;</span>
+                </span>
+                <span class="news-ticker-title">Switching to a new game: Percentimate</span>
+                <span class="news-ticker-body">Starting <strong>Tuesday, Dec 22 at 9:00 AM PST</strong>, I&rsquo;m switching to a daily percentage-guessing game.</span>
+            </a>
         </div>
 
         <!--

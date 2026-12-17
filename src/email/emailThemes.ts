@@ -16,6 +16,12 @@ export const LIGHT_THEME_VARS = `
             --color-link: #2563eb;
             --color-link-hover: #1d4ed8;
 
+            /* Update Announcement Card */
+            --color-update-bg: #f0f7ff;
+            --color-update-border: #bfdbfe;
+            --color-update-eyebrow: #1d4ed8;
+            --color-update-dot: #3b82f6;
+
             /* Tailwind Amber Scale (Game Accent Palette) */
             --color-amber-50: #fffbeb;
             --color-amber-100: #fef3c7;
@@ -83,6 +89,12 @@ export const DARK_THEME_VARS = `
             --color-on-accent: #000000;             /* Dark ink on bright pastel accents */
             --color-link: #60a5fa;
             --color-link-hover: #93c5fd;
+
+            /* Update Announcement Card */
+            --color-update-bg: #172033;
+            --color-update-border: #1e3a5f;
+            --color-update-eyebrow: #93c5fd;
+            --color-update-dot: #60a5fa;
 
             /* Tailwind Amber Scale (Game Accent Palette) */
             --color-amber-50: #fffbeb;
@@ -1190,7 +1202,7 @@ export const SHARED_GAME_CSS = `
         /* Updates & Patch Notes Top Card */
         .news-ticker-container {
             width: 100%;
-            margin: 0 0 14px 0;
+            margin: 0 0 16px 0;
             padding: 0;
             box-sizing: border-box;
             flex-shrink: 0;
@@ -1199,63 +1211,89 @@ export const SHARED_GAME_CSS = `
         .news-ticker-box {
             display: block;
             width: 100%;
-            padding: 11px 13px;
-            background-color: var(--color-zinc-50);
-            border: 1px solid var(--color-zinc-200);
-            border-radius: 10px;
+            padding: 12px 14px;
+            background-color: var(--color-update-bg);
+            border: 1px solid var(--color-update-border);
+            border-radius: 12px;
             text-align: left;
+            text-decoration: none;
+            color: var(--color-zinc-900);
             box-sizing: border-box;
         }
 
         .news-ticker-header {
             display: flex;
             align-items: center;
-            gap: 7px;
+            justify-content: space-between;
+            gap: 8px;
             margin-bottom: 5px;
             min-width: 0;
         }
 
+        .news-ticker-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .news-ticker-dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--color-update-dot);
+            flex-shrink: 0;
+        }
+
         .news-ticker-badge {
             display: inline-block;
-            padding: 2px 6px;
-            border-radius: 4px;
-            background-color: var(--color-blue-200);
-            color: var(--color-on-accent);
-            font-size: 9.5px;
+            color: var(--color-update-eyebrow);
+            font-size: 10.5px;
             font-weight: 800;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.6px;
             text-transform: uppercase;
-            line-height: 1.3;
-            flex-shrink: 0;
+            line-height: 1.2;
             white-space: nowrap;
-        }
-
-        .news-ticker-title {
-            color: var(--color-zinc-900);
-            font-weight: 700;
-            font-size: 12.5px;
-            line-height: 1.3;
-        }
-
-        .news-ticker-body {
-            color: var(--color-zinc-600);
-            font-weight: 500;
-            font-size: 11.5px;
-            line-height: 1.4;
-            margin: 0;
         }
 
         .news-ticker-link {
-            color: var(--color-link);
+            display: inline-block;
+            color: var(--color-update-eyebrow);
             font-size: 11.5px;
-            font-weight: 600;
-            line-height: 1.4;
-            text-decoration: underline;
+            font-weight: 700;
+            line-height: 1.2;
+            text-decoration: none;
             white-space: nowrap;
+            flex-shrink: 0;
         }
 
-        .news-ticker-link:hover {
-            color: var(--color-link-hover);
+        .news-ticker-box:hover .news-ticker-link {
+            text-decoration: underline;
+        }
+
+        .news-ticker-title {
+            display: block;
+            color: var(--color-zinc-950);
+            font-weight: 700;
+            font-size: 14px;
+            line-height: 1.3;
+            letter-spacing: -0.15px;
+            margin-bottom: 4px;
+        }
+
+        .news-ticker-body {
+            display: block;
+            color: var(--color-zinc-600);
+            font-weight: 400;
+            font-size: 12.5px;
+            line-height: 1.45;
+            margin: 0;
+        }
+
+        .news-ticker-body strong {
+            color: var(--color-zinc-900);
+            font-weight: 600;
         }
 `
 
