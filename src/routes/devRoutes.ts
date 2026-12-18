@@ -84,12 +84,12 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
   const resolveDevTarget = (c: any): string => {
     const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
     const dateParam = c.req.query('date')
-    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
     return puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
   }
 
   const buildDevQuestionsPayload = async (c: any) => {
-    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
     const todayMeta = resolvePuzzleMeta(getPuzzleDateForSendCron(new Date(), cronStr), { isDev: false })
     const curated = CURATED_QUESTIONS.map((q, idx) => ({
       index: idx + 1,
@@ -1060,7 +1060,7 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
       const userEmail = String(body.email || c.req.query('email') || 'player@acme.co').toLowerCase().trim()
       const puzzleParam = body.puzzle || c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
       const dateParam = body.date || c.req.query('date')
-      const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+      const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
       const target = puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
       const isDev = await isDevTester(c.env, userEmail)
       const assignment = await resolveDailyAssignment(c.env, target, { isDev })

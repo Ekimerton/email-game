@@ -177,7 +177,7 @@ export async function buildPuzzleEmailContent(
 
 export async function renderAmpGame(c: any) {
   const userEmail = await getUserEmail(c)
-  const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+  const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
   const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
   const dateParam = c.req.query('date')
   const target = puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
@@ -216,7 +216,7 @@ export async function sendDailyPuzzleEmails(
     origin?: string
   }
 ): Promise<DailyEmailDispatchResult> {
-  const cronStr = options?.cronStr || env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+  const cronStr = options?.cronStr || env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
   const rawTargetDate =
     options?.dateStr ||
     getRawPuzzleDateForSendCron(options?.now || new Date(), cronStr, options?.leadTimeMinutes ?? 5)

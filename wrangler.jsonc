@@ -33,7 +33,7 @@
   },
   "triggers": {
     "crons": [
-      "0 15 * * 1-5"
+      "0 15 * * MON-FRI"
     ]
   },
   "vars": {
@@ -41,7 +41,7 @@
     "SENDER_EMAIL": "Inboxed <game@inboxed.fun>",
     "MAILGUN_DOMAIN": "inboxed.fun",
     "TEST_EMAILS": "ekim0252@gmail.com",
-    "SEND_CRON": "0 15 * * 1-5"
+    "SEND_CRON": "0 15 * * MON-FRI"
   },
   "previews": {
     "kv_namespaces": [
@@ -63,7 +63,7 @@
       "SENDER_EMAIL": "Inboxed <game@inboxed.fun>",
       "MAILGUN_DOMAIN": "inboxed.fun",
       "TEST_EMAILS": "ekim0252@gmail.com",
-      "SEND_CRON": "0 15 * * 1-5"
+      "SEND_CRON": "0 15 * * MON-FRI"
     }
   }
 }

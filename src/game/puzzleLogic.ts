@@ -72,7 +72,7 @@ export function rollBackToWeekday(dateStr: string): string {
 
 export function getRawPuzzleDateForSendCron(
   now: Date = new Date(),
-  cronStr: string = '0 15 * * 1-5',
+  cronStr: string = '0 15 * * MON-FRI',
   leadTimeMinutes: number = 5
 ): string {
   const { minute, hour } = parseCronTime(cronStr)
@@ -88,7 +88,7 @@ export function getRawPuzzleDateForSendCron(
  */
 export function getPuzzleDateForSendCron(
   now: Date = new Date(),
-  cronStr: string = '0 15 * * 1-5',
+  cronStr: string = '0 15 * * MON-FRI',
   leadTimeMinutes: number = 5
 ): string {
   return rollBackToWeekday(getRawPuzzleDateForSendCron(now, cronStr, leadTimeMinutes))
@@ -191,7 +191,7 @@ export function getDailyPuzzle(dateOrPuzzleId?: string | number, options?: { isD
 
 export function getSendDailyPuzzle(
   now: Date = new Date(),
-  cronStr: string = '0 15 * * 1-5',
+  cronStr: string = '0 15 * * MON-FRI',
   leadTimeMinutes: number = 5,
   options?: { isDev?: boolean }
 ): DailyPuzzle {
@@ -241,7 +241,7 @@ export function getPuzzleDateForSendCronLegacy(
   return getRawPuzzleDateForSendCron(now, cronStr, leadTimeMinutes)
 }
 
-export function parseCronTimeOrDefault(cronStr: string = '0 15 * * 1-5'): { minute: number; hour: number } {
+export function parseCronTimeOrDefault(cronStr: string = '0 15 * * MON-FRI'): { minute: number; hour: number } {
   return parseCronTime(cronStr)
 }
 

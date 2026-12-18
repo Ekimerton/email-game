@@ -14,7 +14,7 @@ import { LATEST_UPDATE } from '../updates/updatesData'
 import { SIGNUP_HTML } from './signupTemplate'
 
 export async function resolveLandingPuzzle(c: any): Promise<DailyAssignment> {
-  const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+  const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
   const puzzleParam = c?.req?.query ? (c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')) : undefined
   const dateParam = c?.req?.query ? c.req.query('date') : undefined
 
@@ -56,7 +56,7 @@ export function getSignupHtml(
     (c?.req?.query && c.req.query('signup') === 'true')
   )
   const safeEmail = escapeHtml(queryEmail)
-  const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+  const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
   const puzzleParam = c?.req?.query ? (c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')) : undefined
   const dateParam = c?.req?.query ? c.req.query('date') : undefined
 

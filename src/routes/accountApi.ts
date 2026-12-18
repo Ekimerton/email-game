@@ -104,7 +104,7 @@ export function registerAccountApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         return c.json({ success: false, message: 'Invalid authentication token.' }, 401)
       }
 
-      const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+      const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
       const todayDate = getPuzzleDateForSendCron(new Date(), cronStr)
       const action = typeof body?.action === 'string' ? body.action.trim().toLowerCase() : undefined
       const rawFreq = typeof body?.emailFrequency === 'string' ? body.emailFrequency.trim().toLowerCase() : undefined
