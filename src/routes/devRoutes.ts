@@ -44,7 +44,7 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
   const resolveDevTarget = (c: any): string => {
     const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
     const dateParam = c.req.query('date')
-    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
     return puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
   }
 

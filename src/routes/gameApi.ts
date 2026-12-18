@@ -38,7 +38,7 @@ import {
 
 export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
   const resolveGameTarget = (c: any, puzzleParam?: string, dateParam?: string): string => {
-    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
     return puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
   }
 
@@ -518,7 +518,7 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
   // Helper to resolve the normal-track puzzle allowed for stateless landing-page demo play.
   // Never exposes future puzzles beyond the currently live normal-track puzzle.
   const resolveDemoPuzzle = (c: any, requestedPuzzleId?: string | number): DailyPuzzle => {
-    const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+    const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
     const currentDate = getPuzzleDateForSendCron(new Date(), cronStr)
     const effectiveDate = currentDate < LAUNCH_DATE ? LAUNCH_DATE : currentDate
     const livePuzzle = getDailyPuzzle(effectiveDate, { isDev: false })

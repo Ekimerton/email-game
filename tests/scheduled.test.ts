@@ -250,6 +250,32 @@ describe('Cloudflare Daily Cron & Email Dispatch', () => {
       expect(monRes.puzzleId).toBe('62')
       expect(monRes.puzzleDate).toBe('2026-11-30')
     })
+
+    it('should configure MON-FRI Cloudflare cron trigger and dispatch on Fridays', async () => {
+      const fs = await import('node:fs')
+      const path = await import('node:path')
+      const wranglerRaw = fs.readFileSync(path.join(process.cwd(), 'wrangler.jsonc'), 'utf-8')
+      const wranglerCfg = JSON.parse(wranglerRaw)
+      expect(wranglerCfg.triggers?.crons).toContain('0 15 * * MON-FRI')
+      expect(wranglerCfg.triggers?.crons).not.toContain('0 15 * * 1-5')
+      expect(wranglerCfg.vars?.SEND_CRON).toBe('0 15 * * MON-FRI')
+
+      const { addSubscriber } = await import('../src/services')
+      const { MEMORY_STORE } = await import('../src/core')
+      MEMORY_STORE.clear()
+      const testStorage: any = {}
+      await addSubscriber(testStorage, 'friday_player@example.com')
+
+      // Friday 2026-12-18 at 15:00 UTC -> dispatches Puzzle #76
+      const friRes = await sendDailyPuzzleEmails(
+        { DB: testStorage, PUBLIC_HTTPS_URL: 'https://inboxed.fun' },
+        { mode: 'subscribers', isDryRun: true, now: new Date('2026-12-18T15:00:00Z') }
+      )
+      expect(friRes.total).toBe(1)
+      expect(friRes.recipients).toContain('friday_player@example.com')
+      expect(friRes.puzzleId).toBe('76')
+      expect(friRes.puzzleDate).toBe('2026-12-18')
+    })
   })
 })
 

@@ -14,7 +14,7 @@ export function getSignupHtml(c: any, dateOverride?: string, nowOverride?: Date)
     (c?.req?.query && c.req.query('signup') === 'true')
   )
   const safeEmail = escapeHtml(queryEmail)
-  const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * 1-5'
+  const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
   const puzzleParam = c?.req?.query ? (c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')) : undefined
   const dateParam = c?.req?.query ? c.req.query('date') : undefined
 
