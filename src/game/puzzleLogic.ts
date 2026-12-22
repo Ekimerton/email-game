@@ -36,12 +36,16 @@ export function parseCronTime(cronStr: string = '0 15 * * *'): { minute: number;
   }
 }
 
-export const PRELAUNCH_ANCHOR_DATE = '2026-08-17'
-export const LAUNCH_DATE = '2026-09-28'
+export const PRELAUNCH_ANCHOR_DATE = '2026-11-10'
+export const LAUNCH_DATE = '2026-12-22'
 export const WEEKDAY_SCHEDULE_START_DATE = '2026-11-28'
-export const WEEKDAY_LAST_DAILY_DATE = '2026-11-27'
-export const WEEKDAY_LAST_DAILY_INDEX = 60
 export const DEV_PUZZLE_OFFSET = 42
+
+const [LAUNCH_Y, LAUNCH_M, LAUNCH_D] = LAUNCH_DATE.split('-').map(Number)
+const LAUNCH_UTC = Date.UTC(LAUNCH_Y, LAUNCH_M - 1, LAUNCH_D)
+const LAUNCH_DOW = new Date(LAUNCH_UTC).getUTCDay()
+const LAUNCH_OFFSET_FROM_MON = LAUNCH_DOW - 1
+const LAUNCH_WEEK_MONDAY_UTC = LAUNCH_UTC - LAUNCH_OFFSET_FROM_MON * 86400000
 
 export function isWeekendDateString(dateStr: string): boolean {
   if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false
@@ -132,20 +136,11 @@ export function resolvePuzzleMeta(
 
   const effectiveDate = rollBackToWeekday(targetDate)
   const [ty, tm, td] = effectiveDate.split('-').map(Number)
-  const [ly, lm, ld] = LAUNCH_DATE.split('-').map(Number)
   const effectiveUtc = Date.UTC(ty, tm - 1, td)
-  const launchUtc = Date.UTC(ly, lm - 1, ld)
-
-  let baseIndex: number
-  if (effectiveDate <= WEEKDAY_LAST_DAILY_DATE) {
-    baseIndex = Math.round((effectiveUtc - launchUtc) / 86400000)
-  } else {
-    const [wy, wm, wd] = WEEKDAY_LAST_DAILY_DATE.split('-').map(Number)
-    const lastDailyUtc = Date.UTC(wy, wm - 1, wd)
-    const diffFromFri = Math.round((effectiveUtc - lastDailyUtc) / 86400000)
-    const weekdaysAfterFri = Math.floor(diffFromFri / 7) * 5 + Math.max(0, (diffFromFri % 7) - 2)
-    baseIndex = WEEKDAY_LAST_DAILY_INDEX + weekdaysAfterFri
-  }
+  const daysFromMon = Math.round((effectiveUtc - LAUNCH_WEEK_MONDAY_UTC) / 86400000)
+  const fullWeeks = Math.floor(daysFromMon / 7)
+  const dayInWeek = daysFromMon % 7
+  const baseIndex = fullWeeks * 5 + dayInWeek - LAUNCH_OFFSET_FROM_MON
 
   const offset = options?.isDev ? DEV_PUZZLE_OFFSET : 0
   const puzzleNum = Math.max(1, baseIndex + offset + 1)
@@ -251,20 +246,9 @@ export function getDateForPuzzleId(id: string | number, options?: { isDev?: bool
 
   const offset = options?.isDev ? DEV_PUZZLE_OFFSET : 0
   const effectiveIndex = cleanId - 1 - offset
-
-  if (effectiveIndex <= WEEKDAY_LAST_DAILY_INDEX) {
-    const [ly, lm, ld] = LAUNCH_DATE.split('-').map(Number)
-    const launchUtc = Date.UTC(ly, lm - 1, ld)
-    const targetUtc = launchUtc + effectiveIndex * 86400000
-    return new Date(targetUtc).toISOString().slice(0, 10)
-  }
-
-  const weekdaysAfterFri = effectiveIndex - WEEKDAY_LAST_DAILY_INDEX
-  const fullWeeks = Math.floor((weekdaysAfterFri - 1) / 5)
-  const dayInWeek = ((weekdaysAfterFri - 1) % 5) + 1
-  const calendarDaysAfterFri = fullWeeks * 7 + dayInWeek + 2
-
-  const [wy, wm, wd] = WEEKDAY_LAST_DAILY_DATE.split('-').map(Number)
-  const lastDailyUtc = Date.UTC(wy, wm - 1, wd)
-  return new Date(lastDailyUtc + calendarDaysAfterFri * 86400000).toISOString().slice(0, 10)
+  const weekdayIndexFromMon = effectiveIndex + LAUNCH_OFFSET_FROM_MON
+  const fullWeeks = Math.floor(weekdayIndexFromMon / 5)
+  const dayInWeek = ((weekdayIndexFromMon % 5) + 5) % 5
+  const targetUtc = LAUNCH_WEEK_MONDAY_UTC + (fullWeeks * 7 + dayInWeek) * 86400000
+  return new Date(targetUtc).toISOString().slice(0, 10)
 }

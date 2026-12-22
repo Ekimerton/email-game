@@ -10,7 +10,7 @@ import {
   type SubscriberEntry,
   type UserSettings,
 } from '../core'
-import { getDailyPuzzle, getDateForPuzzleId, getPuzzleById, type DailyPuzzle } from '../game'
+import { getDailyPuzzle, getDateForPuzzleId, getPuzzleById, LAUNCH_DATE, type DailyPuzzle } from '../game'
 import { getPercentimateLeaderboard } from './leaderboard'
 import { getSubscribers } from './subscribers'
 
@@ -89,6 +89,9 @@ export function normalizeUserSettings(email: string, existing: any): UserSetting
       submittedPuzzles: existing.submittedPuzzles,
       openedDates: existing.openedDates,
       openedPuzzles: existing.openedPuzzles,
+      pctPlayedPuzzles: existing.pctPlayedPuzzles,
+      pctSubmittedPuzzles: existing.pctSubmittedPuzzles,
+      pctOpenedPuzzles: existing.pctOpenedPuzzles,
       leaderboardType: existing.leaderboardType,
       customLeaderboardId: existing.customLeaderboardId,
     }
@@ -151,6 +154,14 @@ export async function recordUserOpen(
       changed = true
     }
 
+    if (!profile.pctOpenedPuzzles) {
+      profile.pctOpenedPuzzles = [puzzleId]
+      changed = true
+    } else if (!profile.pctOpenedPuzzles.includes(puzzleId)) {
+      profile.pctOpenedPuzzles.push(puzzleId)
+      changed = true
+    }
+
     if (changed) {
       await kvPut(kv, key, profile)
     }
@@ -183,6 +194,12 @@ export async function recordUserActivity(
       profile.openedPuzzles.push(puzzleId)
     }
 
+    if (!profile.pctOpenedPuzzles) {
+      profile.pctOpenedPuzzles = [puzzleId]
+    } else if (!profile.pctOpenedPuzzles.includes(puzzleId)) {
+      profile.pctOpenedPuzzles.push(puzzleId)
+    }
+
     if (!profile.playedDates) {
       profile.playedDates = [dateStr]
     } else if (!profile.playedDates.includes(dateStr)) {
@@ -193,6 +210,12 @@ export async function recordUserActivity(
       profile.playedPuzzles = [puzzleId]
     } else if (!profile.playedPuzzles.includes(puzzleId)) {
       profile.playedPuzzles.push(puzzleId)
+    }
+
+    if (!profile.pctPlayedPuzzles) {
+      profile.pctPlayedPuzzles = [puzzleId]
+    } else if (!profile.pctPlayedPuzzles.includes(puzzleId)) {
+      profile.pctPlayedPuzzles.push(puzzleId)
     }
 
     profile.daysPlayed = Math.max(profile.playedDates.length, profile.playedPuzzles.length)
@@ -234,6 +257,14 @@ export async function recordUserSubmission(
       changed = true
     }
 
+    if (!profile.pctOpenedPuzzles) {
+      profile.pctOpenedPuzzles = [puzzleId]
+      changed = true
+    } else if (!profile.pctOpenedPuzzles.includes(puzzleId)) {
+      profile.pctOpenedPuzzles.push(puzzleId)
+      changed = true
+    }
+
     if (!profile.playedDates) {
       profile.playedDates = [dateStr]
       changed = true
@@ -250,11 +281,27 @@ export async function recordUserSubmission(
       changed = true
     }
 
+    if (!profile.pctPlayedPuzzles) {
+      profile.pctPlayedPuzzles = [puzzleId]
+      changed = true
+    } else if (!profile.pctPlayedPuzzles.includes(puzzleId)) {
+      profile.pctPlayedPuzzles.push(puzzleId)
+      changed = true
+    }
+
     if (!profile.submittedPuzzles) {
       profile.submittedPuzzles = [puzzleId]
       changed = true
     } else if (!profile.submittedPuzzles.includes(puzzleId)) {
       profile.submittedPuzzles.push(puzzleId)
+      changed = true
+    }
+
+    if (!profile.pctSubmittedPuzzles) {
+      profile.pctSubmittedPuzzles = [puzzleId]
+      changed = true
+    } else if (!profile.pctSubmittedPuzzles.includes(puzzleId)) {
+      profile.pctSubmittedPuzzles.push(puzzleId)
       changed = true
     }
 
@@ -281,11 +328,11 @@ export async function getUserStreak(
   const settings = options?.preloadedSettings || (await getUserSettings(kv, cleanEmail))
 
   const playedNumbers = new Set<number>()
-  for (const id of settings.playedPuzzles || []) {
+  for (const id of settings.pctPlayedPuzzles || []) {
     const num = parseInt(String(id).replace('#', '').trim(), 10)
     if (!isNaN(num)) playedNumbers.add(num)
   }
-  for (const id of settings.submittedPuzzles || []) {
+  for (const id of settings.pctSubmittedPuzzles || []) {
     const num = parseInt(String(id).replace('#', '').trim(), 10)
     if (!isNaN(num)) playedNumbers.add(num)
   }
@@ -418,8 +465,7 @@ function getGraceAnchorPuzzleNum(subscriber: SubscriberEntry | undefined, curren
   let maxPuzzleNum: number | null = null
   for (const dateStr of candidateDates) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) continue
-    const puzzle = getDailyPuzzle(dateStr)
-    const num = parseInt(puzzle.id, 10)
+    const num = dateStr < LAUNCH_DATE ? 0 : parseInt(getDailyPuzzle(dateStr).id, 10)
     if (!isNaN(num) && (maxPuzzleNum === null || num > maxPuzzleNum)) {
       maxPuzzleNum = num
     }
@@ -481,7 +527,7 @@ export async function getSubscriberInactivityStatus(
 
   const settings = await getUserSettings(kv, cleanEmail)
   const submittedNumbers = new Set<number>()
-  for (const id of settings.submittedPuzzles || []) {
+  for (const id of settings.pctSubmittedPuzzles || []) {
     const num = parseInt(String(id).replace('#', '').trim(), 10)
     if (!isNaN(num)) submittedNumbers.add(num)
   }
@@ -543,7 +589,7 @@ export async function isSubscriberInactive(
 
   const settings = await getUserSettings(kv, cleanEmail)
   const submittedNumbers = new Set<number>()
-  for (const id of settings.submittedPuzzles || []) {
+  for (const id of settings.pctSubmittedPuzzles || []) {
     const num = parseInt(String(id).replace('#', '').trim(), 10)
     if (!isNaN(num)) submittedNumbers.add(num)
   }

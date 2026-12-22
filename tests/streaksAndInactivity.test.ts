@@ -21,7 +21,7 @@ import {
   INACTIVITY_WARNING_DAYS,
   INACTIVITY_UNSUBSCRIBE_DAYS,
 } from '../src/services'
-import { getDailyPuzzle, getDateForPuzzleId } from '../src/game'
+import { getDailyPuzzle, getDateForPuzzleId, LAUNCH_DATE } from '../src/game'
 import { kvPut, MEMORY_STORE, generateAccountToken } from '../src/core'
 
 describe('Streaks Feature', () => {
@@ -269,11 +269,11 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
     const testEmail = `new_sub_${Date.now()}@test.com`
     const storage: any = {}
 
-    // Joined on Game 12 (2026-08-28)
+    // Joined on Game 12
     const subscriber = {
       email: testEmail,
       domain: 'test.com',
-      subscribedAt: '2026-08-28T12:00:00Z',
+      subscribedAt: `${getDateForPuzzleId(12)}T12:00:00Z`,
       status: 'active' as const
     }
 
@@ -347,17 +347,17 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
       await addSubscriber(storage, em)
     }
 
-    // Puzzle #27 is 2026-10-24 (Saturday)
-    const satPuzzleId = 27
-    const satDate = getDateForPuzzleId(satPuzzleId)
-    expect(satDate).toBe('2026-10-24')
+    // Puzzle #27 date computed dynamically from LAUNCH_DATE (2026-12-22)
+    const puzzle27Id = 27
+    const puzzle27Date = getDateForPuzzleId(puzzle27Id)
+    const pauseUntilDate = getDateForPuzzleId(35)
 
     const subs = await getSubscribers(storage)
     for (const s of subs) {
-      s.subscribedAt = '2026-09-28T09:00:00Z'
+      s.subscribedAt = '2026-12-22T09:00:00Z'
     }
-    // pausedUser is paused until 2026-11-05 (after Oct 24)
-    subs.find(s => s.email === pausedUser)!.pausedUntil = '2026-11-05'
+    // pausedUser is paused until after Puzzle #27
+    subs.find(s => s.email === pausedUser)!.pausedUntil = pauseUntilDate
     // weekdayUser wants Mon-Fri only
     subs.find(s => s.email === weekdayUser)!.emailFrequency = 'weekdays'
     await kvPut(storage, 'subscribers:list', subs)
@@ -369,22 +369,30 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
     await recordUserSubmission(storage, weekdayUser, '26')
     // inactiveUser never played (missed Games 1..26 -> unsubscribe on Game 27)
 
+    // Saturday 2026-12-26 -> weekdayUser is skipped on weekends
+    const satDispatch = await sendDailyPuzzleEmails(
+      { DB: storage, PUBLIC_HTTPS_URL: 'https://inboxed.fun' },
+      { dateStr: '2026-12-26', mode: 'subscribers', isDryRun: true }
+    )
+    expect(satDispatch.skippedDueToSchedule).toContain(weekdayUser)
+
+    // Weekday Puzzle #27 -> inactivity, pause, and active dispatch behave properly
     const dispatchResult = await sendDailyPuzzleEmails(
       { DB: storage, PUBLIC_HTTPS_URL: 'https://inboxed.fun' },
-      { puzzleId: satPuzzleId, mode: 'subscribers', isDryRun: true }
+      { puzzleId: puzzle27Id, mode: 'subscribers', isDryRun: true }
     )
 
+    expect(puzzle27Date > '2026-12-22').toBe(true)
     expect(dispatchResult.recipients).toContain(activeUser)
+    expect(dispatchResult.recipients).toContain(weekdayUser)
     expect(dispatchResult.recipients).not.toContain(inactiveUser)
     expect(dispatchResult.recipients).not.toContain(warningUser)
     expect(dispatchResult.recipients).not.toContain(pausedUser)
-    expect(dispatchResult.recipients).not.toContain(weekdayUser)
     expect(dispatchResult.unsubscribedDueToInactivity).toContain(inactiveUser)
     expect(dispatchResult.warnedDueToInactivity).toContain(warningUser)
     expect(dispatchResult.skippedDueToSchedule).toContain(pausedUser)
-    expect(dispatchResult.skippedDueToSchedule).toContain(weekdayUser)
 
-    // Puzzle #29 is 2026-10-26 (Monday) -> weekdayUser SHOULD receive Monday's puzzle!
+    // Weekday Puzzle #29 -> weekdayUser still receives, pausedUser remains skipped
     const monDispatch = await sendDailyPuzzleEmails(
       { DB: storage, PUBLIC_HTTPS_URL: 'https://inboxed.fun' },
       { puzzleId: 29, mode: 'subscribers', isDryRun: true }
@@ -523,7 +531,16 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
     const updatedSubs = await getSubscribers(undefined)
     const entry = updatedSubs.find(s => s.email === email)!
     expect(entry.inactivityConfirmedAt).toBeTruthy()
-    expect(await getSubscriberInactivityStatus(undefined, email, 30, entry)).toBe('active')
+    const confirmedDate = entry.inactivityConfirmedAt!.slice(0, 10)
+    const confirmedPuzzleNum = confirmedDate < LAUNCH_DATE ? 1 : parseInt(getDailyPuzzle(confirmedDate).id, 10)
+    expect(await getSubscriberInactivityStatus(undefined, email, confirmedPuzzleNum + 10, entry)).toBe('active')
+    expect(await getSubscriberInactivityStatus(undefined, email, 30, { ...entry, inactivityConfirmedAt: null })).toBe('unsubscribe')
+    expect(
+      await getSubscriberInactivityStatus(undefined, email, 30, {
+        ...entry,
+        inactivityConfirmedAt: `${getDateForPuzzleId(25)}T09:00:00Z`,
+      })
+    ).toBe('active')
   })
 
   it('should give a fresh grace window after a 2-week pause ends', async () => {
@@ -531,19 +548,19 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
     const storage: any = {}
     await addSubscriber(storage, email)
     await updateSubscriberDeliveryPreferences(storage, email, {
-      pausedUntil: '2026-10-20', // Puzzle #23
+      pausedUntil: getDateForPuzzleId(23), // Puzzle #23
     })
     const subs = await getSubscribers(storage)
     const entry = subs.find(s => s.email === email)!
-    entry.subscribedAt = '2026-09-28T09:00:00Z' // Puzzle #1
+    entry.subscribedAt = '2026-12-22T09:00:00Z' // Puzzle #1
     entry.inactivityConfirmedAt = null
     await kvPut(storage, 'subscribers:list', subs)
 
-    // During pause (Puzzle #20 = 2026-10-17): active
+    // During pause (Puzzle #20): active
     expect(await getSubscriberInactivityStatus(storage, email, 20, entry)).toBe('active')
-    // Right after resume (Puzzle #25 = 2026-10-22, 2 days after resume): still active!
+    // Right after resume (Puzzle #25, 2 puzzles after resume): still active!
     expect(await getSubscriberInactivityStatus(storage, email, 25, entry)).toBe('active')
-    // 14 games after resume (Puzzle #37 = 2026-11-03): now triggers check-in warning
+    // 14 games after resume (Puzzle #37): now triggers check-in warning
     expect(await getSubscriberInactivityStatus(storage, email, 37, entry)).toBe('warn')
   })
 
@@ -592,7 +609,15 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
     const refreshedEntry = refreshedSubs.find(s => s.email === inactiveEmail)!
     expect(refreshedEntry.status).toBe('active')
     expect(refreshedEntry.subscribedAt).not.toBe('2026-09-28T09:00:00Z')
-    expect(await isSubscriberInactive(undefined, inactiveEmail, 26, refreshedEntry)).toBe(false)
+    const refreshedDate = refreshedEntry.subscribedAt.slice(0, 10)
+    const refreshedPuzzleNum = refreshedDate < LAUNCH_DATE ? 1 : parseInt(getDailyPuzzle(refreshedDate).id, 10)
+    expect(await isSubscriberInactive(undefined, inactiveEmail, refreshedPuzzleNum + 1, refreshedEntry)).toBe(false)
+    expect(
+      await isSubscriberInactive(undefined, inactiveEmail, 26, {
+        ...refreshedEntry,
+        subscribedAt: `${getDateForPuzzleId(25)}T09:00:00Z`,
+      })
+    ).toBe(false)
   })
 
   it('should not unsubscribe inactive subscribers in dry run mode', async () => {
@@ -670,5 +695,29 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
     const { EMAIL_HTML } = await import('../src/email/emailHtml')
     expect(EMAIL_HTML).toContain('.streak-badge')
     expect(EMAIL_HTML).toContain('globalLeaderboard.players[0].streakBadge')
+  })
+
+  it('should ignore legacy word-game playedPuzzles and submittedPuzzles for Percentimate streaks and inactivity', async () => {
+    const testEmail = `legacy_word_user_${Date.now()}@corp.com`
+    const storage: any = {}
+
+    const subscriber = {
+      email: testEmail,
+      domain: 'corp.com',
+      subscribedAt: '2026-11-15T12:00:00Z',
+      status: 'active' as const,
+    }
+
+    await updateUserSettings(storage, {
+      email: testEmail,
+      domain: 'corp.com',
+      showOnLeaderboard: true,
+      playedPuzzles: ['1', '2', '3', '10', '15', '20'],
+      submittedPuzzles: ['1', '2', '3', '10', '15', '20'],
+    })
+
+    // Legacy word-game numbers must not grant a Percentimate streak or keep a pre-launch subscriber active
+    expect(await getUserStreak(storage, testEmail, '3')).toBe(0)
+    expect(await isSubscriberInactive(storage, testEmail, 26, subscriber)).toBe(true)
   })
 })

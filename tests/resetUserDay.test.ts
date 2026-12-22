@@ -161,12 +161,12 @@ describe('Reset User Day Helper & Endpoint', () => {
     const testEmail = `puzzle_lb_winner_${Date.now()}@gamers.com`
     const puzzle = getDailyPuzzle()
 
-    await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}`, {
+    await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&puzzleId=${puzzle.id}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ guess: puzzle.actualPercent }),
     })
-    await app.request(`/api/survey?email=${encodeURIComponent(testEmail)}`, {
+    await app.request(`/api/survey?email=${encodeURIComponent(testEmail)}&puzzleId=${puzzle.id}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ answer: 'yes' }),

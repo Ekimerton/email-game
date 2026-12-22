@@ -99,6 +99,9 @@ export interface UserSettings {
   submittedPuzzles?: string[]
   openedDates?: string[]
   openedPuzzles?: string[]
+  pctPlayedPuzzles?: string[]
+  pctSubmittedPuzzles?: string[]
+  pctOpenedPuzzles?: string[]
   leaderboardType?: LeaderboardType
   customLeaderboardId?: string
 }

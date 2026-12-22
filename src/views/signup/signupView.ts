@@ -61,7 +61,7 @@ export function getSignupHtml(
   const dateParam = c?.req?.query ? c.req.query('date') : undefined
 
   // Landing page always shows the normal-track live puzzle (never dev prescreen track and never future puzzles).
-  // For dates prior to official launch (LAUNCH_DATE = '2026-09-28'), showcase the launch puzzle (Puzzle #1).
+  // For dates prior to official launch (LAUNCH_DATE = '2026-12-22'), showcase the launch puzzle (Puzzle #1).
   let puzzle: DailyPuzzle | DailyAssignment
   if (puzzleOverride) {
     puzzle = puzzleOverride

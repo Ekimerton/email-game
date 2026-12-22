@@ -232,27 +232,27 @@ describe('Cloudflare Daily Cron & Email Dispatch', () => {
       const testStorage: any = {}
       await addSubscriber(testStorage, 'weekday_player@example.com')
 
-      // Saturday 2026-11-28 at 15:00 UTC -> skipped cleanly
+      // Saturday 2026-12-26 at 15:00 UTC -> skipped cleanly
       const satRes = await sendDailyPuzzleEmails(
         { DB: testStorage, PUBLIC_HTTPS_URL: 'https://inboxed.fun' },
-        { mode: 'subscribers', isDryRun: true, now: new Date('2026-11-28T15:00:00Z') }
+        { mode: 'subscribers', isDryRun: true, now: new Date('2026-12-26T15:00:00Z') }
       )
       expect(satRes.total).toBe(0)
       expect(satRes.recipients).toEqual([])
       expect(satRes.skippedDueToSchedule).toContain('weekday_player@example.com')
 
-      // Monday 2026-11-30 at 15:00 UTC -> dispatches Puzzle #62
+      // Monday 2026-12-28 at 15:00 UTC -> dispatches Percentimate #5
       const monRes = await sendDailyPuzzleEmails(
         { DB: testStorage, PUBLIC_HTTPS_URL: 'https://inboxed.fun' },
-        { mode: 'subscribers', isDryRun: true, now: new Date('2026-11-30T15:00:00Z') }
+        { mode: 'subscribers', isDryRun: true, now: new Date('2026-12-28T15:00:00Z') }
       )
       expect(monRes.total).toBe(1)
       expect(monRes.recipients).toContain('weekday_player@example.com')
-      expect(monRes.puzzleId).toBe('62')
-      expect(monRes.puzzleDate).toBe('2026-11-30')
+      expect(monRes.puzzleId).toBe('5')
+      expect(monRes.puzzleDate).toBe('2026-12-28')
     })
 
-    it('should configure MON-FRI Cloudflare cron trigger and dispatch on Fridays', async () => {
+    it('should configure MON-FRI Cloudflare cron trigger, launch #1 on Dec 22, and dispatch on Fridays', async () => {
       const fs = await import('node:fs')
       const path = await import('node:path')
       const wranglerRaw = fs.readFileSync(path.join(process.cwd(), 'wrangler.jsonc'), 'utf-8')
@@ -267,15 +267,25 @@ describe('Cloudflare Daily Cron & Email Dispatch', () => {
       const testStorage: any = {}
       await addSubscriber(testStorage, 'friday_player@example.com')
 
-      // Friday 2026-12-18 at 15:00 UTC -> dispatches Puzzle #76
+      // Launch day Tuesday 2026-12-22 at 15:00 UTC -> dispatches Percentimate #1
+      const launchRes = await sendDailyPuzzleEmails(
+        { DB: testStorage, PUBLIC_HTTPS_URL: 'https://inboxed.fun' },
+        { mode: 'subscribers', isDryRun: true, now: new Date('2026-12-22T15:00:00Z') }
+      )
+      expect(launchRes.total).toBe(1)
+      expect(launchRes.recipients).toContain('friday_player@example.com')
+      expect(launchRes.puzzleId).toBe('1')
+      expect(launchRes.puzzleDate).toBe('2026-12-22')
+
+      // Friday 2026-12-25 at 15:00 UTC -> dispatches Percentimate #4
       const friRes = await sendDailyPuzzleEmails(
         { DB: testStorage, PUBLIC_HTTPS_URL: 'https://inboxed.fun' },
-        { mode: 'subscribers', isDryRun: true, now: new Date('2026-12-18T15:00:00Z') }
+        { mode: 'subscribers', isDryRun: true, now: new Date('2026-12-25T15:00:00Z') }
       )
       expect(friRes.total).toBe(1)
       expect(friRes.recipients).toContain('friday_player@example.com')
-      expect(friRes.puzzleId).toBe('76')
-      expect(friRes.puzzleDate).toBe('2026-12-18')
+      expect(friRes.puzzleId).toBe('4')
+      expect(friRes.puzzleDate).toBe('2026-12-25')
     })
   })
 })

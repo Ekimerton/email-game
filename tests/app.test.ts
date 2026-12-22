@@ -116,7 +116,7 @@ describe('Percentimate Scoring & Input Validation', () => {
 
   it('should enforce Step 1 guess before Step 2 survey and reveal Step 3 result afterward', async () => {
     const testEmail = `player_${Date.now()}@example.com`
-    const puzzleDate = '2026-08-17' // Puzzle #1: sleep-plushie (actualPercent = 40)
+    const puzzleDate = '2026-12-22' // Puzzle #1: sleep-plushie (actualPercent = 40)
 
     // 1. Initial state is Step 1 estimate with anti-spoiler actualPercent = null
     const initStateRes = await app.request(`/api/state?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`)
@@ -228,14 +228,16 @@ describe('Email Signup Landing Page & Subscribe API', () => {
   })
 
   it('should serve the exact same puzzle and matching game UI on landing page and email game routes', async () => {
-    const currentPuzzle = getDailyPuzzle(undefined, { isDev: false })
+    const liveDate = getPuzzleDateForSendCron(new Date())
+    const effectiveDate = liveDate < LAUNCH_DATE ? LAUNCH_DATE : liveDate
+    const currentPuzzle = getDailyPuzzle(effectiveDate, { isDev: false })
     const shortDate = formatShortDate(currentPuzzle.date)
 
     const [homeRes, emailRes, playRes, devRenderRes, futureHomeRes] = await Promise.all([
       app.request('/'),
-      app.request('/?email=parity_user@company.com'),
-      app.request('/play?email=parity_user@company.com'),
-      app.request('http://localhost:8787/dev/render?email=parity_user@company.com'),
+      app.request(`/?email=parity_user@company.com&date=${effectiveDate}`),
+      app.request(`/play?email=parity_user@company.com&date=${effectiveDate}`),
+      app.request(`http://localhost:8787/dev/render?email=parity_user@company.com&date=${effectiveDate}`),
       app.request('/?puzzle=124'),
     ])
 
@@ -330,7 +332,8 @@ describe('Email Signup Landing Page & Subscribe API', () => {
   })
 
   it('should return privacy-safe leaderboard rank tease from GET /api/demo/leaderboard without exposing real emails', async () => {
-    const currentPuzzle = getDailyPuzzle()
+    const liveDate = getPuzzleDateForSendCron(new Date())
+    const currentPuzzle = getDailyPuzzle(liveDate < LAUNCH_DATE ? LAUNCH_DATE : liveDate, { isDev: false })
     const res = await app.request(`/api/demo/leaderboard?puzzleId=${currentPuzzle.id}&score=93`)
     expect(res.status).toBe(200)
     const data = (await res.json()) as any
@@ -345,7 +348,8 @@ describe('Email Signup Landing Page & Subscribe API', () => {
   })
 
   it('should evaluate guesses and survey completion via stateless /api/demo/* endpoints without leaking actualPercent early', async () => {
-    const currentPuzzle = getDailyPuzzle()
+    const liveDate = getPuzzleDateForSendCron(new Date())
+    const currentPuzzle = getDailyPuzzle(liveDate < LAUNCH_DATE ? LAUNCH_DATE : liveDate, { isDev: false })
 
     // 1. Invalid guess rejected cleanly
     const badRes = await app.request('/api/demo/guess', {
@@ -792,7 +796,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       const p1DevHtml = await p1DevRes.text()
       expect(p1DevHtml).toContain("'/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate")
       expect(p1DevHtml).toContain("var currentPuzzle = '1';")
-      expect(p1DevHtml).toContain("var currentDate = '2026-09-28';")
+      expect(p1DevHtml).toContain("var currentDate = '2026-12-22';")
     })
 
     it('should serve direct game HTML render at GET /dev/render on localhost', async () => {
@@ -1003,7 +1007,7 @@ describe('Cold Start & Network Resilience Handling', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: testEmail,
-        date: '2026-08-17',
+        date: '2026-12-22',
         guess: 34,
       }),
     })
@@ -1012,7 +1016,7 @@ describe('Cold Start & Network Resilience Handling', () => {
     const data = (await res.json()) as any
     expect(data.step).toBe('survey')
     expect(data.guess).toBe(34)
-    expect(data.date).toBe('2026-08-17')
+    expect(data.date).toBe('2026-12-22')
   })
 
   it('should parse date from POST body in /api/survey when query date is missing', async () => {
@@ -1022,7 +1026,7 @@ describe('Cold Start & Network Resilience Handling', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: testEmail,
-        date: '2026-08-17',
+        date: '2026-12-22',
         guess: 34,
       }),
     })
@@ -1032,7 +1036,7 @@ describe('Cold Start & Network Resilience Handling', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: testEmail,
-        date: '2026-08-17',
+        date: '2026-12-22',
         answer: 'yes',
       }),
     })
@@ -1118,7 +1122,7 @@ describe('Cold Start & Network Resilience Handling', () => {
     expect(EMAIL_HTML).toContain('stats-grid')
     expect(EMAIL_HTML).toContain('ghost-leaderboard')
 
-    const email = await buildPuzzleEmailContent(undefined, 'player@testcorp.com', '2026-09-28')
+    const email = await buildPuzzleEmailContent(undefined, 'player@testcorp.com', '2026-12-22')
     expect(email.ampHtml).toContain('"actualPercent": null')
     expect(email.ampHtml).toContain('What percent of US adults sleep with a plushie in their bed?')
   })

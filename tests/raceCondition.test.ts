@@ -13,7 +13,7 @@ describe('Race Condition Resistance Across State Changes', () => {
 
   it('should safely handle concurrent POST /api/guess requests without corrupting state or losing guess lock', async () => {
     const testEmail = `race_user_${Date.now()}@firm.com`
-    const puzzleDate = '2026-08-17'
+    const puzzleDate = '2026-12-22'
     const puzzle = getDailyPuzzle(puzzleDate)
     expect(puzzle.id).toBe('1')
 
@@ -45,7 +45,7 @@ describe('Race Condition Resistance Across State Changes', () => {
 
   it('should safely serialize concurrent POST /api/survey requests into a single completion and single survey vote', async () => {
     const testEmail = `survey_race_${Date.now()}@firm.com`
-    const puzzleDate = '2026-08-17'
+    const puzzleDate = '2026-12-22'
 
     await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
       method: 'POST',
@@ -86,7 +86,7 @@ describe('Race Condition Resistance Across State Changes', () => {
 
   it('should handle rapid duplicate guesses identically without incrementing state version twice', async () => {
     const testEmail = `duplicate_race_${Date.now()}@firm.com`
-    const puzzleDate = '2026-08-17'
+    const puzzleDate = '2026-12-22'
 
     const [firstRes, secondRes] = await Promise.all([
       app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
@@ -115,7 +115,7 @@ describe('Race Condition Resistance Across State Changes', () => {
 
   it('should handle sequential guess then immediate survey without race conditions', async () => {
     const testEmail = `seq_race_${Date.now()}@firm.com`
-    const puzzleDate = '2026-08-17'
+    const puzzleDate = '2026-12-22'
     const puzzle = getDailyPuzzle(puzzleDate)
 
     const gRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {

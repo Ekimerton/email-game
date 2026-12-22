@@ -629,7 +629,7 @@ describe('Spoof-Proof Account & Preferences API', () => {
 
     // 3. Player completes today's Percentimate from their morning email (which sends constant domain=corp.example.com)
     await app.request(
-      `/api/guess?email=${encodeURIComponent(testPlayer)}&puzzle=${todayPuzzle.id}&domain=corp.example.com`,
+      `/api/guess?email=${encodeURIComponent(testPlayer)}&date=${todayPuzzle.date}&puzzle=${todayPuzzle.id}&domain=corp.example.com`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -637,7 +637,7 @@ describe('Spoof-Proof Account & Preferences API', () => {
       }
     )
     const surveyTodayRes = await app.request(
-      `/api/survey?email=${encodeURIComponent(testPlayer)}&puzzle=${todayPuzzle.id}&domain=corp.example.com`,
+      `/api/survey?email=${encodeURIComponent(testPlayer)}&date=${todayPuzzle.date}&puzzle=${todayPuzzle.id}&domain=corp.example.com`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -165,6 +165,23 @@ export async function resetUserDayState(
     profileChanged = true
   }
 
+  if (userSettings.pctPlayedPuzzles && userSettings.pctPlayedPuzzles.some((p) => puzzlesToRemove.has(p))) {
+    userSettings.pctPlayedPuzzles = userSettings.pctPlayedPuzzles.filter((p) => !puzzlesToRemove.has(p))
+    profileChanged = true
+    removedFromPlayedDates = true
+  }
+
+  if (userSettings.pctSubmittedPuzzles && userSettings.pctSubmittedPuzzles.some((p) => puzzlesToRemove.has(p))) {
+    userSettings.pctSubmittedPuzzles = userSettings.pctSubmittedPuzzles.filter((p) => !puzzlesToRemove.has(p))
+    profileChanged = true
+    removedFromPlayedDates = true
+  }
+
+  if (userSettings.pctOpenedPuzzles && userSettings.pctOpenedPuzzles.some((p) => puzzlesToRemove.has(p))) {
+    userSettings.pctOpenedPuzzles = userSettings.pctOpenedPuzzles.filter((p) => !puzzlesToRemove.has(p))
+    profileChanged = true
+  }
+
   if (profileChanged) {
     userSettings.daysPlayed = Math.max(
       userSettings.playedDates ? userSettings.playedDates.length : 0,
