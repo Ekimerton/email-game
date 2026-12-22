@@ -123,28 +123,31 @@ describe('Streaks Feature', () => {
     await recordUserSubmission(undefined, playerB, p2.id)
     await recordUserSubmission(undefined, playerB, p3.id)
 
-    // Both players solve game 3 to enter leaderboard
-    await app.request(`/api/guess?email=${encodeURIComponent(playerA)}&puzzle=3`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': p3.word }).toString(),
-    })
-    await app.request(`/api/guess?email=${encodeURIComponent(playerB)}&puzzle=3`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': p3.word }).toString(),
-    })
+    // Both players complete game 3 to enter leaderboard
+    for (const player of [playerA, playerB]) {
+      await app.request(`/api/guess?email=${encodeURIComponent(player)}&puzzle=3`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: p3.actualPercent }),
+      })
+      await app.request(`/api/survey?email=${encodeURIComponent(player)}&puzzle=3`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'yes' }),
+      })
+    }
 
-    // Player A views leaderboard -> sees BOTH 🔥 3 (self) and 🔥 2 (Player B)
+    // Player A views leaderboard -> sees BOTH 🔥 3 (You) and 🔥 2 (Player B)
     const lbResA = await app.request(`/api/leaderboard?domain=${domain}&email=${encodeURIComponent(playerA)}&puzzle=3`)
     expect(lbResA.status).toBe(200)
-    const lbDataA = await lbResA.json() as any
+    const lbDataA = (await lbResA.json()) as any
 
-    const itemA_viewedByA = lbDataA.players.find((p: any) => p.email.toLowerCase() === playerA.toLowerCase())
-    const itemB_viewedByA = lbDataA.players.find((p: any) => p.email.toLowerCase() === playerB.toLowerCase())
+    const playersA = lbDataA.domainLeaderboard.players as any[]
+    const itemA_viewedByA = playersA.find((p) => p.isCurrentPlayer)
+    const itemB_viewedByA = playersA.find((p) => !p.isCurrentPlayer)
 
     expect(itemA_viewedByA).toBeDefined()
-    expect(itemA_viewedByA.isCurrentPlayer).toBe(true)
+    expect(itemA_viewedByA.displayName).toBe('You')
     expect(itemA_viewedByA.streak).toBe(3)
     expect(itemA_viewedByA.streakBadge).toBe('🔥 3')
 
@@ -163,13 +166,18 @@ describe('Streaks Feature', () => {
 
     await app.request(`/api/guess?email=${encodeURIComponent(player)}&puzzle=1`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': p1.word }).toString(),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guess: p1.actualPercent }),
+    })
+    await app.request(`/api/survey?email=${encodeURIComponent(player)}&puzzle=1`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answer: 'no' }),
     })
 
     const lbRes = await app.request(`/api/leaderboard?domain=${domain}&email=${encodeURIComponent(player)}&puzzle=1`)
-    const lbData = await lbRes.json() as any
-    const playerItem = lbData.players.find((p: any) => p.email.toLowerCase() === player.toLowerCase())
+    const lbData = (await lbRes.json()) as any
+    const playerItem = lbData.domainLeaderboard.players.find((p: any) => p.isCurrentPlayer)
 
     expect(playerItem).toBeDefined()
     expect(playerItem.streakBadge).toBeUndefined()
@@ -610,11 +618,20 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
     expect(subEntry?.status).toBe('active')
   })
 
-  it('should record user submission when letter hint is requested via POST /api/hint', async () => {
-    const testEmail = `hint_sub_${Date.now()}@corp.com`
+  it('should record user submission when Step 2 survey is completed via POST /api/survey', async () => {
+    const testEmail = `survey_sub_${Date.now()}@corp.com`
 
-    const res = await app.request(`/api/hint?email=${encodeURIComponent(testEmail)}&puzzle=1`, {
+    const gRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&puzzle=1`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guess: 34 }),
+    })
+    expect(gRes.status).toBe(200)
+
+    const res = await app.request(`/api/survey?email=${encodeURIComponent(testEmail)}&puzzle=1`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answer: 'yes' }),
     })
     expect(res.status).toBe(200)
 
@@ -638,7 +655,6 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
       email: testEmail,
       domain: 'corp.com',
       showOnLeaderboard: true,
-      theme: 'light',
       playedPuzzles: ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11'],
       playedDates: [
         '2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03',
@@ -650,9 +666,9 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
     expect(await isSubscriberInactive(storage, testEmail, 26, subscriber)).toBe(true)
   })
 
-  it('should render streak and score Mustache binding in compiled email HTML', async () => {
+  it('should render streak badge binding and score binding in compiled email HTML', async () => {
     const { EMAIL_HTML } = await import('../src/email/emailHtml')
-    expect(EMAIL_HTML).toContain('.streak-text')
-    expect(EMAIL_HTML).toContain('{{#hasStreak}}<span class="streak-text">{{streakBadge}}</span> {{/hasStreak}}{{score}}')
+    expect(EMAIL_HTML).toContain('.streak-badge')
+    expect(EMAIL_HTML).toContain('globalLeaderboard.players[0].streakBadge')
   })
 })

@@ -1,137 +1,163 @@
-import { getDailyPuzzle, getPuzzleDateForSendCron, getRawPuzzleDateForSendCron, WEEKDAY_SCHEDULE_START_DATE, formatPrettyDate, getRedactedText, getOrCreateGameState, buildStatePayload, buildShareText, GAME_MESSAGES, type DailyPuzzle } from '../game'
+import {
+  buildStatePayload,
+  escapeHtml,
+  formatPrettyDate,
+  formatShortDate,
+  getDailyPuzzle,
+  getOrCreateGameState,
+  getPuzzleDateForSendCron,
+  getRawPuzzleDateForSendCron,
+  resolveDailyAssignment,
+  selectSurveyForUser,
+  WEEKDAY_SCHEDULE_START_DATE,
+} from '../game'
 import { EMAIL_HTML } from './emailHtml'
-import { generateAccountToken, getAccountUrl, extractEmailDomain, getLeaderboardDomain, isGeneralLeaderboardDomain, type Bindings, type DailyEmailDispatchResult, type StorageBackend } from '../core'
+import {
+  extractEmailDomain,
+  generateAccountToken,
+  type DailyAssignment,
+  type DailyEmailDispatchResult,
+  type StorageBackend,
+} from '../core'
 import { sendMailgunEmail } from './emailService'
-import { applyEmailTheme, type EmailTheme } from './emailThemes'
-import { recordUserActivity, getUserSettings, getUserStreak, getCoworkerCount, getPlayerCount, getUserEmail, getSubscribers, processInactiveSubscribers, shouldSkipSubscriberForDate, isWeekendDate, isDevTester, getDevTesters, getEffectiveLeaderboard } from '../services'
+import {
+  getCoworkerCount,
+  getDevTesters,
+  getEffectiveLeaderboard,
+  getPlayerCount,
+  getSubscribers,
+  getUserEmail,
+  getUserSettings,
+  getUserStreak,
+  isDevTester,
+  isWeekendDate,
+  processInactiveSubscribers,
+  shouldSkipSubscriberForDate,
+} from '../services'
 import { getFallbackHtml } from '../views'
 
-// Helper to build full AMP + Fallback HTML content for daily puzzle emails
 export async function buildPuzzleEmailContent(
   kv: StorageBackend,
   userEmail: string,
   dateOrPuzzleParam?: string | number,
   currentOrigin?: string,
   authSecret?: string,
-  themeOverride?: EmailTheme,
-  options?: { isDev?: boolean; colorComboOverride?: string; domainOverride?: string }
-): Promise<{ ampHtml: string; fallbackHtml: string; subject: string; text: string; puzzle: DailyPuzzle; theme: EmailTheme; colorCombo: string }> {
+  options?: { isDev?: boolean; domainOverride?: string }
+): Promise<{
+  ampHtml: string
+  fallbackHtml: string
+  subject: string
+  text: string
+  puzzle: DailyAssignment
+}> {
   const isDev = options?.isDev !== undefined ? options.isDev : await isDevTester(kv, userEmail)
-  const { state, puzzle } = await getOrCreateGameState(kv, userEmail, dateOrPuzzleParam, { isDev })
+  const assignment = await resolveDailyAssignment(kv, dateOrPuzzleParam, { isDev })
+  const excludeSurveyId = assignment.questionType === 'crowdsourced' ? assignment.questionId : undefined
+  const surveyPrompt = await selectSurveyForUser(kv, userEmail, assignment.id, excludeSurveyId)
+  const { state } = await getOrCreateGameState(kv, userEmail, assignment, surveyPrompt)
+
   const domain = extractEmailDomain(userEmail)
   const profile = await getUserSettings(kv, userEmail)
   const activeLb = getEffectiveLeaderboard(profile, options?.domainOverride)
-  const isGeneral = isGeneralLeaderboardDomain(userEmail)
-  const companyDomain = isGeneral ? 'company domain' : domain
   const secret = authSecret || process.env.AUTH_SECRET
   const userToken = generateAccountToken(userEmail, secret)
   const origin = (currentOrigin || process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
-
   const encodedEmail = encodeURIComponent(userEmail)
 
-  const theme: EmailTheme = themeOverride || profile.theme || 'light'
-  const colorCombo: string = options?.colorComboOverride || profile.colorCombo || 'amber-blue'
-
-  const leaderboardPillLabel =
-    activeLb.type === 'custom'
-      ? 'Custom'
-      : activeLb.type === 'general'
-      ? 'Global'
-      : activeLb.name
-
-  const leaderboardTitle =
-    activeLb.type === 'custom'
-      ? 'Custom Leaderboard'
-      : activeLb.type === 'domain'
-      ? 'Domain Leaderboard'
-      : 'Global Leaderboard'
+  const streak =
+    state.step === 'result'
+      ? Math.max(1, await getUserStreak(kv, userEmail, assignment.id, { preloadedSettings: profile }))
+      : 0
+  const initialStatePayload = buildStatePayload(state, assignment, {
+    streak,
+    includeItems: false,
+  })
+  const initialStateJson = JSON.stringify(initialStatePayload, null, 2).replace(/</g, '\\u003c')
 
   let ampHtml = EMAIL_HTML
+
+  // Replace initial <amp-state id="gameState"> JSON safely (anti-spoiler: actualPercent is null before Step 2 completion)
+  ampHtml = ampHtml.replace(
+    /<amp-state id="gameState">\s*<script type="application\/json">[\s\S]*?<\/script>\s*<\/amp-state>/,
+    `<amp-state id="gameState">\n            <script type="application/json">\n${initialStateJson}\n            </script>\n        </amp-state>`
+  )
+
+  const puzzleSourceHtml = assignment.sourceUrl
+    ? `<a class="data-source-link" href="${escapeHtml(assignment.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(assignment.sourceLabel)}</a>`
+    : escapeHtml(assignment.sourceLabel)
+
+  const bakedDomainValue = activeLb.type === 'custom' ? `custom:${activeLb.name}` : activeLb.name
+
+  ampHtml = ampHtml
+    .replace(
+      '<a class="data-source-link" href="https://inboxed.fun/data-source-placeholder" target="_blank" rel="noopener noreferrer">DATA_SOURCE_PLACEHOLDER</a>',
+      puzzleSourceHtml
+    )
     .replaceAll('https://inboxed.fun', origin)
     .replaceAll('USER_EMAIL_PLACEHOLDER', encodedEmail)
-    .replaceAll(
-      '<strong>USER_DOMAIN_PLACEHOLDER</strong>',
-      `<strong>${leaderboardPillLabel}</strong>`
-    )
-    .replaceAll('USER_DOMAIN_PLACEHOLDER', activeLb.name)
-    .replaceAll("'Global Leaderboard'", `'${leaderboardTitle}'`)
-    .replaceAll('>Global Leaderboard<', `>${leaderboardTitle}<`)
-    .replaceAll('USER_COMPANY_DOMAIN_PLACEHOLDER', companyDomain)
-    .replaceAll('USER_DATE_PLACEHOLDER', puzzle.date)
-    .replaceAll('USER_PUZZLE_ID_PLACEHOLDER', puzzle.id)
+    .replaceAll('value="USER_DOMAIN_PLACEHOLDER"', `value="${escapeHtml(bakedDomainValue)}"`)
+    .replaceAll('USER_DOMAIN_PLACEHOLDER', encodeURIComponent(bakedDomainValue))
+    .replaceAll('USER_DATE_PLACEHOLDER', assignment.date)
+    .replaceAll('USER_PUZZLE_ID_PLACEHOLDER', assignment.id)
+    .replaceAll('SHORT_DATE_PLACEHOLDER', escapeHtml(formatShortDate(assignment.date)))
     .replaceAll('default-dev-token', userToken)
+    .replaceAll('SERVER_STEP_CLASS_PLACEHOLDER', `server-step-${state.step}`)
+    .replaceAll('SURVEY_QUESTION_PLACEHOLDER', escapeHtml(state.surveyQuestion))
+    .replaceAll('QUESTION_PLACEHOLDER', escapeHtml(assignment.question))
+    .replaceAll('SURVEY_ID_PLACEHOLDER', escapeHtml(state.surveyId))
+    .replaceAll('DATA_SOURCE_URL_PLACEHOLDER', escapeHtml(assignment.sourceUrl || ''))
+    .replaceAll('DATA_SOURCE_PLACEHOLDER', escapeHtml(assignment.sourceLabel))
 
-  ampHtml = applyEmailTheme(ampHtml, theme, colorCombo)
-
-  ampHtml = ampHtml
-    .replaceAll('"wordLength": 7', `"wordLength": ${puzzle.word.length}`)
-    .replaceAll('maxlength="7"', `maxlength="${puzzle.word.length}"`)
-    .replaceAll('gameState.wordLength || 7', `gameState.wordLength || ${puzzle.word.length}`)
-
-  ampHtml = ampHtml.replace('Aug 5, 2026', formatPrettyDate(puzzle.date))
-  ampHtml = ampHtml.replaceAll('company.com', domain)
-  ampHtml = ampHtml
-    .replaceAll(/<span class="logo-badge">#\d+<\/span>/g, `<span class="logo-badge">#${puzzle.id}</span>`)
-    .replaceAll('aria-label="Inboxed #1"', `aria-label="Inboxed #${puzzle.id}"`)
-    .replaceAll(/inboxed #1/gi, (match) => {
-      if (match === 'INBOXED #1') return `INBOXED #${puzzle.id}`
-      if (match === 'Inboxed #1') return `Inboxed #${puzzle.id}`
-      return `inboxed #${puzzle.id}`
-    })
-    .replaceAll(/word game #1/gi, (match) => {
-      if (match === 'WORD GAME #1') return `INBOXED #${puzzle.id}`
-      if (match === 'Word Game #1') return `Inboxed #${puzzle.id}`
-      return `Inboxed #${puzzle.id}`
-    })
-
-  const initialMsg = GAME_MESSAGES.initialPrompt(puzzle.word.length)
-  ampHtml = ampHtml.replace('Guess the word!', initialMsg)
-
-  if (state.hasWon) {
-    const currentStreak = await getUserStreak(kv, userEmail, puzzle.id)
-    const shareText = (state.shareText && state.shareText.startsWith('Inboxed #'))
-      ? state.shareText
-      : buildShareText(state, puzzle, currentStreak)
-    const winTitle = GAME_MESSAGES.winTitle(state.guessCount)
+  // Server-side step panel initial visibility (important because amp-bind doesn't run on initial paint)
+  if (state.step === 'survey') {
     ampHtml = ampHtml
-      .replaceAll('"hasWon": false', '"hasWon": true')
-      .replaceAll('"score": 0', `"score": ${state.score}`)
-      .replaceAll('"winTitle": ""', `"winTitle": ${JSON.stringify(winTitle)}`)
-      .replaceAll('"shareText": ""', `"shareText": ${JSON.stringify(shareText)}`)
+      .replace('<div id="step1-panel" class="step-panel"', '<div id="step1-panel" class="step-panel step-panel-inactive"')
+      .replace('<div id="step2-panel" class="step-panel step-panel-inactive"', '<div id="step2-panel" class="step-panel"')
+      .replace(
+        '<span id="puzzle-source-note" [hidden]="gameState.step == \'survey\'">',
+        '<span id="puzzle-source-note" hidden [hidden]="gameState.step == \'survey\'">'
+      )
+      .replace(
+        '<span id="survey-source-note" hidden [hidden]="gameState.step != \'survey\'">',
+        '<span id="survey-source-note" [hidden]="gameState.step != \'survey\'">'
+      )
+  } else if (state.step === 'result') {
+    ampHtml = ampHtml
+      .replace('<div id="step1-panel" class="step-panel"', '<div id="step1-panel" class="step-panel step-panel-inactive"')
+      .replace('<div id="step3-live-panel" class="step-panel step-panel-inactive"', '<div id="step3-live-panel" class="step-panel"')
   }
 
-  const placeholderTabsHtml = puzzle.definitions.map((_, i) => {
-    const num = i + 1
-    const isFirst = i === 0
-    const activeClass = isFirst ? ' active unlocked' : ' locked'
-    return `<button type="button" class="clue-tab-btn${activeClass}" [class]="'clue-tab-btn ' + ((gameState.revealedCount || 1) >= ${num} ? 'unlocked' : 'locked') + ((clueView.activeClue || 1) == ${num} ? ' active' : '')" on="tap:AMP.setState({ clueView: { activeClue: ${num} } })">${num}</button>`
-  }).join('')
+  // Populate Step 3 SSR placeholders when completed (or clean defaults before completion)
+  const step3GuessLabelClass = state.step === 'result' ? `p-${initialStatePayload.guessLabelPos}` : 'p-50'
+  const step3YouLabel = state.step === 'result' ? `You ${initialStatePayload.guess}%` : 'You 0%'
+  const step3DeltaClass =
+    state.step === 'result'
+      ? `p-${initialStatePayload.deltaStart} w-${initialStatePayload.deltaWidth}`
+      : 'p-0 w-0'
+  const step3GuessDotClass = state.step === 'result' ? `p-${initialStatePayload.guess ?? 50}` : 'p-50'
+  const step3RealDotClass = state.step === 'result' ? `p-${initialStatePayload.actualPercent ?? 50}` : 'p-50'
+  const step3RealLabelClass = state.step === 'result' ? `p-${initialStatePayload.actualLabelPos}` : 'p-50'
+  const step3RealLabel = state.step === 'result' ? `Real ${initialStatePayload.actualPercent}%` : 'Real 0%'
+  const step3Points = state.step === 'result' ? `${initialStatePayload.score} pts` : '0 pts'
+  const step3OffBy = state.step === 'result' ? `${initialStatePayload.offBy ?? 0}%` : '0%'
+  const step3Streak = state.step === 'result' ? (initialStatePayload.streakLabel || '1 day') : '1 day'
 
-  const placeholderClueCardsHtml = puzzle.definitions.map((def, i) => {
-    const num = i + 1
-    const isFirst = i === 0
-    const isRevealed = i === 0
-    const hiddenAttr = isFirst ? '' : ' hidden'
-    const textClass = isRevealed ? 'clue-text' : 'clue-text blurred'
-    const text = isRevealed ? def : getRedactedText(def)
-    return `<div class="clue-content"${hiddenAttr} [hidden]="(clueView.activeClue || 1) != ${num}"><div class="${textClass}" [class]="'clue-text' + ((gameState.revealedCount || 1) >= ${num} ? '' : ' blurred')"><span class="clue-text-static" [hidden]="gameState.definitions != null">${text}</span><span class="clue-text-live" hidden [hidden]="gameState.definitions == null" [text]="(gameState.definitions && gameState.definitions[${i}]) ? gameState.definitions[${i}].text : ''"></span></div></div>`
-  }).join('')
-
-  const placeholderDefsHtml = `<div class="active-clue-card">${placeholderClueCardsHtml}</div><div class="clue-tabs-bar">${placeholderTabsHtml}</div>`
-  ampHtml = ampHtml.replaceAll('__PLACEHOLDER_DEFS__', placeholderDefsHtml)
-
-  const placeholderMaskHtml = state.letterMask.map((char, index) => {
-    const isRevealed = char !== '_' && char !== ''
-    const displayedChar = isRevealed ? char : ''
-    const revClass = isRevealed ? ' tile-revealed' : ''
-    return `<span class="mask-tile${revClass}" [class]="'mask-tile ' + ((typed.word || '').slice(${index}, ${index + 1}) ? 'tile-typed' : ((gameState.letterMask && gameState.letterMask[${index}] != '_') ? 'tile-revealed' : '${isRevealed ? 'tile-revealed' : ''}'))" [text]="(typed.word || '').slice(${index}, ${index + 1}) || ((gameState.letterMask && gameState.letterMask[${index}] != '_') ? gameState.letterMask[${index}] : '${displayedChar}')">${displayedChar}</span>`
-  }).join('')
-  ampHtml = ampHtml.replaceAll('__PLACEHOLDER_MASK_TILES__', placeholderMaskHtml)
+  ampHtml = ampHtml
+    .replaceAll('STEP3_GUESS_LABEL_CLASS', step3GuessLabelClass)
+    .replaceAll('STEP3_YOU_LABEL', escapeHtml(step3YouLabel))
+    .replaceAll('STEP3_DELTA_CLASS', step3DeltaClass)
+    .replaceAll('STEP3_GUESS_DOT_CLASS', step3GuessDotClass)
+    .replaceAll('STEP3_REAL_DOT_CLASS', step3RealDotClass)
+    .replaceAll('STEP3_REAL_LABEL_CLASS', step3RealLabelClass)
+    .replaceAll('STEP3_REAL_LABEL', escapeHtml(step3RealLabel))
+    .replaceAll('STEP3_POINTS', escapeHtml(step3Points))
+    .replaceAll('STEP3_OFFBY', escapeHtml(step3OffBy))
+    .replaceAll('STEP3_STREAK', escapeHtml(step3Streak))
 
   const coworkerCount = await getCoworkerCount(kv, domain, userEmail)
   const playerCount = await getPlayerCount(kv)
   const playUrl = `${origin}/?email=${encodedEmail}`
-  const accountUrl = getAccountUrl(userEmail, origin, secret)
+  const accountUrl = `${origin}/account?token=${encodeURIComponent(userToken)}`
 
   const fallbackHtml = getFallbackHtml({
     email: userEmail,
@@ -141,31 +167,27 @@ export async function buildPuzzleEmailContent(
     playerCount,
     playUrl,
     accountUrl,
-    theme,
-    colorCombo,
   })
 
-  const subject = `Inboxed #${puzzle.id} - ${formatPrettyDate(puzzle.date)}`
-  const text = `Play today's Inboxed puzzle (#${puzzle.id}): ${origin}/?email=${encodedEmail}`
+  const subject = `Percentimate #${assignment.id} - ${formatPrettyDate(assignment.date)}`
+  const text = `Play today's Percentimate (#${assignment.id}): ${origin}/?email=${encodedEmail}`
 
-  return { ampHtml, fallbackHtml, subject, text, puzzle, theme, colorCombo }
+  return { ampHtml, fallbackHtml, subject, text, puzzle: assignment }
 }
 
-// Serve AMP HTML preview page helper
 export async function renderAmpGame(c: any) {
   const userEmail = await getUserEmail(c)
   const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
   const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
   const dateParam = c.req.query('date')
   const target = puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
-  const themeParam = c.req.query('theme') as EmailTheme | undefined
-  const colorComboParam = c.req.query('colorCombo') || c.req.query('combo') || c.req.query('colors')
   const domainParam = c.req.query('domain')
   const reqUrl = new URL(c.req.url)
   const isLocalHost = reqUrl.hostname === 'localhost' || reqUrl.hostname === '127.0.0.1'
+  const isPreviewHost = reqUrl.hostname.endsWith('.workers.dev')
   const forceHttps = c.req.query('forceHttps') === 'true'
   const prodOrigin = (c.env?.PUBLIC_HTTPS_URL || process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
-  const currentOrigin = (isLocalHost && !forceHttps) ? reqUrl.origin : prodOrigin
+  const currentOrigin = (isLocalHost || isPreviewHost) && !forceHttps ? reqUrl.origin : prodOrigin
   const authSecret = c.env?.AUTH_SECRET || process.env.AUTH_SECRET
 
   const content = await buildPuzzleEmailContent(
@@ -174,16 +196,11 @@ export async function renderAmpGame(c: any) {
     target,
     currentOrigin,
     authSecret,
-    themeParam,
-    { colorComboOverride: colorComboParam, domainOverride: domainParam }
+    { domainOverride: domainParam }
   )
   return c.html(content.ampHtml)
 }
 
-/**
- * Dispatches today's puzzle email to all active subscribers and configured test emails.
- * Triggered automatically by Cloudflare Workers Scheduled Cron (9:00 AM PST) or via admin API.
- */
 export async function sendDailyPuzzleEmails(
   env?: any,
   options?: {
@@ -196,26 +213,27 @@ export async function sendDailyPuzzleEmails(
     leadTimeMinutes?: number
     now?: Date
     allowWeekend?: boolean
+    origin?: string
   }
 ): Promise<DailyEmailDispatchResult> {
   const cronStr = options?.cronStr || env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
-  const rawTargetDate = options?.dateStr || getRawPuzzleDateForSendCron(
-    options?.now || new Date(),
-    cronStr,
-    options?.leadTimeMinutes ?? 5
-  )
-  const targetDate = options?.dateStr || getPuzzleDateForSendCron(
-    options?.now || new Date(),
-    cronStr,
-    options?.leadTimeMinutes ?? 5
-  )
+  const rawTargetDate =
+    options?.dateStr ||
+    getRawPuzzleDateForSendCron(options?.now || new Date(), cronStr, options?.leadTimeMinutes ?? 5)
+  const targetDate =
+    options?.dateStr ||
+    getPuzzleDateForSendCron(options?.now || new Date(), cronStr, options?.leadTimeMinutes ?? 5)
   const puzzleTarget = options?.puzzleId !== undefined ? options.puzzleId : targetDate
   const puzzle = getDailyPuzzle(puzzleTarget)
-  const prodOrigin = (env?.PUBLIC_HTTPS_URL || process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
+  const prodOrigin = (
+    options?.origin ||
+    env?.PUBLIC_HTTPS_URL ||
+    process.env.PUBLIC_HTTPS_URL ||
+    'https://inboxed.fun'
+  ).replace(/\/$/, '')
   const authSecret = env?.AUTH_SECRET || process.env.AUTH_SECRET
   const mode = options?.mode || 'all'
 
-  // On weekends starting 2026-11-28, skip automatic subscriber dispatch and inactivity checks
   if (
     mode === 'subscribers' &&
     (!options?.targetEmails || options.targetEmails.length === 0) &&
@@ -226,8 +244,8 @@ export async function sendDailyPuzzleEmails(
   ) {
     const subscribers = await getSubscribers(env?.DB || env?.GAME_STATE_KV)
     const activeSubscribers = subscribers
-      .filter(s => s.status === 'active')
-      .map(s => s.email.toLowerCase().trim())
+      .filter((s) => s.status === 'active')
+      .map((s) => s.email.toLowerCase().trim())
     console.log(`[Daily Cron] Skipping subscriber dispatch on weekend (${rawTargetDate}).`)
     return {
       total: 0,
@@ -243,7 +261,6 @@ export async function sendDailyPuzzleEmails(
     }
   }
 
-  // 0. Process inactive subscribers if dispatching to subscribers
   let unsubscribedDueToInactivity: string[] = []
   let warnedDueToInactivity: string[] = []
   let skippedDueToSchedule: string[] = []
@@ -265,7 +282,6 @@ export async function sendDailyPuzzleEmails(
     warnedDueToInactivity = inactiveResult.warnedEmails
   }
 
-  // 1. Determine recipients
   let recipients: string[] = []
   if (options?.targetEmails && options.targetEmails.length > 0) {
     recipients = options.targetEmails
@@ -275,8 +291,8 @@ export async function sendDailyPuzzleEmails(
 
     if (mode === 'subscribers' || mode === 'all') {
       const subscribers = await getSubscribers(env?.DB || env?.GAME_STATE_KV)
-      const inactiveSet = new Set(unsubscribedDueToInactivity.map(e => e.toLowerCase().trim()))
-      const warnedSet = new Set(warnedDueToInactivity.map(e => e.toLowerCase().trim()))
+      const inactiveSet = new Set(unsubscribedDueToInactivity.map((e) => e.toLowerCase().trim()))
+      const warnedSet = new Set(warnedDueToInactivity.map((e) => e.toLowerCase().trim()))
       for (const s of subscribers) {
         const cleanEmail = s.email.toLowerCase().trim()
         if (s.status !== 'active' || inactiveSet.has(cleanEmail) || warnedSet.has(cleanEmail)) {
@@ -291,9 +307,13 @@ export async function sendDailyPuzzleEmails(
     }
 
     if (mode === 'test' || mode === 'all') {
-      const rawTestEmails = env?.TEST_EMAILS || env?.TEST_EMAIL || process.env.TEST_EMAILS || process.env.TEST_EMAIL
+      const rawTestEmails =
+        env?.TEST_EMAILS || env?.TEST_EMAIL || process.env.TEST_EMAILS || process.env.TEST_EMAIL
       testEmails = rawTestEmails
-        ? rawTestEmails.split(/[,;\s]+/).map((e: string) => e.toLowerCase().trim()).filter(Boolean)
+        ? rawTestEmails
+            .split(/[,;\s]+/)
+            .map((e: string) => e.toLowerCase().trim())
+            .filter(Boolean)
         : []
     }
 
@@ -309,8 +329,7 @@ export async function sendDailyPuzzleEmails(
     }
   }
 
-  // Deduplicate and filter empty
-  recipients = Array.from(new Set(recipients.map(e => e.toLowerCase().trim()))).filter(Boolean)
+  recipients = Array.from(new Set(recipients.map((e) => e.toLowerCase().trim()))).filter(Boolean)
 
   if (recipients.length === 0) {
     console.log(`[Daily Cron] No recipients found for mode '${mode}'. Skipping email dispatch.`)
@@ -328,10 +347,12 @@ export async function sendDailyPuzzleEmails(
     }
   }
 
-  console.log(`[Daily Cron] Dispatching Inboxed #${puzzle.id} (${formatPrettyDate(puzzle.date)}) to ${recipients.length} recipient(s): ${recipients.join(', ')}`)
+  console.log(
+    `[Daily Cron] Dispatching Percentimate #${puzzle.id} (${formatPrettyDate(puzzle.date)}) to ${recipients.length} recipient(s): ${recipients.join(', ')}`
+  )
 
   const devList = await getDevTesters(env?.DB || env?.GAME_STATE_KV)
-  const devSet = new Set(devList.map(e => e.toLowerCase().trim()))
+  const devSet = new Set(devList.map((e) => e.toLowerCase().trim()))
 
   const errors: Record<string, string> = {}
   let sent = 0
@@ -354,7 +375,6 @@ export async function sendDailyPuzzleEmails(
         puzzleTarget,
         prodOrigin,
         authSecret,
-        undefined,
         { isDev }
       )
 
@@ -370,8 +390,8 @@ export async function sendDailyPuzzleEmails(
         headers: {
           'List-Unsubscribe': `<${prodOrigin}/unsubscribe?email=${encodeURIComponent(email)}>`,
           'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-          'Feedback-ID': 'word-game-daily:mailgun',
-          'X-Entity-Ref-ID': `puzzle-${emailContent.puzzle.id}-${emailContent.puzzle.date}`,
+          'Feedback-ID': 'percentimate-daily:mailgun',
+          'X-Entity-Ref-ID': `percentimate-${emailContent.puzzle.id}-${emailContent.puzzle.date}`,
         },
       })
 

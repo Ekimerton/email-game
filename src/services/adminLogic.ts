@@ -1,9 +1,18 @@
-import { extractEmailDomain, getLeaderboardDomain, kvDelete, kvPut, kvGet, withKeyLock, type StorageBackend, type LeaderboardEntry } from '../core'
-import { getDailyPuzzle, getDateForPuzzleId } from '../game'
-import { getDomainLeaderboard } from './leaderboard'
+import {
+  extractEmailDomain,
+  getLeaderboardDomain,
+  kvDelete,
+  kvGet,
+  kvPut,
+  withKeyLock,
+  type LeaderboardEntry,
+  type StorageBackend,
+} from '../core'
+import { getDailyPuzzle, getDateForPuzzleId, removeSurveyVote } from '../game'
+import { getPercentimateLeaderboardKey } from './leaderboard'
 import { getUserSettings, updateUserSettings } from './userService'
 
-// Reset user game state, leaderboard entry, and played dates for a specific puzzle number or date
+// Reset user game state, survey vote, leaderboard entries, and played dates for a specific puzzle number or date
 export async function resetUserDayState(
   kv: StorageBackend,
   email: string,
@@ -18,6 +27,7 @@ export async function resetUserDayState(
     gameStateDeleted: boolean
     removedFromLeaderboard: boolean
     removedFromPlayedDates: boolean
+    removedSurveyVote: boolean
   }
 }> {
   const cleanEmail = email.toLowerCase().trim()
@@ -28,28 +38,23 @@ export async function resetUserDayState(
   let targetPuzzleId = ''
 
   if (/^\d{4}-\d{2}-\d{2}$/.test(cleanTarget)) {
-    // Target is a date (YYYY-MM-DD)
     dateStr = cleanTarget
     const stdPuzzle = getDailyPuzzle(dateStr, { isDev: false })
     targetPuzzleId = stdPuzzle.id
   } else if (/^\d+$/.test(cleanTarget)) {
-    // Target is a puzzle ID / number (e.g. "1", "43")
     targetPuzzleId = cleanTarget
-    // First, check if the user has an existing game state with this puzzleId among their playedDates
     const userSettings = await getUserSettings(kv, cleanEmail)
     for (const d of userSettings.playedDates || []) {
-      const stored = await kvGet(kv, `game:${d}:${cleanEmail}`)
+      const stored = await kvGet(kv, `pct:game:${d}:${cleanEmail}`)
       if (stored && String(stored.puzzleId) === targetPuzzleId) {
         dateStr = d
         break
       }
     }
-    // If not found in playedDates, calculate the standard date for this puzzle ID
     if (!dateStr) {
       dateStr = getDateForPuzzleId(targetPuzzleId, { isDev: false })
     }
   } else {
-    // Fallback default: today's active puzzle
     const todayPuzzle = getDailyPuzzle()
     dateStr = todayPuzzle.date
     targetPuzzleId = todayPuzzle.id
@@ -59,38 +64,58 @@ export async function resetUserDayState(
   const devPuzzle = getDailyPuzzle(dateStr, { isDev: true })
   const devDate = targetPuzzleId ? getDateForPuzzleId(targetPuzzleId, { isDev: true }) : ''
 
-  // 1. Delete Game State (both standard date, dev date, and dev scoped keys if any)
-  const stateKeys = Array.from(new Set([
-    `game:${dateStr}:${cleanEmail}`,
-    `game:${dateStr}:dev:${cleanEmail}`,
-    ...(devDate ? [`game:${devDate}:${cleanEmail}`, `game:${devDate}:dev:${cleanEmail}`] : [])
-  ]))
+  // 1. Delete Percentimate game state (and reverse any survey vote cast in that state)
+  const stateKeys = Array.from(
+    new Set([
+      `pct:game:${dateStr}:${cleanEmail}`,
+      `pct:game:${dateStr}:dev:${cleanEmail}`,
+      ...(devDate ? [`pct:game:${devDate}:${cleanEmail}`, `pct:game:${devDate}:dev:${cleanEmail}`] : []),
+    ])
+  )
 
   let gameStateDeleted = false
+  let removedSurveyVote = false
+  const surveyIdsToRevert = new Set<string>()
+
   for (const stateKey of stateKeys) {
     await withKeyLock(stateKey, async () => {
       const existing = await kvGet(kv, stateKey)
       if (existing) {
         gameStateDeleted = true
+        if (existing.surveyId && existing.surveyAnswer) {
+          surveyIdsToRevert.add(String(existing.surveyId))
+        }
       }
       await kvDelete(kv, stateKey)
     })
   }
 
-  // 2. Remove from Domain Leaderboard for this date/puzzle if present
-  let removedFromLeaderboard = false
-  const lbDomain = getLeaderboardDomain(cleanEmail)
-  const domainsToCheck = Array.from(new Set([domain, lbDomain]))
-  const leaderboardKeys = Array.from(new Set(
-    domainsToCheck.flatMap(d => [
-      ...(targetPuzzleId ? [`leaderboard:${d}:${targetPuzzleId}`] : []),
-      `leaderboard:${d}:${stdPuzzle.id}`,
-      `leaderboard:${d}:${devPuzzle.id}`,
-      `leaderboard:${d}:${dateStr}`,
-      ...(devDate ? [`leaderboard:${d}:${devDate}`] : [])
-    ])
-  ))
+  for (const surveyId of surveyIdsToRevert) {
+    await removeSurveyVote(kv, surveyId, cleanEmail)
+    removedSurveyVote = true
+  }
 
+  // 2. Remove from Global, Domain, and Custom Leaderboards
+  const userSettings = await getUserSettings(kv, cleanEmail)
+  const lbDomain = getLeaderboardDomain(cleanEmail)
+  const scopes = new Set<string>(['global', domain, lbDomain])
+  if (userSettings.customLeaderboardId) {
+    scopes.add(`custom:${userSettings.customLeaderboardId.trim().toLowerCase()}`)
+  }
+
+  const targetIds = Array.from(
+    new Set([targetPuzzleId, stdPuzzle.id, devPuzzle.id, dateStr, devDate].filter(Boolean))
+  )
+
+  const leaderboardKeys = Array.from(
+    new Set(
+      Array.from(scopes).flatMap((scope) =>
+        targetIds.map((id) => getPercentimateLeaderboardKey(scope, id))
+      )
+    )
+  )
+
+  let removedFromLeaderboard = false
   for (const lbKey of leaderboardKeys) {
     await withKeyLock(lbKey, async () => {
       const existingLeaderboard = await kvGet(kv, lbKey)
@@ -106,9 +131,8 @@ export async function resetUserDayState(
     })
   }
 
-  // 3. Remove date and puzzle from user's profile if present
+  // 3. Remove date and puzzle from user's profile
   let removedFromPlayedDates = false
-  const userSettings = await getUserSettings(kv, cleanEmail)
   const datesToRemove = new Set([dateStr, ...(devDate ? [devDate] : [])])
   const puzzlesToRemove = new Set([targetPuzzleId, stdPuzzle.id, devPuzzle.id].filter(Boolean))
 
@@ -156,9 +180,10 @@ export async function resetUserDayState(
     puzzleId: targetPuzzleId,
     message: `Successfully reset save state for ${cleanEmail} on Puzzle #${targetPuzzleId} (${dateStr})`,
     details: {
-      gameStateDeleted: true,
+      gameStateDeleted,
       removedFromLeaderboard,
       removedFromPlayedDates,
+      removedSurveyVote,
     },
   }
 }

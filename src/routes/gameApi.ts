@@ -1,39 +1,40 @@
 import type { Hono } from 'hono'
 import {
-  kvGetMany,
   kvPut,
   withKeyLock,
   type Bindings,
+  type DailyAssignment,
   type LeaderboardEntry,
   type StorageBackend,
-  type UserSettings,
 } from '../core'
 import {
-  GAME_MESSAGES,
-  LAUNCH_DATE,
-  getDailyPuzzle,
-  getPuzzleById,
-  getPuzzleDateForSendCron,
-  evaluateGuess,
-  isPuzzleSynonym,
-  calculateScore,
   buildShareText,
   buildStatePayload,
+  calculatePercentimateScore,
+  CROWDSOURCED_SOURCE_LABEL,
+  GAME_MESSAGES,
   getOrCreateGameState,
-  type DailyPuzzle
+  getPuzzleDateForSendCron,
+  getSurveyPromptById,
+  LAUNCH_DATE,
+  parsePercentGuess,
+  recordSurveyVote,
+  resolveDailyAssignment,
+  resolvePuzzleMeta,
+  selectSurveyForUser,
+  SURVEY_PROMPTS,
 } from '../game'
 import {
-  getUserEmail,
+  buildDualLeaderboardPayload,
   formatDisplayEmail,
+  getPercentimateLeaderboard,
+  getUserEmail,
   getUserSettings,
-  normalizeUserSettings,
-  getDomainLeaderboard,
-  updateDomainLeaderboard,
+  getUserStreak,
   isDevTester,
   recordUserOpen,
   recordUserSubmission,
-  getUserStreak,
-  getEffectiveLeaderboard,
+  updatePercentimateLeaderboards,
 } from '../services'
 
 export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
@@ -65,194 +66,79 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
     }
   }
 
-  const resolveGamePuzzle = async (
+  const parseFlexibleBody = async (c: any): Promise<Record<string, any>> => {
+    const contentType = c.req.header('Content-Type') || ''
+    if (contentType.includes('application/json')) {
+      return (await c.req.json().catch(() => ({}))) as Record<string, any>
+    }
+    try {
+      return (await c.req.parseBody()) as Record<string, any>
+    } catch {
+      return (await c.req.json().catch(() => ({}))) as Record<string, any>
+    }
+  }
+
+  const resolveGameContext = async (
     c: any,
     storage: StorageBackend,
     userEmail: string,
     puzzleParam?: string,
     dateParam?: string
-  ): Promise<{ puzzle: DailyPuzzle; isDev: boolean; target: string }> => {
+  ): Promise<{ assignment: DailyAssignment; isDev: boolean; target: string }> => {
     const target = resolveGameTarget(c, puzzleParam, dateParam)
     const cleanPuzzle = puzzleParam?.trim()
     const cleanDate = dateParam?.trim()
     if (cleanPuzzle && cleanDate && /^#?\d+$/.test(cleanPuzzle) && /^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
-      const found = getPuzzleById(cleanPuzzle)
-      if (found) {
-        return {
-          puzzle: { ...found, date: cleanDate },
-          isDev: false,
-          target,
-        }
-      }
+      const assignment = await resolveDailyAssignment(storage, cleanPuzzle, {
+        isDev: false,
+        dateOverride: cleanDate,
+      })
+      return { assignment, isDev: false, target }
     }
     const isDev = await isDevTester(storage, userEmail)
-    const puzzle = getDailyPuzzle(target, { isDev })
-    return { puzzle, isDev, target }
+    const assignment = await resolveDailyAssignment(storage, target, { isDev })
+    return { assignment, isDev, target }
   }
 
-  const buildLeaderboardPayload = async (
-    storage: StorageBackend,
-    userEmail: string,
-    puzzle: DailyPuzzle,
-    requestedDomain?: string,
-    options?: {
-      preloadedSettings?: UserSettings
-      preloadedLeaderboard?: LeaderboardEntry[]
-      currentPlayerStreak?: number
-      hasWonOverride?: boolean
-      isDev?: boolean
-    }
-  ) => {
-    const cleanUserEmail = userEmail.toLowerCase().trim()
-
-    const [userSettings, userStateData] = await Promise.all([
-      options?.preloadedSettings
-        ? Promise.resolve(options.preloadedSettings)
-        : getUserSettings(storage, userEmail),
-      options?.hasWonOverride !== undefined
-        ? Promise.resolve(null)
-        : getOrCreateGameState(storage, userEmail, puzzle.date, { isDev: options?.isDev, puzzle }),
-    ])
-
-    const activeLb = getEffectiveLeaderboard(userSettings, requestedDomain)
-    const domain = activeLb.key
-    const displayDomain = activeLb.name
-
-    const leaderboard = options?.preloadedLeaderboard
-      ? options.preloadedLeaderboard
-      : await getDomainLeaderboard(storage, domain, puzzle.id, puzzle.date)
-
-    // Batch-fetch all leaderboard entry profiles in a single D1 query
-    const profileKeyByEmail = new Map<string, string>()
-    const profileKeysToFetch: string[] = []
-    for (const entry of leaderboard) {
-      const cleanEntryEmail = entry.email.toLowerCase().trim()
-      if (options?.preloadedSettings && cleanEntryEmail === cleanUserEmail) {
-        continue
-      }
-      const pKey = `user:profile:${cleanEntryEmail}`
-      if (!profileKeyByEmail.has(cleanEntryEmail)) {
-        profileKeyByEmail.set(cleanEntryEmail, pKey)
-        profileKeysToFetch.push(pKey)
-      }
-    }
-
-    const profileBatch = profileKeysToFetch.length > 0
-      ? await kvGetMany(storage, profileKeysToFetch)
-      : new Map<string, any>()
-
-    const settingsByEmail = new Map<string, UserSettings>()
-    if (options?.preloadedSettings) {
-      settingsByEmail.set(cleanUserEmail, options.preloadedSettings)
-    }
-    for (const [cleanEntryEmail, pKey] of profileKeyByEmail.entries()) {
-      settingsByEmail.set(cleanEntryEmail, normalizeUserSettings(cleanEntryEmail, profileBatch.get(pKey)))
-    }
-
-    const visibleEntriesWithSettings = leaderboard.map((entry) => {
-      const cleanEntryEmail = entry.email.toLowerCase().trim()
-      const entrySettings = settingsByEmail.get(cleanEntryEmail) || normalizeUserSettings(cleanEntryEmail, null)
-      return {
-        entry,
-        showOnLeaderboard: entrySettings.showOnLeaderboard,
-        hideEmailOnLeaderboard: Boolean(entrySettings.hideEmailOnLeaderboard),
-      }
-    })
-
-    const allItems = visibleEntriesWithSettings
-      .filter(item => item.showOnLeaderboard)
-      .map((item, index) => {
-        const isCurrentPlayer = item.entry.email.toLowerCase() === cleanUserEmail
-        const displayEmail = item.hideEmailOnLeaderboard
-          ? 'Anonymous Player'
-          : formatDisplayEmail(item.entry.email)
-        return {
-          rank: index + 1,
-          displayEmail,
-          score: `${item.entry.score} points`,
-          email: item.hideEmailOnLeaderboard ? 'Anonymous Player' : item.entry.email,
-          rawEmail: item.entry.email,
-          isCurrentPlayer,
-        }
-      })
-
-    const top5 = allItems.slice(0, 5)
-    const currentPlayerItem = allItems.find(item => item.isCurrentPlayer)
-
-    const visibleItems = [...top5]
-    if (currentPlayerItem && !top5.some(item => item.isCurrentPlayer)) {
-      visibleItems.push(currentPlayerItem)
-    }
-
-    const items = await Promise.all(
-      visibleItems.map(async ({ rawEmail, ...publicItem }) => {
-        const cleanRaw = rawEmail.toLowerCase().trim()
-        const userStreak = (options?.currentPlayerStreak !== undefined && cleanRaw === cleanUserEmail)
-          ? options.currentPlayerStreak
-          : await getUserStreak(storage, rawEmail, puzzle.id, {
-              preloadedSettings: settingsByEmail.get(cleanRaw),
-            })
-        const hasStreak = userStreak >= 2
-        return {
-          ...publicItem,
-          hasStreak,
-          ...(hasStreak ? { streak: userStreak, streakBadge: `🔥 ${userStreak}` } : {}),
-        }
-      })
-    )
-
-    const hasWon = options?.hasWonOverride !== undefined
-      ? options.hasWonOverride
-      : Boolean(userStateData?.state?.hasWon || currentPlayerItem)
-    const isSoloDomainPlayer = activeLb.type === 'domain' && allItems.length === 1 && Boolean(currentPlayerItem)
-    const soloNudgeText = isSoloDomainPlayer
-      ? `You're #1 at ${displayDomain} (only player today) — forward this email to challenge a coworker!`
-      : ''
-    const leaderboardTitle =
-      activeLb.type === 'custom'
-        ? 'Custom Leaderboard'
-        : activeLb.type === 'domain'
-        ? 'Domain Leaderboard'
-        : 'Global Leaderboard'
-
-    return {
-      domain: displayDomain,
-      leaderboardTitle,
-      date: puzzle.date,
-      puzzleId: puzzle.id,
-      hasWon,
-      isSoloDomainPlayer,
-      soloNudgeText,
-      players: items,
-    }
-  }
-
-  // Get game state
+  // GET /api/state — Fetch current Percentimate step state (anti-spoiler: hides actualPercent until Step 2 completion)
   app.get('/api/state', async (c) => {
     try {
       const hotStorage = getHotStorage(c.env)
       const userEmail = await getUserEmail(c)
       const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
       const dateParam = c.req.query('date')
-      const { puzzle, isDev, target } = await resolveGamePuzzle(c, hotStorage, userEmail, puzzleParam, dateParam)
-      const stateKey = `game:${puzzle.date}:${userEmail}`
+      const requestedDomain = c.req.query('domain')
+      const { assignment, isDev, target } = await resolveGameContext(c, hotStorage, userEmail, puzzleParam, dateParam)
+      const surveyPrompt = await selectSurveyForUser(hotStorage, userEmail, assignment.id, assignment.questionType === 'crowdsourced' ? assignment.questionId : undefined)
+      const stateKey = `pct:game:${assignment.date}:${userEmail}`
 
       const hasExplicitUser = Boolean(
         c.req.query('email') ||
-        c.req.header('x-user-email') ||
-        c.req.header('Authorization') ||
-        (c.req.query('__amp_source_origin') && !c.req.query('__amp_source_origin')?.includes('amp@gmail.dev'))
+          c.req.header('x-user-email') ||
+          c.req.header('Authorization') ||
+          (c.req.query('__amp_source_origin') && !c.req.query('__amp_source_origin')?.includes('amp@gmail.dev'))
       )
       if (hasExplicitUser && userEmail && userEmail.includes('@')) {
-        await scheduleBackground(c, () => recordUserOpen(hotStorage, userEmail, target, { isDev, puzzle }))
+        await scheduleBackground(c, () =>
+          recordUserOpen(hotStorage, userEmail, target, { isDev, puzzle: assignment })
+        )
       }
 
       const payload = await withKeyLock(stateKey, async () => {
-        const { state } = await getOrCreateGameState(hotStorage, userEmail, target, { isDev, puzzle })
-        const userStreak = (state.hasWon && !state.shareText?.startsWith('Inboxed #'))
-          ? await getUserStreak(hotStorage, userEmail, puzzle.id)
-          : undefined
-        return buildStatePayload(state, puzzle, undefined, userStreak)
+        const { state } = await getOrCreateGameState(hotStorage, userEmail, assignment, surveyPrompt)
+        if (state.step === 'result') {
+          const streak = await getUserStreak(hotStorage, userEmail, assignment.id)
+          const dual = await buildDualLeaderboardPayload(hotStorage, userEmail, assignment.id, {
+            requestedDomain,
+            currentPlayerStreak: streak,
+          })
+          return buildStatePayload(state, assignment, {
+            streak,
+            globalLeaderboard: dual.globalLeaderboard,
+            domainLeaderboard: dual.domainLeaderboard,
+          })
+        }
+        return buildStatePayload(state, assignment)
       })
 
       return c.json(payload)
@@ -262,237 +148,216 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
     }
   })
 
-  // Submit guess
+  // POST /api/guess — Lock in 0-100 percentage estimate and transition to Step 2 survey
   app.post('/api/guess', async (c) => {
     try {
       const hotStorage = getHotStorage(c.env)
-      const body = await c.req.parseBody()
+      const body = await parseFlexibleBody(c)
       const userEmail = await getUserEmail(c, body)
-      const guess = (body['user-guess'] as string || '').toUpperCase().trim()
-      const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id') || (body['puzzle'] as string) || (body['puzzleId'] as string) || (body['id'] as string)
+      const rawGuess = body['guess'] ?? body['user-guess'] ?? c.req.query('guess')
+      const parsedGuess = parsePercentGuess(rawGuess)
+
+      if (parsedGuess === null) {
+        return c.json(
+          {
+            error: GAME_MESSAGES.invalidGuess,
+            errorMessage: GAME_MESSAGES.invalidGuess,
+          },
+          400
+        )
+      }
+
+      const puzzleParam =
+        c.req.query('puzzle') ||
+        c.req.query('puzzleId') ||
+        c.req.query('id') ||
+        (body['puzzle'] as string) ||
+        (body['puzzleId'] as string) ||
+        (body['id'] as string)
       const dateParam = c.req.query('date') || (body['date'] as string)
       const requestedDomain = c.req.query('domain') || (body['domain'] as string)
-      const { puzzle, isDev, target } = await resolveGamePuzzle(c, hotStorage, userEmail, puzzleParam, dateParam)
-      const stateKey = `game:${puzzle.date}:${userEmail}`
+
+      const { assignment } = await resolveGameContext(c, hotStorage, userEmail, puzzleParam, dateParam)
+      const stateKey = `pct:game:${assignment.date}:${userEmail}`
 
       const payload = await withKeyLock(stateKey, async () => {
-        const { state } = await getOrCreateGameState(
-          hotStorage,
-          userEmail,
-          target,
-          { isDev, puzzle }
-        )
+        const surveyPrompt = await selectSurveyForUser(hotStorage, userEmail, assignment.id, assignment.questionType === 'crowdsourced' ? assignment.questionId : undefined)
+        const { state } = await getOrCreateGameState(hotStorage, userEmail, assignment, surveyPrompt)
 
-        if (state.hasWon) {
-          const lbPayload = await buildLeaderboardPayload(hotStorage, userEmail, puzzle, requestedDomain, {
-            hasWonOverride: true,
-            isDev,
+        if (state.step === 'result') {
+          const streak = await getUserStreak(hotStorage, userEmail, assignment.id)
+          const dual = await buildDualLeaderboardPayload(hotStorage, userEmail, assignment.id, {
+            requestedDomain,
+            currentPlayerStreak: streak,
           })
-          return buildStatePayload(state, puzzle, undefined, undefined, { includeItems: false, leaderboard: lbPayload })
+          return buildStatePayload(state, assignment, {
+            includeItems: false,
+            streak,
+            globalLeaderboard: dual.globalLeaderboard,
+            domainLeaderboard: dual.domainLeaderboard,
+          })
         }
 
-        const isSynonym = isPuzzleSynonym(puzzle, guess)
-
-        if (!guess || (guess.length !== puzzle.word.length && !isSynonym)) {
-          const errMsg = GAME_MESSAGES.invalidLength(puzzle.word.length)
-          const errorState = {
-            ...state,
-            lastMessage: errMsg,
-            version: state.version || 0,
-            updatedAt: new Date().toISOString(),
-          }
-          return buildStatePayload(errorState, puzzle, errMsg, undefined, { includeItems: false })
+        if (state.step === 'survey' && state.guess !== null) {
+          return buildStatePayload(state, assignment, { includeItems: false })
         }
 
-        const alreadyGuessed = (state.guessedWords || []).some(
-          (w) => w.toUpperCase() === guess
-        ) || (state.guessesHistory || []).some(
-          (g) => g.guess.toUpperCase() === guess
-        )
-
-        if (alreadyGuessed) {
-          const errMsg = GAME_MESSAGES.alreadyGuessed(guess)
-          const errorState = {
-            ...state,
-            lastMessage: errMsg,
-            version: state.version || 0,
-            updatedAt: new Date().toISOString(),
-          }
-          return buildStatePayload(errorState, puzzle, errMsg, undefined, { includeItems: false })
-        }
-
-        const statuses = evaluateGuess(puzzle.word, guess)
-        const isCorrect = guess === puzzle.word.toUpperCase()
-
-        const newMask = [...state.letterMask]
-        for (let i = 0; i < puzzle.word.length; i++) {
-          if (statuses[i] === 'correct') {
-            newMask[i] = puzzle.word[i]
-          }
-        }
-
-        state.guessCount += 1
-        if (isSynonym) {
-          state.synonymGuessesCount = (state.synonymGuessesCount || 0) + 1
-        }
-        state.guessesHistory.push({ guess, statuses })
-        if (!state.guessedWords) {
-          state.guessedWords = []
-        }
-        state.guessedWords.push(guess)
-        state.letterMask = newMask
+        state.guess = parsedGuess
+        state.step = 'survey'
+        state.actualPercent = null
+        state.offBy = null
+        state.score = 0
+        state.hasWon = false
         state.version = (state.version || 0) + 1
         state.updatedAt = new Date().toISOString()
 
-        if (isCorrect) {
-          state.hasWon = true
-          state.revealedCount = puzzle.definitions.length
-          state.score = calculateScore(
-            state.guessCount,
-            state.hintsUsed,
-            state.synonymGuessesCount || 0,
-            true
-          )
-          state.letterMask = puzzle.word.split('')
-          state.lastMessage = GAME_MESSAGES.puzzleSolved(puzzle.word, state.guessCount, state.score)
-
-          const profile = await recordUserSubmission(hotStorage, userEmail, puzzle.id, { puzzle })
-          const activeLb = getEffectiveLeaderboard(profile, requestedDomain)
-
-          const leaderboardEntry: LeaderboardEntry = {
-            email: userEmail,
-            displayEmail: formatDisplayEmail(userEmail),
-            score: state.score,
-            guessCount: state.guessCount,
-            hintsUsed: state.hintsUsed,
-            wonAt: new Date().toISOString(),
-          }
-
-          const [topList, userStreak] = await Promise.all([
-            updateDomainLeaderboard(
-              hotStorage,
-              activeLb.key,
-              puzzle.id,
-              leaderboardEntry
-            ),
-            getUserStreak(hotStorage, userEmail, puzzle.id, { preloadedSettings: profile }),
-          ])
-
-          state.shareText = buildShareText(state, puzzle, userStreak)
-
-          const [, lbPayload] = await Promise.all([
-            kvPut(hotStorage, stateKey, state),
-            buildLeaderboardPayload(hotStorage, userEmail, puzzle, requestedDomain, {
-              preloadedSettings: profile,
-              preloadedLeaderboard: topList,
-              currentPlayerStreak: userStreak,
-              hasWonOverride: true,
-              isDev,
-            }),
-          ])
-
-          return buildStatePayload(state, puzzle, undefined, userStreak, {
-            includeItems: false,
-            leaderboard: lbPayload,
-          })
-        }
-
-        if (state.revealedCount < puzzle.definitions.length) {
-          state.revealedCount += 1
-        }
-        state.score = calculateScore(
-          state.guessCount,
-          state.hintsUsed,
-          state.synonymGuessesCount || 0,
-          false
-        )
-        if (isSynonym) {
-          state.lastMessage = GAME_MESSAGES.synonymGuess(guess)
-        } else {
-          state.lastMessage = GAME_MESSAGES.incorrectGuess(guess)
-        }
-
         await kvPut(hotStorage, stateKey, state)
-        await scheduleBackground(c, () => recordUserSubmission(hotStorage, userEmail, puzzle.id, { puzzle }))
-        return buildStatePayload(state, puzzle, undefined, undefined, { includeItems: false })
+        return buildStatePayload(state, assignment, { includeItems: false })
       })
 
       return c.json(payload)
     } catch (error: any) {
       console.error('Error submitting guess:', error)
-      return c.json({ error: 'Failed to process guess' }, 500)
+      return c.json({ error: 'Failed to lock in estimate', errorMessage: 'Failed to lock in estimate' }, 500)
     }
   })
 
-  // Request Letter Hint
-  app.post('/api/hint', async (c) => {
+  // POST /api/survey — Record Yes/No survey vote, score Step 1 estimate, update leaderboards, and unlock Step 3 results
+  app.post('/api/survey', async (c) => {
     try {
       const hotStorage = getHotStorage(c.env)
-      const body = await c.req.parseBody()
+      const body = await parseFlexibleBody(c)
       const userEmail = await getUserEmail(c, body)
-      const puzzleParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id') || (body['puzzle'] as string) || (body['puzzleId'] as string) || (body['id'] as string)
+      const rawAnswer = String(body['survey-answer'] ?? body['answer'] ?? '').toLowerCase().trim()
+
+      if (rawAnswer !== 'yes' && rawAnswer !== 'no') {
+        return c.json(
+          {
+            error: GAME_MESSAGES.invalidSurveyAnswer,
+            errorMessage: GAME_MESSAGES.invalidSurveyAnswer,
+          },
+          400
+        )
+      }
+
+      const puzzleParam =
+        c.req.query('puzzle') ||
+        c.req.query('puzzleId') ||
+        c.req.query('id') ||
+        (body['puzzle'] as string) ||
+        (body['puzzleId'] as string) ||
+        (body['id'] as string)
       const dateParam = c.req.query('date') || (body['date'] as string)
-      const { puzzle, isDev, target } = await resolveGamePuzzle(c, hotStorage, userEmail, puzzleParam, dateParam)
-      const stateKey = `game:${puzzle.date}:${userEmail}`
+      const requestedDomain = c.req.query('domain') || (body['domain'] as string)
+      const requestedSurveyId = String(body['surveyId'] || '').trim()
 
-      const payload = await withKeyLock(stateKey, async () => {
-        const { state } = await getOrCreateGameState(
-          hotStorage,
-          userEmail,
-          target,
-          { isDev, puzzle }
-        )
+      const { assignment } = await resolveGameContext(c, hotStorage, userEmail, puzzleParam, dateParam)
+      const stateKey = `pct:game:${assignment.date}:${userEmail}`
 
-        if (state.hasWon) {
-          return buildStatePayload(state, puzzle, undefined, undefined, { includeItems: false })
-        }
+      const result = await withKeyLock(stateKey, async () => {
+        const fallbackPrompt =
+          (requestedSurveyId ? getSurveyPromptById(requestedSurveyId) : undefined) ||
+          (await selectSurveyForUser(hotStorage, userEmail, assignment.id, assignment.questionType === 'crowdsourced' ? assignment.questionId : undefined))
+        const { state } = await getOrCreateGameState(hotStorage, userEmail, assignment, fallbackPrompt)
 
-        const unrevealedIndices: number[] = []
-        for (let i = 0; i < puzzle.word.length; i++) {
-          if (state.letterMask[i] === '_') {
-            unrevealedIndices.push(i)
+        if (state.step === 'result') {
+          const streak = await getUserStreak(hotStorage, userEmail, assignment.id)
+          const dual = await buildDualLeaderboardPayload(hotStorage, userEmail, assignment.id, {
+            requestedDomain,
+            currentPlayerStreak: streak,
+          })
+          return {
+            status: 200 as const,
+            payload: buildStatePayload(state, assignment, {
+              includeItems: false,
+              streak,
+              globalLeaderboard: dual.globalLeaderboard,
+              domainLeaderboard: dual.domainLeaderboard,
+            }),
           }
         }
 
-        if (unrevealedIndices.length === 0) {
-          const allRevState = {
-            ...state,
-            lastMessage: GAME_MESSAGES.allLettersRevealed,
-            version: state.version || 0,
-            updatedAt: new Date().toISOString(),
+        if (state.guess === null) {
+          return {
+            status: 400 as const,
+            payload: {
+              error: GAME_MESSAGES.guessFirst,
+              errorMessage: GAME_MESSAGES.guessFirst,
+            },
           }
-          return buildStatePayload(allRevState, puzzle, undefined, undefined, { includeItems: false })
         }
 
-        const targetIdx = unrevealedIndices[0]
-        const updatedMask = [...state.letterMask]
-        updatedMask[targetIdx] = puzzle.word[targetIdx]
+        const activeSurveyId = state.surveyId || fallbackPrompt.surveyId
+        const activePrompt = getSurveyPromptById(activeSurveyId) || fallbackPrompt
 
-        state.hintsUsed += 1
-        state.letterMask = updatedMask
-        state.score = calculateScore(
-          state.guessCount,
-          state.hintsUsed,
-          state.synonymGuessesCount || 0,
-          state.hasWon
-        )
-        state.lastMessage = GAME_MESSAGES.hintRevealed(targetIdx + 1, puzzle.word[targetIdx])
+        await recordSurveyVote(hotStorage, activeSurveyId, userEmail, rawAnswer)
+
+        const { points, offBy } = calculatePercentimateScore(state.guess, assignment.actualPercent)
+        const nowIso = new Date().toISOString()
+
+        state.step = 'result'
+        state.hasWon = true
+        state.actualPercent = assignment.actualPercent
+        state.offBy = offBy
+        state.score = points
+        state.surveyId = activePrompt.surveyId
+        state.surveyQuestion = activePrompt.surveyQuestion
+        state.surveyAnswer = rawAnswer
+        state.completedAt = nowIso
         state.version = (state.version || 0) + 1
-        state.updatedAt = new Date().toISOString()
+        state.updatedAt = nowIso
 
-        await kvPut(hotStorage, stateKey, state)
-        await scheduleBackground(c, () => recordUserSubmission(hotStorage, userEmail, puzzle.id, { puzzle }))
-        return buildStatePayload(state, puzzle, undefined, undefined, { includeItems: false })
+        const profile = await recordUserSubmission(hotStorage, userEmail, assignment.id, { puzzle: assignment })
+        const streak = await getUserStreak(hotStorage, userEmail, assignment.id, { preloadedSettings: profile })
+        state.shareText = buildShareText(state, assignment, streak)
+
+        const entry: LeaderboardEntry = {
+          email: userEmail,
+          displayEmail: formatDisplayEmail(userEmail),
+          score: state.score,
+          offBy,
+          guess: state.guess,
+          wonAt: nowIso,
+        }
+
+        const lbUpdate = await updatePercentimateLeaderboards(
+          hotStorage,
+          assignment.id,
+          profile,
+          entry,
+          requestedDomain
+        )
+
+        const [, dual] = await Promise.all([
+          kvPut(hotStorage, stateKey, state),
+          buildDualLeaderboardPayload(hotStorage, userEmail, assignment.id, {
+            requestedDomain,
+            preloadedSettings: profile,
+            preloadedGlobal: lbUpdate.globalEntries,
+            preloadedDomain: lbUpdate.domainEntries.length > 0 ? lbUpdate.domainEntries : undefined,
+            currentPlayerStreak: streak,
+          }),
+        ])
+
+        return {
+          status: 200 as const,
+          payload: buildStatePayload(state, assignment, {
+            includeItems: false,
+            streak,
+            globalLeaderboard: dual.globalLeaderboard,
+            domainLeaderboard: dual.domainLeaderboard,
+          }),
+        }
       })
 
-      return c.json(payload)
+      return c.json(result.payload, result.status)
     } catch (error: any) {
-      console.error('Error revealing hint:', error)
-      return c.json({ error: 'Failed to reveal hint' }, 500)
+      console.error('Error submitting survey:', error)
+      return c.json({ error: 'Failed to submit survey', errorMessage: 'Failed to submit survey' }, 500)
     }
   })
 
-  // Endpoint to fetch domain leaderboard directly (with privacy filter check)
+  // GET /api/leaderboard — Unlocked dual Global | Domain leaderboard (anti-spoiler: empty/locked before Step 2 completion)
   app.get('/api/leaderboard', async (c) => {
     try {
       const hotStorage = getHotStorage(c.env)
@@ -501,255 +366,143 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
       const puzzleIdParam = c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
       const dateParam = c.req.query('date')
 
-      const { puzzle, isDev } = await resolveGamePuzzle(c, hotStorage, userEmail, puzzleIdParam, dateParam)
-      const resolvedPuzzle = puzzle || (puzzleIdParam ? getPuzzleById(puzzleIdParam) : undefined) || getDailyPuzzle(resolveGameTarget(c, undefined, dateParam))
+      const { assignment } = await resolveGameContext(c, hotStorage, userEmail, puzzleIdParam, dateParam)
+      const surveyPrompt = await selectSurveyForUser(
+        hotStorage,
+        userEmail,
+        assignment.id,
+        assignment.questionType === 'crowdsourced' ? assignment.questionId : undefined
+      )
+      const { state } = await getOrCreateGameState(hotStorage, userEmail, assignment, surveyPrompt)
 
-      const payload = await buildLeaderboardPayload(hotStorage, userEmail, resolvedPuzzle, requestedDomain, { isDev })
+      if (state.step !== 'result') {
+        const lockedPayload = {
+          isResult: false,
+          hasWon: false,
+          puzzleId: assignment.id,
+          date: assignment.date,
+        }
+        return c.json({ items: [lockedPayload], ...lockedPayload })
+      }
 
-      return c.json({
-        items: [payload],
-        ...payload
+      const dual = await buildDualLeaderboardPayload(hotStorage, userEmail, assignment.id, {
+        requestedDomain,
       })
+
+      const payload = {
+        isResult: true,
+        hasWon: true,
+        puzzleId: assignment.id,
+        date: assignment.date,
+        domain: dual.domainName,
+        globalLeaderboard: dual.globalLeaderboard,
+        domainLeaderboard: dual.domainLeaderboard,
+        globalPlayers: dual.globalLeaderboard.players,
+        globalEmptyMessage: dual.globalLeaderboard.emptyMessage,
+        domainPlayers: dual.domainLeaderboard.players,
+        domainEmptyMessage: dual.domainLeaderboard.emptyMessage,
+        domainSoloNudgeText: dual.domainLeaderboard.soloNudgeText || '',
+        hasDomainSoloNudge: Boolean(dual.domainLeaderboard.soloNudgeText),
+      }
+
+      return c.json({ items: [payload], ...payload })
     } catch (error: any) {
-      return c.json({ items: [] })
+      return c.json({ items: [{ isResult: false }], isResult: false })
     }
   })
 
-  // Helper to resolve the normal-track puzzle allowed for stateless landing-page demo play.
-  // Never exposes future puzzles beyond the currently live normal-track puzzle.
-  const resolveDemoPuzzle = (c: any, requestedPuzzleId?: string | number): DailyPuzzle => {
+  // Stateless landing-page interactive demo helpers (never expose future puzzles or leak actualPercent early)
+  const resolveDemoAssignment = async (c: any, requestedPuzzleId?: string | number): Promise<DailyAssignment> => {
     const cronStr = c?.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
     const currentDate = getPuzzleDateForSendCron(new Date(), cronStr)
     const effectiveDate = currentDate < LAUNCH_DATE ? LAUNCH_DATE : currentDate
-    const livePuzzle = getDailyPuzzle(effectiveDate, { isDev: false })
+    const liveMeta = resolvePuzzleMeta(effectiveDate, { isDev: false })
 
     if (requestedPuzzleId !== undefined && requestedPuzzleId !== null && String(requestedPuzzleId).trim() !== '') {
-      const requested = getPuzzleById(requestedPuzzleId)
-      if (requested && Number(requested.id) <= Number(livePuzzle.id)) {
-        return requested
+      const cleanId = String(requestedPuzzleId).replace('#', '').trim()
+      if (/^\d+$/.test(cleanId) && Number(cleanId) <= Number(liveMeta.id)) {
+        return resolveDailyAssignment(c.env, cleanId, { isDev: false })
       }
     }
-    return livePuzzle
+    return resolveDailyAssignment(c.env, effectiveDate, { isDev: false })
   }
 
-  const sanitizeDemoGuesses = (raw: unknown): string[] => {
-    if (!Array.isArray(raw)) return []
-    const seen = new Set<string>()
-    const result: string[] = []
-    for (const item of raw.slice(0, 30)) {
-      if (typeof item !== 'string') continue
-      const cleaned = item.toUpperCase().replace(/[^A-Z]/g, '').trim()
-      if (cleaned && !seen.has(cleaned)) {
-        seen.add(cleaned)
-        result.push(cleaned)
-      }
-    }
-    return result
-  }
-
-  const sanitizeRevealedIndices = (raw: unknown, wordLength: number): number[] => {
-    if (!Array.isArray(raw)) return []
-    const set = new Set<number>()
-    for (const item of raw) {
-      const idx = Number(item)
-      if (Number.isInteger(idx) && idx >= 0 && idx < wordLength) {
-        set.add(idx)
-      }
-    }
-    return Array.from(set).sort((a, b) => a - b)
-  }
-
-  const buildDemoMask = (puzzle: DailyPuzzle, priorGuesses: string[], revealedIndices: number[]): { letterMask: string[]; revealedIndices: number[] } => {
-    const word = puzzle.word.toUpperCase()
-    const revealed = new Set<number>(revealedIndices)
-    for (const g of priorGuesses) {
-      const statuses = evaluateGuess(word, g)
-      for (let i = 0; i < word.length; i++) {
-        if (statuses[i] === 'correct') revealed.add(i)
-      }
-    }
-    const sortedIndices = Array.from(revealed).sort((a, b) => a - b)
-    const letterMask = word.split('').map((ch, idx) => (revealed.has(idx) ? ch : '_'))
-    return { letterMask, revealedIndices: sortedIndices }
-  }
-
-  // Stateless landing-page interactive demo: evaluate a guess without writing to KV/D1
   app.post('/api/demo/guess', async (c) => {
     try {
       const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
-      const puzzle = resolveDemoPuzzle(c, body.puzzleId)
-      const targetWord = puzzle.word.toUpperCase()
-      const guess = String(body.guess || '').toUpperCase().replace(/[^A-Z]/g, '').trim()
-      const priorGuesses = sanitizeDemoGuesses(body.guesses)
-      const hintsUsed = Math.max(0, Math.min(targetWord.length, Number.isFinite(Number(body.hintsUsed)) ? Math.floor(Number(body.hintsUsed)) : 0))
-      const baseRevealed = sanitizeRevealedIndices(body.revealedIndices, targetWord.length)
-
-      const isSynonym = isPuzzleSynonym(puzzle, guess)
-
-      if (!guess || (guess.length !== targetWord.length && !isSynonym)) {
-        return c.json({
-          ok: false,
-          invalid: true,
-          message: GAME_MESSAGES.invalidLength(targetWord.length),
-        })
+      const parsedGuess = parsePercentGuess(body.guess)
+      if (parsedGuess === null) {
+        return c.json({ ok: false, message: GAME_MESSAGES.invalidGuess }, 400)
       }
 
-      if (priorGuesses.includes(guess)) {
-        return c.json({
-          ok: false,
-          duplicate: true,
-          message: GAME_MESSAGES.alreadyGuessed(guess),
-        })
+      const assignment = await resolveDemoAssignment(c, body.puzzleId)
+      const puzzleNum = Math.max(1, parseInt(assignment.id, 10) || 1)
+      let idx = (puzzleNum - 1) % SURVEY_PROMPTS.length
+      if (
+        assignment.questionType === 'crowdsourced' &&
+        SURVEY_PROMPTS[idx].surveyId === assignment.questionId &&
+        SURVEY_PROMPTS.length > 1
+      ) {
+        idx = (idx + 1) % SURVEY_PROMPTS.length
       }
-
-      const statuses = evaluateGuess(targetWord, guess)
-      const isCorrect = guess === targetWord
-      const allGuesses = [...priorGuesses, guess]
-      const guessCount = allGuesses.length
-      const synonymGuessesCount = allGuesses.filter((g) => g !== targetWord && isPuzzleSynonym(puzzle, g)).length
-
-      const { letterMask, revealedIndices } = isCorrect
-        ? { letterMask: targetWord.split(''), revealedIndices: targetWord.split('').map((_, i) => i) }
-        : buildDemoMask(puzzle, allGuesses, baseRevealed)
-
-      const score = calculateScore(guessCount, hintsUsed, synonymGuessesCount, isCorrect)
-      const unlockedCount = isCorrect
-        ? puzzle.definitions.length
-        : Math.min(puzzle.definitions.length, 1 + guessCount)
-
-      const message = isCorrect
-        ? GAME_MESSAGES.puzzleSolved(targetWord, guessCount, score)
-        : isSynonym
-        ? GAME_MESSAGES.synonymGuess(guess)
-        : GAME_MESSAGES.incorrectGuess(guess)
-
-      const guessesHistory = allGuesses.map((g) => ({
-        guess: g,
-        statuses: evaluateGuess(targetWord, g),
-      }))
-
-      const shareText = isCorrect
-        ? buildShareText(
-            {
-              puzzleId: puzzle.id,
-              date: puzzle.date,
-              letterMask,
-              guessesHistory,
-              guessedWords: allGuesses,
-              guessCount,
-              hintsUsed,
-              score,
-              hasWon: true,
-              lastMessage: message,
-              shareText: '',
-              revealedCount: puzzle.definitions.length,
-              synonymGuessesCount,
-              version: 1,
-              updatedAt: new Date().toISOString(),
-            },
-            puzzle
-          )
-        : ''
+      const surveyPrompt = SURVEY_PROMPTS[idx]
 
       return c.json({
         ok: true,
-        puzzleId: puzzle.id,
-        guess,
-        isCorrect,
-        isSynonym,
-        statuses,
-        letterMask,
-        revealedIndices,
-        unlockedDefinitions: puzzle.definitions.slice(0, unlockedCount),
-        totalDefinitions: puzzle.definitions.length,
-        guessCount,
-        hintsUsed,
-        score,
-        hasWon: isCorrect,
-        winTitle: isCorrect ? GAME_MESSAGES.winTitle(guessCount) : '',
-        shareText,
-        message,
+        puzzleId: assignment.id,
+        guess: parsedGuess,
+        surveyId: surveyPrompt.surveyId,
+        surveyQuestion: surveyPrompt.surveyQuestion,
+        surveySourceLabel: CROWDSOURCED_SOURCE_LABEL,
       })
     } catch (error: any) {
       console.error('Error in /api/demo/guess:', error)
-      return c.json({ ok: false, message: 'Could not check your guess. Please try again.' }, 500)
+      return c.json({ ok: false, message: 'Could not lock in your guess. Please try again.' }, 500)
     }
   })
 
-  // Stateless landing-page interactive demo: reveal next letter hint
-  app.post('/api/demo/hint', async (c) => {
+  app.post('/api/demo/survey', async (c) => {
     try {
       const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
-      const puzzle = resolveDemoPuzzle(c, body.puzzleId)
-      const targetWord = puzzle.word.toUpperCase()
-      const priorGuesses = sanitizeDemoGuesses(body.guesses)
-      const currentHints = Math.max(0, Math.min(targetWord.length, Number.isFinite(Number(body.hintsUsed)) ? Math.floor(Number(body.hintsUsed)) : 0))
-      const baseRevealed = sanitizeRevealedIndices(body.revealedIndices, targetWord.length)
-
-      const current = buildDemoMask(puzzle, priorGuesses, baseRevealed)
-      const nextUnrevealed = current.letterMask.findIndex((ch) => ch === '_')
-
-      if (nextUnrevealed === -1) {
-        return c.json({
-          ok: false,
-          allRevealed: true,
-          letterMask: current.letterMask,
-          revealedIndices: current.revealedIndices,
-          hintsUsed: currentHints,
-          message: GAME_MESSAGES.allLettersRevealed,
-        })
+      const parsedGuess = parsePercentGuess(body.guess)
+      if (parsedGuess === null) {
+        return c.json({ ok: false, message: GAME_MESSAGES.guessFirst }, 400)
       }
 
-      const nextRevealedIndices = [...current.revealedIndices, nextUnrevealed].sort((a, b) => a - b)
-      const nextMask = [...current.letterMask]
-      nextMask[nextUnrevealed] = targetWord[nextUnrevealed]
-      const hintsUsed = currentHints + 1
-      const synonymGuessesCount = priorGuesses.filter((g) => g !== targetWord && isPuzzleSynonym(puzzle, g)).length
-      const score = calculateScore(priorGuesses.length, hintsUsed, synonymGuessesCount, false)
+      const answer = String(body.surveyAnswer ?? body['survey-answer'] ?? '').toLowerCase().trim()
+      if (answer !== 'yes' && answer !== 'no') {
+        return c.json({ ok: false, message: GAME_MESSAGES.invalidSurveyAnswer }, 400)
+      }
+
+      const assignment = await resolveDemoAssignment(c, body.puzzleId)
+      const { points, offBy } = calculatePercentimateScore(parsedGuess, assignment.actualPercent)
 
       return c.json({
         ok: true,
-        puzzleId: puzzle.id,
-        index: nextUnrevealed,
-        letter: targetWord[nextUnrevealed],
-        letterMask: nextMask,
-        revealedIndices: nextRevealedIndices,
-        hintsUsed,
-        score,
-        message: GAME_MESSAGES.hintRevealed(nextUnrevealed + 1, targetWord[nextUnrevealed]),
+        puzzleId: assignment.id,
+        guess: parsedGuess,
+        actualPercent: assignment.actualPercent,
+        offBy,
+        points,
+        streakLabel: '1 day',
+        sourceLabel: assignment.sourceLabel,
+        sourceUrl: assignment.sourceUrl || '',
+        question: assignment.question,
       })
     } catch (error: any) {
-      console.error('Error in /api/demo/hint:', error)
-      return c.json({ ok: false, message: 'Could not reveal a hint right now.' }, 500)
+      console.error('Error in /api/demo/survey:', error)
+      return c.json({ ok: false, message: 'Could not compute results. Please try again.' }, 500)
     }
   })
 
-  // Stateless landing-page interactive demo: reveal answer if player gives up
-  app.post('/api/demo/reveal', async (c) => {
-    try {
-      const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
-      const puzzle = resolveDemoPuzzle(c, body.puzzleId)
-      return c.json({
-        ok: true,
-        puzzleId: puzzle.id,
-        word: puzzle.word.toUpperCase(),
-        definitions: puzzle.definitions,
-      })
-    } catch (error: any) {
-      console.error('Error in /api/demo/reveal:', error)
-      return c.json({ ok: false, message: 'Could not reveal today\'s word.' }, 500)
-    }
-  })
-
-  // Read-only privacy-safe leaderboard teaser for post-game CTA (never exposes real emails)
   app.get('/api/demo/leaderboard', async (c) => {
     try {
       const puzzleParam = c.req.query('puzzleId') || c.req.query('puzzle')
       const rawScore = c.req.query('score')
       const playerScore = rawScore !== undefined && rawScore !== '' ? Number(rawScore) : null
-      const puzzle = resolveDemoPuzzle(c, puzzleParam)
+      const assignment = await resolveDemoAssignment(c, puzzleParam)
 
-      const leaderboard = await getDomainLeaderboard(c.env, 'global', puzzle.id, puzzle.date)
+      const leaderboard = await getPercentimateLeaderboard(c.env, 'global', assignment.id)
       const withVisibility = await Promise.all(
         leaderboard.map(async (entry) => {
           const settings = await getUserSettings(c.env, entry.email)
@@ -764,7 +517,7 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
         ? 1 + visibleEntries.filter((entry) => entry.score > playerScore!).length
         : null
 
-      const maskedHandles = ['alex@company.com', 'sam@gmail.com', 'jordan@school.edu', 'taylor@gmail.com']
+      const maskedHandles = ['maya@acme.co', 'Anonymous User', 'alex@studio.io', 'priya@north.edu']
       const previewRows = visibleEntries.slice(0, 4).map((entry, idx) => ({
         rank: idx + 1,
         maskedName: maskedHandles[idx] || `player${idx + 1}@inboxed.fun`,
@@ -773,7 +526,7 @@ export function registerGameApiRoutes(app: Hono<{ Bindings: Bindings }>) {
 
       return c.json({
         ok: true,
-        puzzleId: puzzle.id,
+        puzzleId: assignment.id,
         playerCount,
         wouldRank,
         previewRows,

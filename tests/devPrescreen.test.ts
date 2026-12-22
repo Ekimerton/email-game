@@ -14,42 +14,44 @@ describe('Dev Prescreen & Public Launch Schedule Reset', () => {
     it('should assign Puzzle #42 to all users on pre-launch day (2026-09-27)', () => {
       const standardPuzzle = getDailyPuzzle('2026-09-27')
       expect(standardPuzzle.id).toBe('42')
-      expect(standardPuzzle.word).toBe('BROWSE')
+      expect(standardPuzzle.question).toBeTruthy()
+      expect(standardPuzzle.actualPercent).toBeGreaterThanOrEqual(0)
       expect(standardPuzzle.date).toBe('2026-09-27')
     })
 
     it('should assign Puzzle #1 to standard subscribers on launch day (2026-09-28)', () => {
       const standardPuzzle = getDailyPuzzle('2026-09-28')
       expect(standardPuzzle.id).toBe('1')
-      expect(standardPuzzle.word).toBe('LOAD')
+      expect(standardPuzzle.question).toContain('plushie')
+      expect(standardPuzzle.actualPercent).toBe(40)
       expect(standardPuzzle.date).toBe('2026-09-28')
     })
 
-    it('should assign Puzzle #43 (DIGEST) to dev testers on launch day (2026-09-28)', () => {
+    it('should assign Puzzle #43 to dev testers on launch day (2026-09-28)', () => {
       const devPuzzle = getDailyPuzzle('2026-09-28', { isDev: true })
       expect(devPuzzle.id).toBe('43')
-      expect(devPuzzle.word).toBe('DIGEST')
+      expect(devPuzzle.question).toBeTruthy()
       expect(devPuzzle.date).toBe('2026-09-28')
     })
 
     it('should advance standard subscribers to Puzzle #2 on 2026-09-29', () => {
       const standardPuzzle = getDailyPuzzle('2026-09-29')
       expect(standardPuzzle.id).toBe('2')
-      expect(standardPuzzle.word).toBe('CONVERT')
+      expect(standardPuzzle.question).toBeTruthy()
       expect(standardPuzzle.date).toBe('2026-09-29')
     })
 
     it('should advance dev testers to Puzzle #44 on 2026-09-29', () => {
       const devPuzzle = getDailyPuzzle('2026-09-29', { isDev: true })
       expect(devPuzzle.id).toBe('44')
-      expect(devPuzzle.word).toBe('CODE')
+      expect(devPuzzle.question).toBeTruthy()
       expect(devPuzzle.date).toBe('2026-09-29')
     })
 
     it('should advance standard subscribers to Puzzle #3 on 2026-09-30', () => {
       const standardPuzzle = getDailyPuzzle('2026-09-30')
       expect(standardPuzzle.id).toBe('3')
-      expect(standardPuzzle.word).toBe('ENTRANCE')
+      expect(standardPuzzle.question).toBeTruthy()
       expect(standardPuzzle.date).toBe('2026-09-30')
     })
   })
@@ -247,82 +249,81 @@ describe('Dev Prescreen & Public Launch Schedule Reset', () => {
   })
 
   describe('Gameplay with Dev Tester Prescreen', () => {
-    it('should serve Puzzle #1 (LOAD) to standard user and Puzzle #43 (DIGEST) to dev tester on launch day', async () => {
+    it('should serve Puzzle #1 to standard user and Puzzle #43 to dev tester on launch day', async () => {
       const standardUser = 'standard@firm.com'
       const devUser = 'dev@firm.com'
       await addDevTester(undefined, devUser)
 
-      // 1. GET /api/state for both users on 2026-09-28
+      const p1 = getDailyPuzzle('2026-09-28')
+      const p43 = getDailyPuzzle('2026-09-28', { isDev: true })
+
+      // 1. GET /api/state for both users on 2026-09-28 (anti-spoiler: no actualPercent)
       const stdStateRes = await app.request(`/api/state?email=${encodeURIComponent(standardUser)}&date=2026-09-28`)
       expect(stdStateRes.status).toBe(200)
-      const stdState = await stdStateRes.json() as any
-      expect(stdState.wordLength).toBe(4) // LOAD = 4 letters
+      const stdState = (await stdStateRes.json()) as any
+      expect(stdState.puzzleId).toBe('1')
+      expect(stdState.question).toBe(p1.question)
+      expect(stdState.actualPercent).toBeNull()
 
       const devStateRes = await app.request(`/api/state?email=${encodeURIComponent(devUser)}&date=2026-09-28`)
       expect(devStateRes.status).toBe(200)
-      const devState = await devStateRes.json() as any
-      expect(devState.wordLength).toBe(6) // DIGEST = 6 letters
+      const devState = (await devStateRes.json()) as any
+      expect(devState.puzzleId).toBe('43')
+      expect(devState.question).toBe(p43.question)
 
-      // 2. Submit guess for standard user (LOAD)
-      const stdGuessRes = await app.request(`/api/guess?email=${encodeURIComponent(standardUser)}&date=2026-09-28`, {
+      // 2. Standard user completes Step 1 + Step 2 on Puzzle #1
+      await app.request(`/api/guess?email=${encodeURIComponent(standardUser)}&date=2026-09-28`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': 'LOAD' }).toString()
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: p1.actualPercent }),
       })
-      const stdGuessData = await stdGuessRes.json() as any
-      expect(stdGuessData.hasWon).toBe(true)
+      const stdSurveyRes = await app.request(`/api/survey?email=${encodeURIComponent(standardUser)}&date=2026-09-28`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'yes' }),
+      })
+      const stdResult = (await stdSurveyRes.json()) as any
+      expect(stdResult.hasWon).toBe(true)
+      expect(stdResult.step).toBe('result')
 
-      // 3. Submit guess for dev tester (DIGEST)
-      // Check leaderboard before winning: must be locked (hasWon: false)
+      // 3. Leaderboard for dev tester before finishing must be locked (isResult: false)
       const lbBeforeRes = await app.request(`/api/leaderboard?domain=firm.com&email=${encodeURIComponent(devUser)}&date=2026-09-28`)
       expect(lbBeforeRes.status).toBe(200)
-      const lbBefore = await lbBeforeRes.json() as any
-      expect(lbBefore.hasWon).toBe(false)
+      const lbBefore = (await lbBeforeRes.json()) as any
+      expect(lbBefore.isResult).toBe(false)
 
-      const devGuessRes = await app.request(`/api/guess?email=${encodeURIComponent(devUser)}&date=2026-09-28`, {
+      // Dev tester completes Step 1 + Step 2 on Puzzle #43
+      await app.request(`/api/guess?email=${encodeURIComponent(devUser)}&date=2026-09-28`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'user-guess': 'DIGEST' }).toString()
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: p43.actualPercent }),
       })
-      const devGuessData = await devGuessRes.json() as any
-      expect(devGuessData.hasWon).toBe(true)
-      expect(devGuessData.revealedCount).toBe(devGuessData.definitions.length)
-      // Verify all definitions are unredacted and include index property
-      for (let i = 0; i < devGuessData.definitions.length; i++) {
-        const def = devGuessData.definitions[i]
-        expect(def.isRevealed).toBe(true)
-        expect(def.index).toBe(i)
-        expect(def.text).not.toContain('•')
-      }
+      const devSurveyRes = await app.request(`/api/survey?email=${encodeURIComponent(devUser)}&date=2026-09-28`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: 'no' }),
+      })
+      const devResult = (await devSurveyRes.json()) as any
+      expect(devResult.hasWon).toBe(true)
+      expect(devResult.step).toBe('result')
 
-      // Check leaderboard after winning: must reveal for dev tester on Puzzle #43 (hasWon: true)
+      // Dev tester leaderboard isolated to Puzzle #43
       const lbAfterRes = await app.request(`/api/leaderboard?domain=firm.com&email=${encodeURIComponent(devUser)}&date=2026-09-28`)
       expect(lbAfterRes.status).toBe(200)
-      const lbAfter = await lbAfterRes.json() as any
-      expect(lbAfter.hasWon).toBe(true)
+      const lbAfter = (await lbAfterRes.json()) as any
+      expect(lbAfter.isResult).toBe(true)
       expect(lbAfter.puzzleId).toBe('43')
-      expect(lbAfter.players.some((p: any) => p.email === devUser && p.isCurrentPlayer)).toBe(true)
-      expect(lbAfter.players.some((p: any) => p.email === standardUser)).toBe(false)
+      expect(lbAfter.domainLeaderboard.players.some((p: any) => p.isCurrentPlayer)).toBe(true)
+      expect(lbAfter.domainLeaderboard.players.some((p: any) => p.displayName === standardUser)).toBe(false)
 
-      // Standard user leaderboard must be isolated to Puzzle #1
+      // Standard user leaderboard isolated to Puzzle #1
       const stdLbRes = await app.request(`/api/leaderboard?domain=firm.com&email=${encodeURIComponent(standardUser)}&date=2026-09-28`)
       expect(stdLbRes.status).toBe(200)
-      const stdLb = await stdLbRes.json() as any
-      expect(stdLb.hasWon).toBe(true)
+      const stdLb = (await stdLbRes.json()) as any
+      expect(stdLb.isResult).toBe(true)
       expect(stdLb.puzzleId).toBe('1')
-      expect(stdLb.players.some((p: any) => p.email === standardUser && p.isCurrentPlayer)).toBe(true)
-      expect(stdLb.players.some((p: any) => p.email === devUser)).toBe(false)
-
-      // Direct query by puzzleId
-      const p1LbRes = await app.request('/api/leaderboard?domain=firm.com&puzzleId=1')
-      const p1Lb = await p1LbRes.json() as any
-      expect(p1Lb.players.some((p: any) => p.email === standardUser)).toBe(true)
-      expect(p1Lb.players.some((p: any) => p.email === devUser)).toBe(false)
-
-      const p43LbRes = await app.request('/api/leaderboard?domain=firm.com&puzzleId=43')
-      const p43Lb = await p43LbRes.json() as any
-      expect(p43Lb.players.some((p: any) => p.email === devUser)).toBe(true)
-      expect(p43Lb.players.some((p: any) => p.email === standardUser)).toBe(false)
+      expect(stdLb.domainLeaderboard.players.some((p: any) => p.isCurrentPlayer)).toBe(true)
+      expect(stdLb.domainLeaderboard.players.some((p: any) => p.displayName === devUser)).toBe(false)
     })
   })
 
@@ -334,13 +335,13 @@ describe('Dev Prescreen & Public Launch Schedule Reset', () => {
 
       const stdEmail = await buildPuzzleEmailContent(undefined, stdUser, '2026-09-28')
       expect(stdEmail.puzzle.id).toBe('1')
-      expect(stdEmail.puzzle.word).toBe('LOAD')
-      expect(stdEmail.subject).toContain('Inboxed #1')
+      expect(stdEmail.puzzle.question).toContain('plushie')
+      expect(stdEmail.subject).toContain('Percentimate #1')
 
       const devEmail = await buildPuzzleEmailContent(undefined, devUser, '2026-09-28')
       expect(devEmail.puzzle.id).toBe('43')
-      expect(devEmail.puzzle.word).toBe('DIGEST')
-      expect(devEmail.subject).toContain('Inboxed #43')
+      expect(devEmail.puzzle.question).toBeTruthy()
+      expect(devEmail.subject).toContain('Percentimate #43')
     })
   })
 
@@ -350,17 +351,17 @@ describe('Dev Prescreen & Public Launch Schedule Reset', () => {
       const resRoot = await app.request('/')
       expect(resRoot.status).toBe(200)
       const htmlRoot = await resRoot.text()
-      expect(htmlRoot).toContain(`Puzzle #${currentPuzzle.id}`)
-      expect(htmlRoot).toContain(escapeHtml(currentPuzzle.definitions[0]))
-      expect(htmlRoot).not.toContain('Puzzle #42')
-      expect(htmlRoot).not.toContain('Puzzle #43')
+      expect(htmlRoot).toContain(`#${currentPuzzle.id}`)
+      expect(htmlRoot).toContain(escapeHtml(currentPuzzle.question))
+      expect(htmlRoot).not.toContain('data-puzzle-id="42"')
+      expect(htmlRoot).not.toContain('data-puzzle-id="43"')
 
       const resSignup = await app.request('/signup')
       expect(resSignup.status).toBe(200)
       const htmlSignup = await resSignup.text()
-      expect(htmlSignup).toContain(`Puzzle #${currentPuzzle.id}`)
-      expect(htmlSignup).not.toContain('Puzzle #42')
-      expect(htmlSignup).not.toContain('Puzzle #43')
+      expect(htmlSignup).toContain(`#${currentPuzzle.id}`)
+      expect(htmlSignup).not.toContain('data-puzzle-id="42"')
+      expect(htmlSignup).not.toContain('data-puzzle-id="43"')
     })
   })
 })

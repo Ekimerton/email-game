@@ -78,7 +78,7 @@ export const FALLBACK_HTML = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inboxed #{{PUZZLE_ID}} - Daily Word Puzzle</title>
+  <title>Percentimate #{{PUZZLE_ID}} - Daily Percentage Estimation Game</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: {{BODY_BG}}; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: {{BODY_TEXT}};">
   <div style="max-width: 480px; margin: 0 auto; padding: 12px 8px;">
@@ -91,7 +91,7 @@ export const FALLBACK_HTML = `<!doctype html>
 
       <div style="padding: 4px 0 16px; text-align: left;">
         <p style="font-size: 15px; font-weight: 600; line-height: 1.55; color: {{P_TEXT}}; margin: 0;">
-          <strong style="color: {{STRONG_TEXT}};">{{EMAIL}}</strong> is inviting you to play Inboxed, the daily word game in your inbox. {{COMMUNITY_MESSAGE}}
+          <strong style="color: {{STRONG_TEXT}};">{{EMAIL}}</strong> is inviting you to play Percentimate on Inboxed, the daily percentage estimation game in your inbox. {{COMMUNITY_MESSAGE}}
         </p>
         <a href="{{PLAY_URL}}" style="display: block; color: {{CTA_COLOR}}; font-size: 14px; font-weight: 800; margin-top: 16px; text-align: center; text-decoration: underline;">Sign up to play →</a>
       </div>

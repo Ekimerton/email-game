@@ -11,14 +11,20 @@ import {
 
 // Pure type re-exports (zero runtime values emitted to Cloudflare Workers module table)
 export type * from './core'
-export type { EmailTheme } from './core'
 
 // Explicit function re-exports for tests and helper scripts
 export { kvDelete, kvGet, kvPut } from './core'
 export {
-  isPuzzleSynonym,
-  calculateScore,
+  parsePercentGuess,
+  calculatePercentimateScore,
+  computeSpectrumGeometry,
   buildShareText,
+  resolveDailyAssignment,
+  recordSurveyVote,
+  removeSurveyVote,
+  selectSurveyForUser,
+  getSurveyPoolSummary,
+  seedSurveyVotes,
   getPuzzleDateForSendCron,
   getRawPuzzleDateForSendCron,
   getSendDailyPuzzle,
@@ -77,10 +83,13 @@ app.use('/api/*', async (c, next) => {
   if (refererHeader) {
     try {
       refererOrigin = new URL(refererHeader).origin
-    } catch (_) { }
+    } catch (_) {}
   }
 
-  let allowedOrigin = (originHeader && originHeader !== 'null') ? originHeader : (refererOrigin || 'https://mail.google.com')
+  const allowedOrigin =
+    originHeader && originHeader !== 'null'
+      ? originHeader
+      : refererOrigin || 'https://mail.google.com'
 
   let sourceOrigin = ampSourceOrigin || ''
   if (!sourceOrigin) {
@@ -99,14 +108,19 @@ app.use('/api/*', async (c, next) => {
     }
   }
 
+  const ampEmailSender = c.req.header('AMP-Email-Sender')
+
   c.header('Access-Control-Allow-Origin', allowedOrigin)
   c.header('Vary', 'Origin')
   c.header('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
-  c.header('Access-Control-Allow-Headers', 'Content-Type, AMP-Same-Origin, Authorization, x-user-email')
+  c.header('Access-Control-Allow-Headers', 'Content-Type, AMP-Same-Origin, AMP-Email-Sender, Authorization, x-user-email')
   c.header('Access-Control-Expose-Headers', 'AMP-Access-Control-Allow-Source-Origin')
   c.header('Access-Control-Allow-Credentials', 'true')
   c.header('Access-Control-Max-Age', '86400')
   c.header('AMP-Access-Control-Allow-Source-Origin', sourceOrigin)
+  if (ampEmailSender && ampEmailSender.includes('@')) {
+    c.header('AMP-Email-Allow-Sender', ampEmailSender)
+  }
   c.header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
   c.header('Pragma', 'no-cache')
   c.header('Expires', '0')
@@ -131,5 +145,5 @@ export default {
   async scheduled(event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) {
     console.log(`[Cloudflare Cron] Executing daily 9:00 AM Cron Dispatch at ${event.scheduledTime} (cron: "${event.cron}")`)
     await sendDailyPuzzleEmails(env, { mode: 'subscribers', cronStr: event.cron })
-  }
+  },
 }

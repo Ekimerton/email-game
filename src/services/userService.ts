@@ -7,11 +7,12 @@ import {
   kvPut,
   withKeyLock,
   type StorageBackend,
+  type SubscriberEntry,
+  type UserSettings,
 } from '../core'
-import type { UserSettings, SubscriberEntry } from '../core'
-import { getDailyPuzzle, getPuzzleById, getDateForPuzzleId, type DailyPuzzle } from '../game'
+import { getDailyPuzzle, getDateForPuzzleId, getPuzzleById, type DailyPuzzle } from '../game'
+import { getPercentimateLeaderboard } from './leaderboard'
 import { getSubscribers } from './subscribers'
-import { getDomainLeaderboard } from './leaderboard'
 
 let oauthClient: any = null
 
@@ -25,12 +26,10 @@ export function extractDomain(email: string): string {
   return extractEmailDomain(email)
 }
 
-// Display full uncensored email address in organization leaderboard
 export function formatDisplayEmail(email: string): string {
   return email ? email.toLowerCase().trim() : 'Anonymous'
 }
 
-// User identification helper (supports AMP Google Auth ID Token OR dev query/body/header)
 export async function getUserEmail(c: any, parsedBody?: Record<string, any>): Promise<string> {
   let emailParam = c.req.query('email') || c.req.header('x-user-email') || parsedBody?.['email']
 
@@ -45,7 +44,7 @@ export async function getUserEmail(c: any, parsedBody?: Record<string, any>): Pr
     try {
       const body = await c.req.parseBody()
       emailParam = body['email'] as string
-    } catch (_) { }
+    } catch (_) {}
   }
 
   if (emailParam && typeof emailParam === 'string' && emailParam.includes('@')) {
@@ -90,10 +89,6 @@ export function normalizeUserSettings(email: string, existing: any): UserSetting
       submittedPuzzles: existing.submittedPuzzles,
       openedDates: existing.openedDates,
       openedPuzzles: existing.openedPuzzles,
-      theme: existing.theme === 'dark' ? 'dark' : 'light',
-      colorCombo: existing.colorCombo || 'amber-blue',
-      primaryColor: existing.primaryColor,
-      secondaryColor: existing.secondaryColor,
       leaderboardType: existing.leaderboardType,
       customLeaderboardId: existing.customLeaderboardId,
     }
@@ -104,8 +99,6 @@ export function normalizeUserSettings(email: string, existing: any): UserSetting
     domain,
     showOnLeaderboard: true,
     hideEmailOnLeaderboard: false,
-    theme: 'light',
-    colorCombo: 'amber-blue',
   }
 }
 
@@ -128,7 +121,7 @@ export async function recordUserOpen(
   kv: StorageBackend,
   email: string,
   puzzleOrDate?: string | number,
-  options?: { isDev?: boolean; puzzle?: DailyPuzzle }
+  options?: { isDev?: boolean; puzzle?: Pick<DailyPuzzle, 'id' | 'date'> }
 ): Promise<UserSettings> {
   const cleanEmail = email.toLowerCase().trim()
   const key = `user:profile:${cleanEmail}`
@@ -136,9 +129,10 @@ export async function recordUserOpen(
     const profile = await getUserSettings(kv, cleanEmail)
     const puzzle = options?.puzzle || getDailyPuzzle(puzzleOrDate, options)
     const puzzleId = String(puzzle.id)
-    const dateStr = (options?.isDev && Number(puzzle.id) > 42)
-      ? (getDateForPuzzleId(puzzleId, { isDev: true }) || puzzle.date)
-      : puzzle.date
+    const dateStr =
+      options?.isDev && Number(puzzle.id) > 42
+        ? getDateForPuzzleId(puzzleId, { isDev: true }) || puzzle.date
+        : puzzle.date
 
     let changed = false
     if (!profile.openedDates) {
@@ -212,7 +206,7 @@ export async function recordUserSubmission(
   kv: StorageBackend,
   email: string,
   puzzleOrDate?: string | number,
-  options?: { isDev?: boolean; puzzle?: DailyPuzzle }
+  options?: { isDev?: boolean; puzzle?: Pick<DailyPuzzle, 'id' | 'date'> }
 ): Promise<UserSettings> {
   const cleanEmail = email.toLowerCase().trim()
   const key = `user:profile:${cleanEmail}`
@@ -284,7 +278,7 @@ export async function getUserStreak(
   options?: { preloadedSettings?: UserSettings }
 ): Promise<number> {
   const cleanEmail = email.toLowerCase().trim()
-  const settings = options?.preloadedSettings || await getUserSettings(kv, cleanEmail)
+  const settings = options?.preloadedSettings || (await getUserSettings(kv, cleanEmail))
 
   const playedNumbers = new Set<number>()
   for (const id of settings.playedPuzzles || []) {
@@ -314,37 +308,26 @@ export async function getUserStreak(
       return true
     }
 
-    const gameKeys: string[] = []
-    const staticPuzzle = getPuzzleById(checkNum)
-    if (staticPuzzle) {
-      const targetDate = getDateForPuzzleId(String(checkNum)) || staticPuzzle.date
-      gameKeys.push(`game:${targetDate}:${cleanEmail}`)
-      if (staticPuzzle.date !== targetDate) {
-        gameKeys.push(`game:${staticPuzzle.date}:${cleanEmail}`)
-      }
+    const targetDate = getDateForPuzzleId(String(checkNum))
+    const keysToCheck: string[] = [
+      `pct:game:${targetDate}:${cleanEmail}`,
+      `pct:lb:global:${checkNum}`,
+    ]
+    if (domainKey !== 'general') {
+      keysToCheck.push(`pct:lb:domain:${domainKey}:${checkNum}`)
     }
 
-    const lbKeys: string[] = [`leaderboard:${domainKey}:${checkNum}`]
-    if (domainKey === 'general') {
-      lbKeys.push(
-        `leaderboard:gmail.com:${checkNum}`,
-        `leaderboard:googlemail.com:${checkNum}`,
-        `leaderboard:yahoo.com:${checkNum}`
-      )
+    const batch = await kvGetMany(kv, keysToCheck)
+
+    const st = batch.get(`pct:game:${targetDate}:${cleanEmail}`)
+    if (st && (st.hasWon || st.step === 'result')) {
+      playedNumbers.add(checkNum)
+      return true
     }
 
-    const batch = await kvGetMany(kv, [...gameKeys, ...lbKeys])
-
-    for (const gk of gameKeys) {
-      const st = batch.get(gk)
-      if (st && (st.hasWon || st.guessCount > 0)) {
-        playedNumbers.add(checkNum)
-        return true
-      }
-    }
-
-    for (const lk of lbKeys) {
-      const lb = batch.get(lk)
+    for (const k of keysToCheck) {
+      if (!k.startsWith('pct:lb:')) continue
+      const lb = batch.get(k)
       if (Array.isArray(lb) && lb.some((e: any) => e.email && e.email.toLowerCase() === cleanEmail)) {
         playedNumbers.add(checkNum)
         return true
@@ -354,7 +337,6 @@ export async function getUserStreak(
     return false
   }
 
-  // If the target game wasn't played, current streak is 0
   if (!(await didPlayPuzzle(currentTargetNum))) {
     return 0
   }
@@ -371,9 +353,8 @@ export async function getUserStreak(
     } else if (
       checkNum > 1 &&
       (lastFreezeAt === null || lastFreezeAt - checkNum >= 5) &&
-      await didPlayPuzzle(checkNum - 1)
+      (await didPlayPuzzle(checkNum - 1))
     ) {
-      // Bridge a single missed puzzle without incrementing streak for the missed day
       lastFreezeAt = checkNum
       checkNum--
     } else {
@@ -390,9 +371,6 @@ export const DEFAULT_PAUSE_DAYS = 14
 
 export type SubscriberInactivityStatus = 'active' | 'warn' | 'warned' | 'unsubscribe'
 
-/**
- * Returns true if the given YYYY-MM-DD date string falls on Saturday or Sunday (UTC).
- */
 export function isWeekendDate(dateStr: string): boolean {
   if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false
   const [y, m, d] = dateStr.split('-').map(Number)
@@ -400,19 +378,12 @@ export function isWeekendDate(dateStr: string): boolean {
   return day === 0 || day === 6
 }
 
-/**
- * Adds a whole number of calendar days to a YYYY-MM-DD date string in UTC.
- */
 export function addDaysToDateString(dateStr: string, days: number): string {
   const [y, m, d] = dateStr.split('-').map(Number)
   const utc = Date.UTC(y, m - 1, d) + days * 86400000
   return new Date(utc).toISOString().slice(0, 10)
 }
 
-/**
- * Returns true if the subscriber has an active pause covering targetDate (YYYY-MM-DD).
- * Emails automatically resume on the pausedUntil date itself (i.e. paused while targetDate < pausedUntil).
- */
 export function isSubscriberPaused(subscriber: SubscriberEntry | undefined, targetDate: string): boolean {
   if (!subscriber?.pausedUntil || !targetDate) return false
   const pausedUntil = subscriber.pausedUntil.slice(0, 10)
@@ -420,10 +391,6 @@ export function isSubscriberPaused(subscriber: SubscriberEntry | undefined, targ
   return targetDate < pausedUntil
 }
 
-/**
- * Returns true if a subscriber should be skipped for daily puzzle delivery on targetDate
- * due to an active pause or weekday-only cadence on a weekend.
- */
 export function shouldSkipSubscriberForDate(subscriber: SubscriberEntry | undefined, targetDate: string): boolean {
   if (!subscriber) return false
   if (isSubscriberPaused(subscriber, targetDate)) return true
@@ -472,32 +439,23 @@ async function hasSubmissionInWindow(
     if (submittedNumbers.has(gameNum)) {
       return true
     }
+    const targetDate = getDateForPuzzleId(String(gameNum))
+    const stateKey = `pct:game:${targetDate}:${cleanEmail}`
+    const st = await kvGet(kv, stateKey)
+    if (st && (st.hasWon || st.step === 'result' || st.guess !== null)) {
+      return true
+    }
     const puzzle = getPuzzleById(gameNum)
-    if (puzzle) {
-      const targetDate = getDateForPuzzleId(String(gameNum)) || puzzle.date
-      const stateKey = `game:${targetDate}:${cleanEmail}`
-      const st = await kvGet(kv, stateKey)
-      if (st && (st.hasWon || st.guessCount > 0 || st.hintsUsed > 0)) {
+    if (puzzle && puzzle.date !== targetDate) {
+      const legacySt = await kvGet(kv, `pct:game:${puzzle.date}:${cleanEmail}`)
+      if (legacySt && (legacySt.hasWon || legacySt.step === 'result' || legacySt.guess !== null)) {
         return true
-      }
-      if (puzzle.date !== targetDate) {
-        const legacySt = await kvGet(kv, `game:${puzzle.date}:${cleanEmail}`)
-        if (legacySt && (legacySt.hasWon || legacySt.guessCount > 0 || legacySt.hintsUsed > 0)) {
-          return true
-        }
       }
     }
   }
   return false
 }
 
-/**
- * Evaluates a subscriber's inactivity status before dispatching currentPuzzleId:
- * - 'active': paused, within grace period, or submitted in the last 14 puzzles
- * - 'warn': missed 14..20 consecutive puzzles and hasn't been sent a check-in email for this streak yet
- * - 'warned': missed 14..20 consecutive puzzles and already received a check-in email for this streak
- * - 'unsubscribe': missed 21+ consecutive puzzles (outside grace period)
- */
 export async function getSubscriberInactivityStatus(
   kv: StorageBackend,
   email: string,
@@ -528,12 +486,10 @@ export async function getSubscriberInactivityStatus(
     if (!isNaN(num)) submittedNumbers.add(num)
   }
 
-  // Active if they submitted in the last INACTIVITY_WARNING_DAYS (14) puzzles
   if (await hasSubmissionInWindow(kv, cleanEmail, currentPuzzleNum, INACTIVITY_WARNING_DAYS, submittedNumbers)) {
     return 'active'
   }
 
-  // Check if they also missed the full INACTIVITY_UNSUBSCRIBE_DAYS (21) window
   const pastUnsubGrace =
     currentPuzzleNum > INACTIVITY_UNSUBSCRIBE_DAYS &&
     (graceAnchor === null || graceAnchor <= currentPuzzleNum - INACTIVITY_UNSUBSCRIBE_DAYS)
@@ -551,7 +507,6 @@ export async function getSubscriberInactivityStatus(
     }
   }
 
-  // Otherwise they are in the 14..20 day warning zone. Only send one check-in per inactivity stretch.
   const warnGap = INACTIVITY_UNSUBSCRIBE_DAYS - INACTIVITY_WARNING_DAYS
   if (subscriber?.inactivityWarningSentForPuzzle) {
     const warnedNum = parseInt(String(subscriber.inactivityWarningSentForPuzzle).replace('#', '').trim(), 10)
@@ -613,7 +568,8 @@ export async function getCoworkerCount(
   }
 
   const puzzle = getDailyPuzzle(puzzleOrDate)
-  const leaderboard = await getDomainLeaderboard(kv, targetDomain, puzzle.id, puzzle.date)
+  const scope = targetDomain === 'general' ? 'global' : targetDomain
+  const leaderboard = await getPercentimateLeaderboard(kv, scope, puzzle.id)
   for (const entry of leaderboard) {
     coworkerEmails.add(entry.email.toLowerCase())
   }
@@ -624,7 +580,7 @@ export async function getCoworkerCount(
 
 export async function getPlayerCount(kv: StorageBackend): Promise<number> {
   const subscribers = await getSubscribers(kv)
-  return subscribers.filter(subscriber => subscriber.status === 'active').length
+  return subscribers.filter((subscriber) => subscriber.status === 'active').length
 }
 
 export const DEV_TESTERS_KEY = 'dev:testers:list'
@@ -657,7 +613,7 @@ export async function getDevTesters(kv: StorageBackend): Promise<string[]> {
 
   const envDevList = (process.env.DEV_TESTERS || '')
     .split(/[,;\s]+/)
-    .map(e => e.toLowerCase().trim())
+    .map((e) => e.toLowerCase().trim())
     .filter(Boolean)
   return Array.from(new Set([...list, ...envDevList]))
 }
@@ -691,7 +647,7 @@ export async function removeDevTester(kv: StorageBackend, email: string): Promis
     clearDevTestersCache()
     let list = await getDevTesters(kv)
     if (list.includes(cleanEmail)) {
-      list = list.filter(e => e !== cleanEmail)
+      list = list.filter((e) => e !== cleanEmail)
       await kvPut(kv, DEV_TESTERS_KEY, list)
       clearDevTestersCache()
     }

@@ -1,16 +1,31 @@
 import { describe, it, expect, vi } from 'vitest'
 import fs from 'fs'
 import path from 'path'
-import { getDailyPuzzle } from '../src/game'
-import { app, getFallbackHtml, calculateScore, isPuzzleSynonym, renderConfirmationEmailHtml, renderConfirmationEmailText, buildPuzzleEmailContent } from '../src/index'
+import {
+  getDailyPuzzle,
+  calculatePercentimateScore,
+  parsePercentGuess,
+  computeSpectrumGeometry,
+  formatShortDate,
+  getPuzzleDateForSendCron,
+  LAUNCH_DATE,
+  resolveDailyAssignment,
+  seedSurveyVotes,
+  resetSurveyVotes,
+  SURVEY_PROMPTS,
+} from '../src/game'
+import { MEMORY_STORE } from '../src/core'
+import { app, getFallbackHtml, renderConfirmationEmailHtml, renderConfirmationEmailText, buildPuzzleEmailContent } from '../src/index'
 import { EMAIL_HTML } from '../src/email'
 
 describe('Hono App & Layout Calculations', () => {
-  it('should generate valid daily puzzle data for today', () => {
+  it('should generate valid daily Percentimate question data for today', () => {
     const puzzle = getDailyPuzzle()
     expect(puzzle).toBeDefined()
-    expect(puzzle.word.length).toBeGreaterThan(0)
-    expect(puzzle.definitions.length).toBeGreaterThan(0)
+    expect(puzzle.question.length).toBeGreaterThan(0)
+    expect(puzzle.actualPercent).toBeGreaterThanOrEqual(0)
+    expect(puzzle.actualPercent).toBeLessThanOrEqual(100)
+    expect(puzzle.sourceLabel.length).toBeGreaterThan(0)
   })
 
   it('should render the fallback invitation and compatibility help in a game-style card', () => {
@@ -26,7 +41,7 @@ describe('Hono App & Layout Calculations', () => {
     expect(html).toContain('<!doctype html>')
     expect(html).toContain('INBOXED')
     expect(html).toContain('testuser@nvidia.engineering')
-    expect(html).toContain('is inviting you to play Inboxed, the daily word game in your inbox.')
+    expect(html).toContain('is inviting you to play Percentimate on Inboxed, the daily percentage estimation game in your inbox.')
     expect(html).toContain('Join 12 coworkers playing in the nvidia.engineering org.')
     expect(html).toContain('Sign up to play →')
     expect(html).toContain('Seeing this while trying to load the game?')
@@ -40,7 +55,6 @@ describe('Hono App & Layout Calculations', () => {
     expect(html).toContain('border-top: 1px solid #e4e4e7')
     expect(html).toContain('logo-new.png')
     expect(html).toContain('alt="INBOXED"')
-    expect(html).toContain('update your account preferences')
   })
 
   it('should show the player count for invitations from common email providers', () => {
@@ -65,205 +79,99 @@ describe('Hono App & Layout Calculations', () => {
     expect(html).not.toContain('http://localhost')
   })
 
-  it('should include the daily word game header in h4 and ticket stub divider in EMAIL_HTML', () => {
-    expect(EMAIL_HTML).toContain('<h4 class="game-header" aria-label="Inboxed">')
-    expect(EMAIL_HTML).toContain('class="logo-tiles"')
-    expect(EMAIL_HTML).toContain('logo-tile rotate-pos')
-    expect(EMAIL_HTML).toContain('logo-tile rotate-neg')
-    expect(EMAIL_HTML).toContain('ticket-stub-divider')
-    expect(EMAIL_HTML).not.toContain("Have someone you think would like this game? Forward this email to invite them!")
+  it('should include the Percentimate header and Ghost Leaderboard in EMAIL_HTML', () => {
+    expect(EMAIL_HTML).toContain('class="email-top"')
+    expect(EMAIL_HTML).toContain('Percentimate')
+    expect(EMAIL_HTML).toContain('class="puzzle-subhead"')
+    expect(EMAIL_HTML).toContain("Today's Leaderboard")
+    expect(EMAIL_HTML).toContain('ghost-leaderboard')
   })
 
-  it('should include the expanded How to Play section in EMAIL_HTML', () => {
-    expect(EMAIL_HTML).toContain('how-to-play')
-    expect(EMAIL_HTML).toContain('How to Play')
-    expect(EMAIL_HTML).toContain('Guess the word')
-    expect(EMAIL_HTML).toContain('Misses unlock clues:')
-    expect(EMAIL_HTML).toContain('Use Letter Hints')
-  })
-
-  it('should bound guess input to puzzle word length via maxlength', async () => {
-    const puzzle = getDailyPuzzle()
+  it('should configure estimate input for numeric mobile keypad and 0-100 bounds', async () => {
     const response = await app.request('/?email=test@example.com')
     const html = await response.text()
-    expect(html).toContain(`maxlength="${puzzle.word.length}"`)
-    expect(html).toContain(`[maxlength]="gameState.wordLength || ${puzzle.word.length}"`)
-  })
-
-  it('should not include focus stars or active square highlights around input', () => {
-    expect(EMAIL_HTML).not.toContain('focus-star')
-    expect(EMAIL_HTML).not.toContain('star-bg')
-    expect(EMAIL_HTML).not.toContain('star-fg')
-    expect(EMAIL_HTML).not.toContain('.mask-tile.tile-active')
-    expect(EMAIL_HTML).not.toContain('tile-active')
+    expect(html).toContain('id="guess-input"')
+    expect(html).toContain('type="tel"')
+    expect(html).toContain('pattern="[0-9]*"')
+    expect(html).toContain('maxlength="3"')
   })
 })
 
-describe('Duplicate Guess Feedback & State Handling', () => {
-  it('should reject already guessed words without counting the guess and return an error feedback', async () => {
+describe('Percentimate Scoring & Input Validation', () => {
+  it('should validate integer guesses between 0 and 100 and reject invalid input', () => {
+    expect(parsePercentGuess(0)).toBe(0)
+    expect(parsePercentGuess(100)).toBe(100)
+    expect(parsePercentGuess('34%')).toBe(34)
+    expect(parsePercentGuess(-1)).toBeNull()
+    expect(parsePercentGuess(101)).toBeNull()
+    expect(parsePercentGuess(42.5)).toBeNull()
+    expect(parsePercentGuess('abc')).toBeNull()
+  })
+
+  it('should calculate Percentimate score accurately as 100 - |guess - actual|', () => {
+    expect(calculatePercentimateScore(41, 41)).toEqual({ points: 100, offBy: 0 })
+    expect(calculatePercentimateScore(34, 41)).toEqual({ points: 93, offBy: 7 })
+    expect(calculatePercentimateScore(0, 100)).toEqual({ points: 0, offBy: 100 })
+  })
+
+  it('should enforce Step 1 guess before Step 2 survey and reveal Step 3 result afterward', async () => {
     const testEmail = `player_${Date.now()}@example.com`
-    const puzzle = getDailyPuzzle()
-    const wordLen = puzzle.word.length
+    const puzzleDate = '2026-08-17' // Puzzle #1: sleep-plushie (actualPercent = 40)
 
-    // Generate two incorrect dummy words of correct length
-    const dummyWrongGuess1 = 'Z'.repeat(wordLen)
-    const dummyWrongGuess2 = 'X'.repeat(wordLen)
-
-    // 1. Check initial state
-    const initStateRes = await app.request(`/api/state?email=${encodeURIComponent(testEmail)}`)
+    // 1. Initial state is Step 1 estimate with anti-spoiler actualPercent = null
+    const initStateRes = await app.request(`/api/state?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`)
     expect(initStateRes.status).toBe(200)
-    const initState = await initStateRes.json() as any
-    expect(initState.guessCount).toBe(0)
-    expect(initState.guessedWords).toEqual([])
-    expect(initState.revealedCount).toBe(1)
+    const initState = (await initStateRes.json()) as any
+    expect(initState.step).toBe('estimate')
+    expect(initState.guess).toBeNull()
+    expect(initState.actualPercent).toBeNull()
+    expect(initState.hasWon).toBe(false)
 
-    // 2. Submit first incorrect guess
-    const firstGuessRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}`, {
+    // 2. Reject invalid estimate (120)
+    const badRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': dummyWrongGuess1 }).toString(),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guess: 120 }),
     })
-    expect(firstGuessRes.status).toBe(200)
-    const firstGuessData = await firstGuessRes.json() as any
-    expect(firstGuessData.guessCount).toBe(1)
-    expect(firstGuessData.revealedCount).toBe(2)
-    expect(firstGuessData.guessedWords).toEqual([dummyWrongGuess1])
-    expect(firstGuessData.lastMessage).toContain(`"${dummyWrongGuess1}" is incorrect`)
+    expect(badRes.status).toBe(400)
 
-    // 3. Submit duplicate guess (exact same uppercase)
-    const dupGuessRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}`, {
+    // 3. Submit Step 1 guess (34%)
+    const step1Res = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': dummyWrongGuess1 }).toString(),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guess: 34 }),
     })
-    expect(dupGuessRes.status).toBe(200)
-    const dupGuessData = await dupGuessRes.json() as any
-    expect(dupGuessData.guessCount).toBe(1) // Not incremented
-    expect(dupGuessData.revealedCount).toBe(2) // Not incremented
-    expect(dupGuessData.guessedWords).toEqual([dummyWrongGuess1]) // Not duplicated
-    expect(dupGuessData.lastMessage).toBe(`You already guessed "${dummyWrongGuess1}".`)
-    expect(dupGuessData.error).toBe(`You already guessed "${dummyWrongGuess1}".`)
+    expect(step1Res.status).toBe(200)
+    const step2Data = (await step1Res.json()) as any
+    expect(step2Data.step).toBe('survey')
+    expect(step2Data.guess).toBe(34)
+    expect(step2Data.actualPercent).toBeNull()
 
-    // 4. Submit duplicate guess in lowercase
-    const dupLowerRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}`, {
+    // 4. Re-submitting guess returns existing Step 2 state idempotently
+    const repeatStep1 = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': dummyWrongGuess1.toLowerCase() }).toString(),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guess: 99 }),
     })
-    expect(dupLowerRes.status).toBe(200)
-    const dupLowerData = await dupLowerRes.json() as any
-    expect(dupLowerData.guessCount).toBe(1) // Still 1
-    expect(dupLowerData.revealedCount).toBe(2) // Still 2
-    expect(dupLowerData.guessedWords).toEqual([dummyWrongGuess1])
-    expect(dupLowerData.lastMessage).toBe(`You already guessed "${dummyWrongGuess1}".`)
+    expect(repeatStep1.status).toBe(200)
+    const repeatData = (await repeatStep1.json()) as any
+    expect(repeatData.step).toBe('survey')
+    expect(repeatData.guess).toBe(34)
 
-    // 5. Submit a new, different incorrect guess
-    const secondGuessRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}`, {
+    // 5. Submit Step 2 survey vote -> reveals Step 3 results
+    const step2Res = await app.request(`/api/survey?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': dummyWrongGuess2 }).toString(),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answer: 'yes' }),
     })
-    expect(secondGuessRes.status).toBe(200)
-    const secondGuessData = await secondGuessRes.json() as any
-    expect(secondGuessData.guessCount).toBe(2) // Incremented to 2
-    expect(secondGuessData.revealedCount).toBe(3) // Incremented to 3
-    expect(secondGuessData.guessedWords).toEqual([dummyWrongGuess1, dummyWrongGuess2])
-    expect(secondGuessData.lastMessage).toContain(`"${dummyWrongGuess2}" is incorrect`)
-  })
-})
-
-describe('Synonym Guess Scoring & Feedback System', () => {
-  it('should calculate scores accurately with -25 penalty for synonyms instead of -100', () => {
-    // 1st guess solve: no penalty
-    expect(calculateScore(1, 0, 0, true)).toBe(1000)
-
-    // 2 guesses: 1 regular wrong (-100)
-    expect(calculateScore(2, 0, 0, true)).toBe(900)
-
-    // 2 guesses: 1 synonym wrong (-25 instead of -100)
-    expect(calculateScore(2, 0, 1, true)).toBe(975)
-
-    // 3 guesses: 1 regular wrong (-100), 1 synonym (-25) -> 875
-    expect(calculateScore(3, 0, 1, true)).toBe(875)
-
-    // 3 guesses: 2 synonyms (-50) -> 950
-    expect(calculateScore(3, 0, 2, true)).toBe(950)
-
-    // 3 guesses: 2 synonyms (-50), 1 hint (-150) -> 800
-    expect(calculateScore(3, 1, 2, true)).toBe(800)
-
-    // Lower bound floor at 100
-    expect(calculateScore(20, 10, 0, true)).toBe(100)
-  })
-
-  it('should apply -150 point penalty when revealing letter hint via /api/hint', async () => {
-    const testEmail = 'hint-test@company.com'
-    const puzzleDate = '2026-08-05'
-
-    const hintRes = await app.request(`/api/hint?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    })
-    expect(hintRes.status).toBe(200)
-    const hintData = await hintRes.json() as any
-    expect(hintData.hintsUsed).toBe(1)
-    expect(hintData.score).toBe(850) // 1000 - 150 = 850
-    const expectedFirstLetter = getDailyPuzzle(puzzleDate).word[0]
-    expect(hintData.lastMessage).toBe(`Revealed letter #1: "${expectedFirstLetter}"! -150 points`)
-  })
-
-  it('should detect puzzle synonyms case-insensitively', () => {
-    const mockPuzzle = {
-      id: '99',
-      date: '2026-09-01',
-      word: 'LOAD',
-      definitions: ['def 1'],
-      synonyms: ['cargo', 'burden', 'freight']
-    }
-
-    expect(isPuzzleSynonym(mockPuzzle, 'cargo')).toBe(true)
-    expect(isPuzzleSynonym(mockPuzzle, 'CARGO')).toBe(true)
-    expect(isPuzzleSynonym(mockPuzzle, 'burden')).toBe(true)
-    expect(isPuzzleSynonym(mockPuzzle, 'random')).toBe(false)
-  })
-
-  it('should give -25 penalty feedback when a synonym is guessed in /api/guess and apply only -25 upon winning', async () => {
-    const testEmail = `synonym_player_${Date.now()}@example.com`
-    // Use date 2026-08-17 which is LOAD with synonym "CHARGE" and "ONUS"
-    const puzzleDate = '2026-08-17'
-    const puzzle = getDailyPuzzle(puzzleDate)
-    expect(puzzle.word).toBe('LOAD')
-    expect(puzzle.synonyms).toBeDefined()
-    expect(puzzle.synonyms!.length).toBeGreaterThan(0)
-
-    const knownSynonym = puzzle.synonyms![0] // e.g. "charge"
-
-    // 1. Submit the synonym guess
-    const synGuessRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': knownSynonym }).toString(),
-    })
-    expect(synGuessRes.status).toBe(200)
-    const synData = await synGuessRes.json() as any
-    expect(synData.guessCount).toBe(1)
-    expect(synData.score).toBe(975)
-    expect(synData.lastMessage).toContain('is a synonym!')
-    expect(synData.lastMessage).toContain('-25 pts')
-
-    // 2. Submit the winning guess
-    const winGuessRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&date=${puzzleDate}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ 'user-guess': puzzle.word }).toString(),
-    })
-    expect(winGuessRes.status).toBe(200)
-    const winData = await winGuessRes.json() as any
-    expect(winData.hasWon).toBe(true)
-    expect(winData.guessCount).toBe(2)
-    // Score must be 975 (1000 - 25), NOT 900 (1000 - 100)
-    expect(winData.score).toBe(975)
-    expect(winData.lastMessage).toContain("You got today's word in 2 guesses!")
+    expect(step2Res.status).toBe(200)
+    const step3Data = (await step2Res.json()) as any
+    expect(step3Data.step).toBe('result')
+    expect(step3Data.hasWon).toBe(true)
+    expect(step3Data.actualPercent).toBe(40)
+    expect(step3Data.score).toBe(94)
+    expect(step3Data.offBy).toBe(6)
+    expect(computeSpectrumGeometry(34, 40).deltaWidth).toBe(6)
   })
 })
 
@@ -303,7 +211,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(res.status).toBe(200)
     const html = await res.text()
     expect(html).toContain("You're Subscribed!")
-    expect(html).toContain("You'll get emails at 9:00 AM on weekdays (Mon–Fri).")
+    expect(html).toContain("You'll get Percentimate in your inbox at 9:00 AM on weekdays (Mon–Fri).")
     expect(html).not.toContain('id="postgame-section" hidden')
     expect(html).not.toContain("Play Today's Puzzle Online")
   })
@@ -320,10 +228,8 @@ describe('Email Signup Landing Page & Subscribe API', () => {
   })
 
   it('should serve the exact same puzzle and matching game UI on landing page and email game routes', async () => {
-    const { formatPrettyDate, GAME_MESSAGES } = await import('../src/game')
     const currentPuzzle = getDailyPuzzle(undefined, { isDev: false })
-    const prettyDate = formatPrettyDate(currentPuzzle.date)
-    const initialMsg = GAME_MESSAGES.initialPrompt(currentPuzzle.word.length)
+    const shortDate = formatShortDate(currentPuzzle.date)
 
     const [homeRes, emailRes, playRes, devRenderRes, futureHomeRes] = await Promise.all([
       app.request('/'),
@@ -348,20 +254,52 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     ])
 
     for (const html of [homeHtml, emailHtml, playHtml, devRenderHtml, futureHomeHtml]) {
-      expect(html).toContain(`Puzzle #${currentPuzzle.id}`)
-      expect(html).toContain(prettyDate)
-      expect(html).toContain(currentPuzzle.definitions[0])
-      expect(html).toContain(initialMsg)
+      expect(html).toContain(`#${currentPuzzle.id}`)
+      expect(html).toContain(shortDate)
+      expect(html).toContain(currentPuzzle.question)
+      expect(html).toContain('Lock in guess')
+      expect(html).toContain('Submit &amp; See Results')
     }
 
-    // Landing page mirrors email game's redacted clue structure and clean win screen
-    expect(homeHtml).toContain('id="demo-redacted-clues"')
-    expect(homeHtml).toContain('You killed it! 🎉')
-    expect(homeHtml).not.toContain('win-star')
-    expect(homeHtml).not.toContain('demo-share-text')
-    expect(homeHtml).not.toContain('Puzzle #124')
-    expect(futureHomeHtml).not.toContain('Puzzle #124')
-    expect(futureHomeHtml).toContain(`Puzzle #${currentPuzzle.id}`)
+    expect(homeHtml).toContain('id="demo-step1-panel"')
+    expect(homeHtml).toContain('id="demo-step2-panel"')
+    expect(homeHtml).toContain('id="demo-step3-panel"')
+    expect(homeHtml).toContain('ghost-leaderboard')
+    expect(homeHtml).not.toContain('data-puzzle-id="124"')
+    expect(futureHomeHtml).not.toContain('data-puzzle-id="124"')
+    expect(futureHomeHtml).toContain(`data-puzzle-id="${currentPuzzle.id}"`)
+  })
+
+  it('should serve live crowdsourced D1 assignment and polished UI elements on GET /', async () => {
+    const liveDate = getPuzzleDateForSendCron(new Date())
+    const effectiveDate = liveDate < LAUNCH_DATE ? LAUNCH_DATE : liveDate
+    const livePuzzle = getDailyPuzzle(effectiveDate, { isDev: false })
+    const assignmentKey = `pct:assignment:${livePuzzle.id}`
+    const targetSurvey = SURVEY_PROMPTS[1]
+
+    MEMORY_STORE.delete(assignmentKey)
+    try {
+      await seedSurveyVotes(undefined, targetSurvey.surveyId, 100, 0.72)
+      const assigned = await resolveDailyAssignment(undefined, effectiveDate, { isDev: false })
+      expect(assigned.questionType).toBe('crowdsourced')
+      expect(assigned.question).toBe(targetSurvey.estimationQuestion)
+
+      const res = await app.request('/')
+      expect(res.status).toBe(200)
+      const html = await res.text()
+      expect(html).toContain(targetSurvey.estimationQuestion)
+      expect(html).toContain('class="quick-subscribe-bar"')
+      expect(html).toContain('id="quick-subscribe-btn"')
+      expect(html).toContain('class="news-ticker-container"')
+      expect(html).toContain('New game starting Tuesday, Dec 22: Percentimate!')
+      expect(html).toContain('href="/updates"')
+      expect(html).toContain('class="lb-lock-label"')
+      expect(html).not.toContain('class="lb-lock-pill"')
+      expect(html).toContain('class="step-eyebrow"')
+    } finally {
+      MEMORY_STORE.delete(assignmentKey)
+      await resetSurveyVotes(undefined, targetSurvey.surveyId)
+    }
   })
 
   it('should include optional Gmail demo dialog with demo-4 video and 16px input styling to avoid iOS zoom', async () => {
@@ -393,9 +331,9 @@ describe('Email Signup Landing Page & Subscribe API', () => {
 
   it('should return privacy-safe leaderboard rank tease from GET /api/demo/leaderboard without exposing real emails', async () => {
     const currentPuzzle = getDailyPuzzle()
-    const res = await app.request(`/api/demo/leaderboard?puzzleId=${currentPuzzle.id}&score=900`)
+    const res = await app.request(`/api/demo/leaderboard?puzzleId=${currentPuzzle.id}&score=93`)
     expect(res.status).toBe(200)
-    const data = await res.json() as any
+    const data = (await res.json()) as any
     expect(data.ok).toBe(true)
     expect(data.puzzleId).toBe(currentPuzzle.id)
     expect(typeof data.playerCount).toBe('number')
@@ -406,97 +344,43 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     }
   })
 
-  it('should evaluate guesses, synonyms, letter hints, and wins via stateless /api/demo/* endpoints', async () => {
+  it('should evaluate guesses and survey completion via stateless /api/demo/* endpoints without leaking actualPercent early', async () => {
     const currentPuzzle = getDailyPuzzle()
-    const word = currentPuzzle.word.toUpperCase()
-    const wrongWord = 'Z'.repeat(word.length)
 
-    // 1. Wrong guess unlocks clue #2 and docks -100 pts
-    const wrongRes = await app.request('/api/demo/guess', {
+    // 1. Invalid guess rejected cleanly
+    const badRes = await app.request('/api/demo/guess', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        puzzleId: currentPuzzle.id,
-        guess: wrongWord,
-        guesses: [],
-        hintsUsed: 0,
-        revealedIndices: [],
-      }),
+      body: JSON.stringify({ puzzleId: currentPuzzle.id, guess: 150 }),
     })
-    expect(wrongRes.status).toBe(200)
-    const wrongData = await wrongRes.json() as any
-    expect(wrongData.ok).toBe(true)
-    expect(wrongData.isCorrect).toBe(false)
-    expect(wrongData.score).toBe(900)
-    expect(wrongData.unlockedDefinitions.length).toBe(Math.min(2, currentPuzzle.definitions.length))
+    expect(badRes.status).toBe(400)
 
-    // 2. Duplicate guess is rejected cleanly
-    const dupRes = await app.request('/api/demo/guess', {
+    // 2. Step 1 estimate returns survey prompt without actualPercent
+    const step1Res = await app.request('/api/demo/guess', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        puzzleId: currentPuzzle.id,
-        guess: wrongWord,
-        guesses: [wrongWord],
-        hintsUsed: 0,
-        revealedIndices: [],
-      }),
+      body: JSON.stringify({ puzzleId: currentPuzzle.id, guess: 34 }),
     })
-    const dupData = await dupRes.json() as any
-    expect(dupData.ok).toBe(false)
-    expect(dupData.duplicate).toBe(true)
+    expect(step1Res.status).toBe(200)
+    const step1Data = (await step1Res.json()) as any
+    expect(step1Data.ok).toBe(true)
+    expect(step1Data.guess).toBe(34)
+    expect(step1Data.surveyQuestion).toBeTruthy()
+    expect(step1Data.actualPercent).toBeUndefined()
 
-    // 3. Letter hint reveals index 0 and docks -150 pts
-    const hintRes = await app.request('/api/demo/hint', {
+    // 3. Step 2 survey reveals actualPercent, points, and offBy (and clamps future puzzle IDs to live puzzle)
+    const step2Res = await app.request('/api/demo/survey', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        puzzleId: currentPuzzle.id,
-        guesses: [wrongWord],
-        hintsUsed: 0,
-        revealedIndices: [],
-      }),
+      body: JSON.stringify({ puzzleId: '999999', guess: 34, surveyAnswer: 'yes' }),
     })
-    expect(hintRes.status).toBe(200)
-    const hintData = await hintRes.json() as any
-    expect(hintData.ok).toBe(true)
-    expect(hintData.index).toBe(0)
-    expect(hintData.letter).toBe(word[0])
-    expect(hintData.hintsUsed).toBe(1)
-    expect(hintData.score).toBe(750)
-
-    // 4. Winning guess returns hasWon, winTitle, and compact emoji shareText
-    const winRes = await app.request('/api/demo/guess', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        puzzleId: currentPuzzle.id,
-        guess: word,
-        guesses: [wrongWord],
-        hintsUsed: 1,
-        revealedIndices: [0],
-      }),
-    })
-    expect(winRes.status).toBe(200)
-    const winData = await winRes.json() as any
-    expect(winData.ok).toBe(true)
-    expect(winData.hasWon).toBe(true)
-    expect(winData.score).toBe(750)
-    expect(winData.winTitle).toBe('You killed it! 🎉')
-    expect(winData.shareText).toContain(`Inboxed #${currentPuzzle.id}`)
-    expect(winData.shareText).toContain('750pts')
-
-    // 5. Reveal endpoint returns today's word and definitions (and blocks future puzzles by falling back to today)
-    const futureRevealRes = await app.request('/api/demo/reveal', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ puzzleId: '124' }),
-    })
-    expect(futureRevealRes.status).toBe(200)
-    const futureRevealData = await futureRevealRes.json() as any
-    expect(futureRevealData.ok).toBe(true)
-    expect(futureRevealData.puzzleId).toBe(currentPuzzle.id)
-    expect(futureRevealData.word).toBe(word)
+    expect(step2Res.status).toBe(200)
+    const step2Data = (await step2Res.json()) as any
+    expect(step2Data.ok).toBe(true)
+    expect(step2Data.puzzleId).toBe(currentPuzzle.id)
+    expect(step2Data.actualPercent).toBe(currentPuzzle.actualPercent)
+    expect(step2Data.points).toBe(calculatePercentimateScore(34, currentPuzzle.actualPercent).points)
+    expect(step2Data.offBy).toBe(calculatePercentimateScore(34, currentPuzzle.actualPercent).offBy)
   })
 
   it('should serve AMP game preview on GET /play', async () => {
@@ -505,7 +389,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     const html = await res.text()
     expect(html).toContain('id="stateList"')
     expect(html).toContain('guess-form')
-    expect(html).toContain('hint-form')
+    expect(html).toContain('survey-form')
   })
 
   it('should trigger double opt-in confirmation email via POST /api/subscribe', async () => {
@@ -617,7 +501,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(data.message).toContain("Today's puzzle has been sent to your inbox!")
   })
 
-  it('should send normal track puzzle email (Inboxed #1) via POST /api/send-today even if user is on dev tester track', async () => {
+  it('should send normal track puzzle email (Percentimate #1) via POST /api/send-today even if user is on dev tester track', async () => {
     const { addDevTester } = await import('../src/services')
     const devEmail = `devtester_sendtoday_${Date.now()}@testfirm.com`
     await addDevTester(undefined, devEmail)
@@ -629,7 +513,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: devEmail }),
     })
-    const { token } = await subRes.json() as any
+    const { token } = (await subRes.json()) as any
 
     const sendRes = await app.request('/api/send-today', {
       method: 'POST',
@@ -639,11 +523,11 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(sendRes.status).toBe(200)
 
     const currentDaily = getDailyPuzzle()
-    const sentCall = warnSpy.mock.calls.find((call) =>
-      call[0]?.includes(devEmail) && call[0]?.includes('Inboxed #')
+    const sentCall = warnSpy.mock.calls.find(
+      (call) => call[0]?.includes(devEmail) && call[0]?.includes('Percentimate #')
     )
-    expect(sentCall?.[0]).toContain(`Inboxed #${currentDaily.id}`)
-    expect(sentCall?.[0]).not.toContain('Inboxed #43')
+    expect(sentCall?.[0]).toContain(`Percentimate #${currentDaily.id}`)
+    expect(sentCall?.[0]).not.toContain('Percentimate #43')
 
     warnSpy.mockRestore()
   })
@@ -887,8 +771,8 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       expect(res.status).toBe(200)
       expect(res.headers.get('content-type')).toContain('text/html')
       const html = await res.text()
-      expect(html).toContain('Inboxed Dev Workbench')
-      expect(html).toContain('DEV WORKBENCH')
+      expect(html).toContain('Percentimate Dev Workbench')
+      expect(html).toContain('PERCENTIMATE DEV')
       expect(html).toContain('Local Only')
       expect(html).toContain('game-iframe')
       expect(html).toContain('amp-source-code')
@@ -899,6 +783,8 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       expect(html).toContain('data-page="fallback"')
       expect(html).toContain('data-page="invalid"')
       expect(html).toContain('data-page="privacy"')
+      expect(html).toContain('data-page="questions"')
+      expect(html).toContain('/dev/page/questions')
       expect(html).toContain('/dev/dashboard')
 
       const p1DevRes = await app.request('http://localhost:8787/dev?puzzle=1')
@@ -915,7 +801,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       expect(res.headers.get('content-type')).toContain('text/html')
       const html = await res.text()
       expect(html).toContain('⚡4email')
-      expect(html).toContain('Submit Guess')
+      expect(html).toContain('Lock in guess')
     })
 
     it('should serve raw game HTML text at GET /dev/raw on localhost', async () => {
@@ -1114,93 +1000,140 @@ describe('Cold Start & Network Resilience Handling', () => {
     const testEmail = `body_date_user_${Date.now()}@example.com`
     const res = await app.request('/api/guess', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
         email: testEmail,
-        date: '2026-08-05',
-        'user-guess': 'RESILIENT',
-      }).toString(),
+        date: '2026-08-17',
+        guess: 34,
+      }),
     })
 
     expect(res.status).toBe(200)
     const data = (await res.json()) as any
-    const expectedLength = getDailyPuzzle('2026-08-05').word.length
-    expect(data.wordLength).toBe(expectedLength)
-    expect(data.lastMessage).toContain(`${expectedLength}-letter`)
+    expect(data.step).toBe('survey')
+    expect(data.guess).toBe(34)
+    expect(data.date).toBe('2026-08-17')
   })
 
-  it('should parse date from POST body in /api/hint when query date is missing', async () => {
-    const testEmail = `body_hint_user_${Date.now()}@example.com`
-    const res = await app.request('/api/hint', {
+  it('should parse date from POST body in /api/survey when query date is missing', async () => {
+    const testEmail = `body_survey_user_${Date.now()}@example.com`
+    await app.request('/api/guess', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
         email: testEmail,
-        date: '2026-08-05',
-      }).toString(),
+        date: '2026-08-17',
+        guess: 34,
+      }),
+    })
+
+    const res = await app.request('/api/survey', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: testEmail,
+        date: '2026-08-17',
+        answer: 'yes',
+      }),
     })
 
     expect(res.status).toBe(200)
     const data = (await res.json()) as any
-    expect(data.hintsUsed).toBe(1)
-    expect(data.wordLength).toBe(getDailyPuzzle('2026-08-05').word.length)
+    expect(data.step).toBe('result')
+    expect(data.hasWon).toBe(true)
+    expect(data.score).toBe(94)
   })
 
   it('should include diffable and fallback on amp-list components in EMAIL_HTML', () => {
-    expect(EMAIL_HTML).toContain('<amp-list id="stateList" layout="container" diffable')
-    expect(EMAIL_HTML).not.toContain('win-star')
-    expect(EMAIL_HTML).toContain('<amp-list id="leaderboardList" layout="container" diffable')
-    expect(EMAIL_HTML).toContain('height: 222px;')
-    expect(EMAIL_HTML).toContain('overflow-y: auto;')
-    expect(EMAIL_HTML).toContain('on="tap:stateList.refresh"')
+    expect(EMAIL_HTML).toContain('<amp-list id="stateList" class="state-hydrate-list" layout="container" binding="refresh" diffable')
+    expect(EMAIL_HTML).toContain('<amp-list id="leaderboardList" layout="container" binding="refresh" diffable')
+    expect(EMAIL_HTML).toContain('<div fallback>')
     expect(EMAIL_HTML).toContain('on="tap:leaderboardList.refresh"')
   })
 
+  it('should keep #leaderboardList template lean with flat Mustache tags and #leaderboard-live-panel outside amp-list', () => {
+    const lbMatch = EMAIL_HTML.match(/<amp-list id="leaderboardList"[\s\S]*?<\/amp-list>/)?.[0] || ''
+    const lbTemplate = lbMatch.match(/<template type="amp-mustache">([\s\S]*?)<\/template>/)?.[1] || ''
+
+    expect(lbTemplate.length).toBeGreaterThan(0)
+    expect(lbTemplate.length).toBeLessThan(6000)
+    expect(lbTemplate).toContain('{{#globalPlayers}}')
+    expect(lbTemplate).toContain('{{#domainPlayers}}')
+    expect(lbTemplate).not.toContain('{{#globalLeaderboard}}')
+    expect(lbTemplate).not.toContain('{{#domainLeaderboard}}')
+    expect(lbTemplate).not.toContain('unlocked-leaderboard')
+
+    expect(EMAIL_HTML).toContain('<div id="leaderboard-live-panel" class="unlocked-leaderboard" hidden [hidden]="!uiState.liveCompleted">')
+    expect(EMAIL_HTML).toContain('<div class="leaderboard-hydrate-wrap" [hidden]="uiState.liveCompleted">')
+  })
+
+  it('should give #stateList a full-height placeholder, stacking-safe overlay rules, and zero amp-bind inside {{#isResult}}', () => {
+    const stateMatch = EMAIL_HTML.match(/<amp-list id="stateList"[\s\S]*?<\/amp-list>/)?.[0] || ''
+    const statePlaceholder = stateMatch.match(/<div placeholder>([\s\S]*?)<div fallback>/)?.[1] || ''
+    const isResultBranch = stateMatch.match(/\{\{#isResult\}\}([\s\S]*?)\{\{\/isResult\}\}/)?.[1] || ''
+    const continueOn = stateMatch.match(/<button[^>]*on="([^"]*)"[^>]*>[\s\S]*?Continue to Survey[\s\S]*?<\/button>/)?.[1] || ''
+
+    expect(EMAIL_HTML).toContain('<div class="state-hydrate-wrap" [hidden]="uiState.interacted">')
+    expect(statePlaceholder).toContain('class="state-placeholder"')
+    expect(statePlaceholder).toContain('state-placeholder-q')
+    expect(statePlaceholder).toContain('state-placeholder-body')
+    expect(statePlaceholder).not.toContain('hydrate-empty')
+
+    expect(isResultBranch.length).toBeGreaterThan(0)
+    expect(isResultBranch).not.toMatch(/\[[a-z-]+\]="[^"]*"/)
+    expect(continueOn).toContain('uiState: { interacted: true }')
+    expect(continueOn).not.toMatch(/\{\{[^}]+\}\}/)
+
+    const wrapCss = EMAIL_HTML.match(/\.state-hydrate-wrap\s*\{[^}]*\}/)?.[0] || ''
+    const listCss = EMAIL_HTML.match(/\.state-hydrate-list\s*\{[^}]*\}/)?.[0] || ''
+    const stepPanelCss = EMAIL_HTML.match(/\.step-panel\s*\{[^}]*\}/)?.[0] || ''
+    const hydrateCardCss = EMAIL_HTML.match(/\.hydrate-card\s*\{[^}]*\}/)?.[0] || ''
+
+    expect(wrapCss).not.toContain('z-index')
+    expect(listCss).not.toContain('z-index')
+    expect(stepPanelCss).toContain('z-index: 5')
+    expect(hydrateCardCss).toContain('z-index: 20')
+  })
+
   it('should render resilient submit-error handler preserving gameState without blanking stateList', () => {
-    // Must NOT clobber gameState or call stateList.refresh on error
     expect(EMAIL_HTML).not.toContain('submit-error:AMP.setState({ gameState: event.response }),stateList.refresh')
-    expect(EMAIL_HTML).toContain('submit-error:AMP.setState({ gameState: { lastMessage:')
+    expect(EMAIL_HTML).toContain('submit-error:AMP.setState({ gameState: { errorMessage:')
   })
 
   it('should include submitting feedback CSS and hidden date inputs in forms', () => {
-    expect(EMAIL_HTML).toContain('form.amp-form-submitting .btn-primary')
+    expect(EMAIL_HTML).toContain('form.amp-form-submitting .btn-pill')
     expect(EMAIL_HTML).toContain('btn-text-submitting')
     expect(EMAIL_HTML).toContain('<input type="hidden" name="date" value="USER_DATE_PLACEHOLDER">')
   })
 
-  it('should include dynamic two-state victory reveal bindings for score card, share card, how-to-play, and leaderboard', async () => {
-    expect(EMAIL_HTML).toContain('<div class="form-container" [hidden]="gameState.hasWon">')
-    expect(EMAIL_HTML).toContain('<div class="play-state-container" [hidden]="gameState.hasWon">')
-    expect(EMAIL_HTML).toContain('<div class="win-state-container" hidden [hidden]="!gameState.hasWon">')
-    expect(EMAIL_HTML).toContain('<div class="how-to-play" [hidden]="gameState.hasWon">')
-    expect(EMAIL_HTML).toContain('<div class="leaderboard-items" hidden [hidden]="!gameState.hasWon">')
-    expect(EMAIL_HTML).toContain('win-score-card')
-    expect(EMAIL_HTML).toContain('You killed it!')
-    expect(EMAIL_HTML).toContain('Nicely done!')
-    expect(EMAIL_HTML).toContain('Close one!')
-    expect(EMAIL_HTML).not.toContain('share-card')
-    expect(EMAIL_HTML).not.toContain('gameState.hasWon ||')
-    expect(EMAIL_HTML).not.toContain('[text]="gameState.definitions')
+  it('should include dynamic 3-step visibility bindings, equal-height grid layout, spectrum classes, and anti-spoiler initial state', async () => {
+    expect(EMAIL_HTML).toContain('<div id="step1-panel" class="step-panel" [class]="gameState.step == \'estimate\' ? \'step-panel\' : \'step-panel step-panel-inactive\'">')
+    expect(EMAIL_HTML).toContain('<div id="step2-panel" class="step-panel step-panel-inactive" [class]="gameState.step == \'survey\' ? \'step-panel\' : \'step-panel step-panel-inactive\'">')
+    expect(EMAIL_HTML).toContain('<div id="step3-live-panel" class="step-panel step-panel-inactive" [class]="gameState.step == \'result\' ? \'step-panel\' : \'step-panel step-panel-inactive\'">')
+    expect(EMAIL_HTML).toContain('display: grid')
+    expect(EMAIL_HTML).toContain('grid-area: 1 / 1')
+    const inactiveCss = EMAIL_HTML.match(/\.step-panel-inactive\s*\{[^}]*\}/)?.[0] || ''
+    expect(inactiveCss).toContain('visibility: hidden')
+    expect(EMAIL_HTML).toContain('spectrum-delta')
+    expect(EMAIL_HTML).toContain('stats-grid')
+    expect(EMAIL_HTML).toContain('ghost-leaderboard')
 
     const email = await buildPuzzleEmailContent(undefined, 'player@testcorp.com', '2026-09-28')
-    expect(email.ampHtml).toContain('"wordLength": 4')
-    expect(email.ampHtml).toContain('The volume of work required to be performed.')
+    expect(email.ampHtml).toContain('"actualPercent": null')
+    expect(email.ampHtml).toContain('What percent of US adults sleep with a plushie in their bed?')
   })
 
-  it('should eliminate post-submit stateList/leaderboardList refreshes and bind clue/leaderboard directly in AMP HTML', () => {
+  it('should eliminate post-submit stateList/leaderboardList refreshes and bind directly in AMP HTML', () => {
     const guessFormBlock = EMAIL_HTML.match(/<form id="guess-form"[\s\S]*?<\/form>/)?.[0] || ''
-    const hintFormBlock = EMAIL_HTML.match(/<form id="hint-form"[\s\S]*?<\/form>/)?.[0] || ''
+    const surveyFormBlock = EMAIL_HTML.match(/<form id="survey-form"[\s\S]*?<\/form>/)?.[0] || ''
 
     expect(guessFormBlock).toContain('<input type="hidden" name="puzzle" value="USER_PUZZLE_ID_PLACEHOLDER">')
-    expect(guessFormBlock).toContain('guess-form.clear;')
     expect(guessFormBlock).not.toContain('stateList.refresh')
     expect(guessFormBlock).not.toContain('leaderboardList.refresh')
 
-    expect(hintFormBlock).toContain('<input type="hidden" name="puzzle" value="USER_PUZZLE_ID_PLACEHOLDER">')
-    expect(hintFormBlock).not.toContain('stateList.refresh')
-
-    expect(EMAIL_HTML).toContain('class="clue-text-static" [hidden]="gameState.definitions != null"')
-    expect(EMAIL_HTML).toContain('class="clue-text-live" hidden [hidden]="gameState.definitions == null"')
+    expect(surveyFormBlock).toContain('<input type="hidden" name="puzzle" value="USER_PUZZLE_ID_PLACEHOLDER">')
+    expect(surveyFormBlock).not.toContain('stateList.refresh')
+    expect(surveyFormBlock).not.toContain('leaderboardList.refresh')
   })
 })
 
@@ -1212,78 +1145,99 @@ describe('Puzzle ID Support Across Game API Endpoints', () => {
     const res = await app.request(`/api/state?email=${encodeURIComponent(testEmail)}&puzzle=1`)
     expect(res.status).toBe(200)
     const data = (await res.json()) as any
-    expect(data.wordLength).toBe(p1.word.length)
-    expect(data.revealedCount).toBe(1)
-    expect(data.guessCount).toBe(0)
+    expect(data.puzzleId).toBe(p1.id)
+    expect(data.step).toBe('estimate')
+    expect(data.question).toBe(p1.question)
+    expect(data.actualPercent).toBeNull()
     expect(data.hasWon).toBe(false)
   })
 
   it('should support making guesses using puzzle parameter in body and query', async () => {
     const testEmail = `guess_puzzle_${Date.now()}@acme.org`
-    const p1 = getDailyPuzzle(1)
-    const wrongGuess = 'Z'.repeat(p1.word.length)
 
-    // Submit guess using puzzle in URLSearchParams
     const res = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
         puzzle: '1',
-        'user-guess': wrongGuess,
-      }).toString(),
+        guess: 34,
+      }),
     })
 
     expect(res.status).toBe(200)
     const data = (await res.json()) as any
-    expect(data.guessCount).toBe(1)
-    expect(data.wordLength).toBe(p1.word.length)
-    expect(data.guessedWords).toContain(wrongGuess)
+    expect(data.puzzleId).toBe('1')
+    expect(data.step).toBe('survey')
+    expect(data.guess).toBe(34)
 
-    // Query state by puzzleId
     const stateRes = await app.request(`/api/state?email=${encodeURIComponent(testEmail)}&puzzleId=1`)
     const stateData = (await stateRes.json()) as any
-    expect(stateData.guessCount).toBe(1)
+    expect(stateData.step).toBe('survey')
+    expect(stateData.guess).toBe(34)
   })
 
-  it('should support requesting letter hints using puzzle parameter', async () => {
-    const testEmail = `hint_puzzle_${Date.now()}@acme.org`
+  it('should support completing survey step using puzzle parameter', async () => {
+    const testEmail = `survey_puzzle_${Date.now()}@acme.org`
     const p1 = getDailyPuzzle(1)
 
-    const res = await app.request(`/api/hint?email=${encodeURIComponent(testEmail)}&puzzle=1`, {
+    await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&puzzle=1`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams().toString(),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guess: p1.actualPercent }),
+    })
+
+    const res = await app.request(`/api/survey?email=${encodeURIComponent(testEmail)}&puzzle=1`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answer: 'yes' }),
     })
 
     expect(res.status).toBe(200)
     const data = (await res.json()) as any
-    expect(data.hintsUsed).toBe(1)
-    expect(data.letterMask[0]).toBe(p1.word[0])
-    expect(data.score).toBe(850)
-    expect(data.wordLength).toBe(p1.word.length)
+    expect(data.step).toBe('result')
+    expect(data.score).toBe(100)
+    expect(data.offBy).toBe(0)
   })
 
-  it('should return leaderboard entries filtered by puzzle number', async () => {
+  it('should return leaderboard entries filtered by puzzle number after completion', async () => {
     const testEmail = `lb_puzzle_${Date.now()}@leaderboardcorp.com`
     const p1 = getDailyPuzzle(1)
 
-    // Win puzzle 1
-    const winRes = await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&puzzle=1`, {
+    await app.request(`/api/guess?email=${encodeURIComponent(testEmail)}&puzzle=1`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        'user-guess': p1.word,
-      }).toString(),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guess: p1.actualPercent }),
+    })
+    const winRes = await app.request(`/api/survey?email=${encodeURIComponent(testEmail)}&puzzle=1`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answer: 'no' }),
     })
     expect(winRes.status).toBe(200)
 
-    // Fetch leaderboard by puzzle
-    const lbRes = await app.request(`/api/leaderboard?domain=leaderboardcorp.com&puzzle=1`)
+    const lbRes = await app.request(
+      `/api/leaderboard?domain=leaderboardcorp.com&email=${encodeURIComponent(testEmail)}&puzzle=1`,
+      {
+        headers: {
+          Origin: 'https://mail.google.com',
+          'AMP-Email-Sender': 'game@inboxed.fun',
+        },
+      }
+    )
     expect(lbRes.status).toBe(200)
+    expect(lbRes.headers.get('AMP-Email-Allow-Sender')).toBe('game@inboxed.fun')
     const lbData = (await lbRes.json()) as any
-    const inLb = lbData.items?.[0]?.players?.some((e: any) => e.email === testEmail)
-    expect(inLb).toBe(true)
+    expect(lbData.isResult).toBe(true)
+    expect(lbData.domainLeaderboard?.players?.some((p: any) => p.isCurrentPlayer)).toBe(true)
+    expect(Array.isArray(lbData.globalPlayers)).toBe(true)
+    expect(typeof lbData.globalEmptyMessage).toBe('string')
+    expect(Array.isArray(lbData.domainPlayers)).toBe(true)
+    expect(lbData.domainPlayers.some((p: any) => p.isCurrentPlayer)).toBe(true)
+    expect(typeof lbData.domainEmptyMessage).toBe('string')
+    expect(lbData.hasDomainSoloNudge).toBe(true)
+    expect(lbData.domainSoloNudgeText).toContain('leaderboardcorp.com')
   })
 })
+
 
 

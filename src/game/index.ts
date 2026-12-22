@@ -1,4 +1,5 @@
-export * from './puzzles'
+export * from './percentimateQuestions'
+export * from './surveyPool'
 export * from './puzzleLogic'
 export * from './gameLogic'
 export * from './gameMessages'

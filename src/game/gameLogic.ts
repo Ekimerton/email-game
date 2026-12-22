@@ -1,11 +1,16 @@
-import { DailyPuzzle } from './puzzles'
-import { getDailyPuzzle } from './puzzleLogic'
-import { GAME_MESSAGES } from './gameMessages'
-import { extractEmailDomain, kvGet, type StorageBackend } from '../core'
-import type { LetterStatus, GameState } from '../core'
+import {
+  kvGet,
+  type DailyAssignment,
+  type LeaderboardTabData,
+  type PercentimateGameState,
+  type StorageBackend,
+  type SurveyPromptDefinition,
+} from '../core'
+import { formatShortDate } from './puzzleLogic'
+import { CROWDSOURCED_SOURCE_LABEL } from './surveyPool'
 
 export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => ({
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
     '<': '&lt;',
     '>': '&gt;',
@@ -14,223 +19,196 @@ export function escapeHtml(value: string): string {
   }[character] || character))
 }
 
-// Evaluate Wordle-style letter matches
-export function evaluateGuess(target: string, guess: string): LetterStatus[] {
-  const targetArr = target.toUpperCase().split('')
-  const guessArr = guess.toUpperCase().split('')
-  const len = targetArr.length
-  const result: LetterStatus[] = new Array(len).fill('absent')
-  const targetCounts: Record<string, number> = {}
-
-  for (let i = 0; i < len; i++) {
-    const char = targetArr[i]
-    targetCounts[char] = (targetCounts[char] || 0) + 1
+/**
+ * Parses and validates an integer percentage guess in [0, 100].
+ * Accepts numbers or clean integer strings (with optional trailing '%').
+ * Rejects decimals, negatives, > 100, non-numeric strings, and empty values.
+ */
+export function parsePercentGuess(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null
+  if (typeof raw === 'number') {
+    if (!Number.isInteger(raw) || raw < 0 || raw > 100) return null
+    return raw
   }
-
-  for (let i = 0; i < len; i++) {
-    if (guessArr[i] && guessArr[i] === targetArr[i]) {
-      result[i] = 'correct'
-      targetCounts[guessArr[i]]--
-    }
-  }
-
-  for (let i = 0; i < len; i++) {
-    if (result[i] !== 'correct') {
-      const char = guessArr[i]
-      if (char && targetCounts[char] && targetCounts[char] > 0) {
-        result[i] = 'present'
-        targetCounts[char]--
-      }
-    }
-  }
-
-  return result
+  const cleaned = String(raw).trim().replace(/%$/, '').trim()
+  if (!cleaned || !/^\d+$/.test(cleaned)) return null
+  const num = parseInt(cleaned, 10)
+  if (!Number.isInteger(num) || num < 0 || num > 100) return null
+  return num
 }
 
-// Create initial empty letter mask
-export function createInitialMask(targetWord: string): string[] {
-  return new Array(targetWord.length).fill('_')
+/**
+ * Computes Percentimate points (100 - |guess - actual|) and absolute error.
+ */
+export function calculatePercentimateScore(
+  guess: number,
+  actualPercent: number
+): { points: number; offBy: number } {
+  const safeGuess = Math.max(0, Math.min(100, Math.round(guess)))
+  const safeActual = Math.max(0, Math.min(100, Math.round(actualPercent)))
+  const offBy = Math.abs(safeGuess - safeActual)
+  const points = Math.max(0, 100 - offBy)
+  return { points, offBy }
 }
 
-// Helper to check if a guess matches any known synonym of the puzzle
-export function isPuzzleSynonym(puzzle: DailyPuzzle, guess: string): boolean {
-  if (!guess || !puzzle) return false
-  const g = guess.trim().toUpperCase()
-  if (Array.isArray(puzzle.synonyms)) {
-    if (puzzle.synonyms.some((s) => typeof s === 'string' && s.trim().toUpperCase() === g)) {
-      return true
-    }
+/**
+ * Computes CSS class indices (0..100) for the 0-100% spectrum bar without inline styles.
+ * Clamps label anchor positions to [12, 88] so edge percentages (0%, 100%) stay inside the container.
+ */
+export function computeSpectrumGeometry(guess: number, actualPercent: number): {
+  guessLabelPos: number
+  actualLabelPos: number
+  deltaStart: number
+  deltaWidth: number
+} {
+  const g = Math.max(0, Math.min(100, Math.round(guess)))
+  const a = Math.max(0, Math.min(100, Math.round(actualPercent)))
+  return {
+    guessLabelPos: Math.min(88, Math.max(12, g)),
+    actualLabelPos: Math.min(88, Math.max(12, a)),
+    deltaStart: Math.min(g, a),
+    deltaWidth: Math.abs(g - a),
   }
-  return false
 }
 
-// Calculate score based on performance (synonyms only penalize 25 pts instead of 100, letter hints penalize 150 pts)
-export function calculateScore(
-  guessCount: number,
-  hintsUsed: number,
-  synonymGuessesCount: number = 0,
-  hasWon: boolean = true
-): number {
-  const wrongGuesses = hasWon ? Math.max(0, guessCount - 1) : guessCount
-  const wrongSynonyms = Math.min(wrongGuesses, synonymGuessesCount)
-  const regularWrong = Math.max(0, wrongGuesses - wrongSynonyms)
-  const penalty = (regularWrong * 100) + (wrongSynonyms * 25) + (hintsUsed * 150)
-  return Math.max(100, 1000 - penalty)
-}
-
-
-export function getRedactedText(text: string): string {
-  if (!text) return '••••••••••••••••••••'
-  return text.replace(/[^\s]/g, '•')
+export function formatStreakLabel(streak: number): string {
+  const safe = Math.max(1, Math.floor(Number(streak) || 1))
+  return safe === 1 ? '1 day' : `${safe} days`
 }
 
 export function buildShareText(
-  state: GameState,
-  puzzle: DailyPuzzle,
+  state: PercentimateGameState,
+  assignment: DailyAssignment,
   streak?: number
 ): string {
-  const targetWord = puzzle.word.toUpperCase()
-  const symbols: string[] = []
-
-  for (const g of state.guessesHistory || []) {
-    if (g.guess.toUpperCase() === targetWord) continue
-    symbols.push(isPuzzleSynonym(puzzle, g.guess) ? '🟨' : '⬜')
-  }
-
-  const expectedWrong = Math.max(0, (state.guessCount || 0) - 1)
-  if (symbols.length < expectedWrong) {
-    const missing = expectedWrong - symbols.length
-    const knownSyns = symbols.filter(s => s === '🟨').length
-    const extraSyns = Math.min(missing, Math.max(0, (state.synonymGuessesCount || 0) - knownSyns))
-    for (let i = 0; i < extraSyns; i++) symbols.push('🟨')
-    for (let i = extraSyns; i < missing; i++) symbols.push('⬜')
-  }
-
-  const hints = Math.max(0, state.hintsUsed || 0)
-  for (let i = 0; i < hints; i++) {
-    symbols.push('💡')
-  }
-  symbols.push('🟩')
-
-  const trail = symbols.join('')
+  const offBy = state.offBy ?? 0
+  const diffText = offBy === 0 ? '🎯 Exact!' : `off by ${offBy}%`
   const streakPart = streak && streak >= 2 ? ` 🔥${streak}` : ''
-  return `Inboxed #${puzzle.id} ${trail} ${state.score}pts${streakPart} https://inboxed.fun`
+  return `Percentimate #${assignment.id} — ${state.score} pts (${diffText})${streakPart} https://inboxed.fun`
 }
 
-// Helper to build standardized state payload for AMP list / AMP form
-export function buildStatePayload(
-  state: GameState,
-  puzzle: DailyPuzzle,
-  error?: string,
-  streak?: number,
-  options?: { includeItems?: boolean; leaderboard?: any }
-) {
-  const activeRevealedCount = state.hasWon ? puzzle.definitions.length : state.revealedCount
-  const definitions = puzzle.definitions.map((def, i) => {
-    const isRevealed = i < activeRevealedCount
-    const isLatest = i === Math.max(0, activeRevealedCount - 1)
-    const isFirst = i === 0
-    return {
-      num: i + 1,
-      index: i,
-      isRevealed,
-      isLatest,
-      isFirst,
-      text: isRevealed ? def : getRedactedText(def),
-    }
-  })
-
-  const guessedWords = state.guessedWords || (state.guessesHistory || []).map(g => g.guess)
-  const winTitle = state.hasWon ? GAME_MESSAGES.winTitle(state.guessCount) : 'You killed it! 🎉'
-  const lastMessage = state.hasWon
-    ? GAME_MESSAGES.puzzleSolved(puzzle.word, state.guessCount, state.score)
-    : state.lastMessage
-  const shareText = state.hasWon
-    ? (state.shareText && state.shareText.startsWith('Inboxed #')
-        ? state.shareText
-        : buildShareText(state, puzzle, streak))
-    : (state.shareText || '')
-
-  const statePayload = {
-    revealedCount: activeRevealedCount,
-    totalDefinitions: puzzle.definitions.length,
-    definitions,
-    wordLength: puzzle.word.length,
-    letterMask: state.letterMask,
-    formattedLetterMask: state.letterMask.map((char, index) => {
-      const isRevealed = char !== '_' && char !== ''
-      return {
-        char: isRevealed ? char : '',
-        isRevealed,
-        index,
-        indexNext: index + 1,
-      }
-    }),
-    guessCount: state.guessCount,
-    hintsUsed: state.hintsUsed,
-    score: state.score,
-    hasWon: state.hasWon,
-    lastMessage,
-    winTitle,
-    shareText,
-    guessedWords,
-    guessesHistory: state.guessesHistory || [],
-    version: state.version || 0,
-    updatedAt: state.updatedAt,
-    ...(options?.leaderboard !== undefined ? { leaderboard: options.leaderboard } : {}),
-    ...(error ? { error } : {}),
-  }
-
-  return options?.includeItems === false ? statePayload : { items: [statePayload], ...statePayload }
+export function getPercentimateGameStateKey(dateStr: string, userEmail: string): string {
+  return `pct:game:${dateStr}:${userEmail.toLowerCase().trim()}`
 }
 
-// Helper to initialize or retrieve game state for a user and puzzle/date
 export async function getOrCreateGameState(
   kv: StorageBackend,
   userEmail: string,
-  dateOrPuzzle?: string | number,
-  options?: { isDev?: boolean; puzzle?: DailyPuzzle }
-): Promise<{ state: GameState; puzzle: DailyPuzzle; stateKey: string }> {
-  const puzzle = options?.puzzle || getDailyPuzzle(dateOrPuzzle, options)
-  const stateKey = `game:${puzzle.date}:${userEmail}`
+  assignment: DailyAssignment,
+  surveyPrompt: SurveyPromptDefinition
+): Promise<{ state: PercentimateGameState; stateKey: string }> {
+  const cleanEmail = userEmail.toLowerCase().trim()
+  const stateKey = getPercentimateGameStateKey(assignment.date, cleanEmail)
 
   const stored = await kvGet(kv, stateKey)
-  if (stored && (!stored.puzzleId || stored.puzzleId === puzzle.id)) {
-    if (!Array.isArray(stored.letterMask)) {
-      stored.letterMask = stored.hasWon ? puzzle.word.split('') : createInitialMask(puzzle.word)
+  if (stored && typeof stored === 'object' && (!stored.puzzleId || String(stored.puzzleId) === String(assignment.id))) {
+    const step = stored.step === 'survey' || stored.step === 'result' ? stored.step : 'estimate'
+    const normalized: PercentimateGameState = {
+      puzzleId: String(stored.puzzleId || assignment.id),
+      date: String(stored.date || assignment.date),
+      step,
+      guess: typeof stored.guess === 'number' ? stored.guess : null,
+      actualPercent: step === 'result' && typeof stored.actualPercent === 'number' ? stored.actualPercent : null,
+      offBy: step === 'result' && typeof stored.offBy === 'number' ? stored.offBy : null,
+      score: step === 'result' && typeof stored.score === 'number' ? stored.score : 0,
+      hasWon: step === 'result' || Boolean(stored.hasWon),
+      surveyId: String(stored.surveyId || surveyPrompt.surveyId),
+      surveyQuestion: String(stored.surveyQuestion || surveyPrompt.surveyQuestion),
+      surveyAnswer: stored.surveyAnswer === 'yes' || stored.surveyAnswer === 'no' ? stored.surveyAnswer : null,
+      shareText: String(stored.shareText || ''),
+      ...(stored.completedAt ? { completedAt: stored.completedAt } : {}),
+      version: typeof stored.version === 'number' ? stored.version : 0,
+      updatedAt: String(stored.updatedAt || new Date().toISOString()),
     }
-    if (!stored.guessesHistory) {
-      stored.guessesHistory = []
-    }
-    if (!stored.guessedWords) {
-      stored.guessedWords = stored.guessesHistory.map((g: any) => g.guess)
-    }
-    if (stored.synonymGuessesCount === undefined) {
-      stored.synonymGuessesCount = 0
-    }
-    if (stored.version === undefined) {
-      stored.version = 0
-    }
-    return { state: stored, puzzle, stateKey }
+    return { state: normalized, stateKey }
   }
 
-  const initialState: GameState = {
-    puzzleId: puzzle.id,
-    date: puzzle.date,
-    letterMask: createInitialMask(puzzle.word),
-    guessesHistory: [],
-    guessedWords: [],
-    guessCount: 0,
-    hintsUsed: 0,
+  const initialState: PercentimateGameState = {
+    puzzleId: assignment.id,
+    date: assignment.date,
+    step: 'estimate',
+    guess: null,
+    actualPercent: null,
+    offBy: null,
     score: 0,
     hasWon: false,
-    lastMessage: GAME_MESSAGES.initialPrompt(puzzle.word.length),
+    surveyId: surveyPrompt.surveyId,
+    surveyQuestion: surveyPrompt.surveyQuestion,
+    surveyAnswer: null,
     shareText: '',
-    revealedCount: 1,
-    synonymGuessesCount: 0,
     version: 0,
     updatedAt: new Date().toISOString(),
   }
 
-  return { state: initialState, puzzle, stateKey }
+  return { state: initialState, stateKey }
+}
+
+/**
+ * Builds the standardized state payload for AMP-list, AMP-form, and JSON consumers.
+ * Strictly strips actualPercent, offBy, score, and leaderboard rows whenever step !== 'result'.
+ */
+export function buildStatePayload(
+  state: PercentimateGameState,
+  assignment: DailyAssignment,
+  options?: {
+    error?: string
+    streak?: number
+    includeItems?: boolean
+    globalLeaderboard?: LeaderboardTabData
+    domainLeaderboard?: LeaderboardTabData
+  }
+) {
+  const isResult = state.step === 'result'
+  const isSurvey = state.step === 'survey'
+  const isEstimate = state.step === 'estimate'
+
+  const actualPercent = isResult ? (state.actualPercent ?? assignment.actualPercent) : null
+  const guess = state.guess
+  const geom = isResult && guess !== null && actualPercent !== null
+    ? computeSpectrumGeometry(guess, actualPercent)
+    : { guessLabelPos: 50, actualLabelPos: 50, deltaStart: 0, deltaWidth: 0 }
+
+  const streakVal = isResult ? Math.max(1, options?.streak ?? 1) : 0
+  const streakLabel = isResult ? formatStreakLabel(streakVal) : ''
+  const shareText = isResult
+    ? (state.shareText || buildShareText(state, assignment, streakVal))
+    : ''
+
+  const statePayload = {
+    puzzleId: assignment.id,
+    date: assignment.date,
+    shortDate: formatShortDate(assignment.date),
+    questionType: assignment.questionType,
+    question: assignment.question,
+    sourceLabel: assignment.sourceLabel,
+    sourceUrl: assignment.sourceUrl || '',
+    surveySourceLabel: CROWDSOURCED_SOURCE_LABEL,
+    step: state.step,
+    isEstimate,
+    isSurvey,
+    isResult,
+    hasWon: isResult,
+    guess,
+    actualPercent,
+    offBy: isResult ? (state.offBy ?? (guess !== null && actualPercent !== null ? Math.abs(guess - actualPercent) : 0)) : null,
+    score: isResult ? state.score : 0,
+    streak: streakVal,
+    streakLabel,
+    guessLabelPos: geom.guessLabelPos,
+    actualLabelPos: geom.actualLabelPos,
+    deltaStart: geom.deltaStart,
+    deltaWidth: geom.deltaWidth,
+    surveyId: state.surveyId,
+    surveyQuestion: state.surveyQuestion,
+    surveyAnswer: state.surveyAnswer,
+    shareText,
+    version: state.version || 0,
+    updatedAt: state.updatedAt,
+    errorMessage: options?.error || '',
+    ...(options?.error ? { error: options.error } : {}),
+    ...(isResult && options?.globalLeaderboard !== undefined ? { globalLeaderboard: options.globalLeaderboard } : {}),
+    ...(isResult && options?.domainLeaderboard !== undefined ? { domainLeaderboard: options.domainLeaderboard } : {}),
+  }
+
+  return options?.includeItems === false ? statePayload : { items: [statePayload], ...statePayload }
 }

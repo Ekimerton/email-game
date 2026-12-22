@@ -1183,26 +1183,6 @@ tr:hover td {
   border-radius: 4px;
 }
 
-.badge-theme-light {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 4px;
-}
-
-.badge-theme-dark {
-  background: rgba(99, 102, 241, 0.15);
-  color: #818cf8;
-  border: 1px solid rgba(99, 102, 241, 0.35);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 4px;
-}
-
 /* ==========================================================================
    DAILY ACTIVE USERS (NEW VS RETURNING) CHART STYLES
    ========================================================================== */

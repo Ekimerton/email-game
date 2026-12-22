@@ -1,74 +1,98 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import amphtmlValidator from 'amphtml-validator'
 import fs from 'fs'
 import path from 'path'
 import { EMAIL_HTML } from '../src/email'
+import { MEMORY_STORE } from '../src/core'
+
+import { recordSurveyVote, SURVEY_PROMPTS, MIN_SURVEY_SUBMISSIONS, CROWDSOURCED_SOURCE_LABEL } from '../src/game'
+
+async function assertValidAmpEmail(html: string, label: string) {
+  const validator = await amphtmlValidator.getInstance()
+  const result = validator.validateString(html, 'AMP4EMAIL')
+  if (result.status !== 'PASS') {
+    const errorDetails = result.errors
+      .map((e) => `[Line ${e.line}:${e.col}] ${e.message} ${e.specUrl || ''}`)
+      .join('\n')
+    expect.fail(`AMP Validation Failed for ${label}:\n${errorDetails}`)
+  }
+  expect(result.status).toBe('PASS')
+}
 
 describe('AMP HTML Validation', () => {
+  beforeEach(() => {
+    MEMORY_STORE.clear()
+  })
+
   it('should validate src/email.html as valid AMP4EMAIL', async () => {
-    const validator = await amphtmlValidator.getInstance()
     const filePath = path.join(__dirname, '../src/email.html')
     const htmlContent = fs.readFileSync(filePath, 'utf-8')
-    
-    const result = validator.validateString(htmlContent, 'AMP4EMAIL')
-    
-    if (result.status !== 'PASS') {
-      const errorDetails = result.errors
-        .map(e => `[Line ${e.line}:${e.col}] ${e.message} ${e.specUrl || ''}`)
-        .join('\n')
-      expect.fail(`AMP Validation Failed for src/email.html:\n${errorDetails}`)
-    }
-
-    expect(result.status).toBe('PASS')
+    await assertValidAmpEmail(htmlContent, 'src/email.html')
   })
 
   it('should validate EMAIL_HTML export as valid AMP4EMAIL', async () => {
-    const validator = await amphtmlValidator.getInstance()
-    const result = validator.validateString(EMAIL_HTML, 'AMP4EMAIL')
-
-    if (result.status !== 'PASS') {
-      const errorDetails = result.errors
-        .map(e => `[Line ${e.line}:${e.col}] ${e.message} ${e.specUrl || ''}`)
-        .join('\n')
-      expect.fail(`AMP Validation Failed for EMAIL_HTML export:\n${errorDetails}`)
-    }
-
-    expect(result.status).toBe('PASS')
+    await assertValidAmpEmail(EMAIL_HTML, 'EMAIL_HTML export')
   })
 
-  it('should validate rendered GET / endpoint HTML as valid AMP4EMAIL', async () => {
+  it('should validate Step 1 rendered GET /?email=... HTML as valid AMP4EMAIL', async () => {
     const { app } = await import('../src/index')
-    const res = await app.request('/?email=test@company.com&forceHttps=true')
+    const res = await app.request('/?email=amp-step1@company.com&puzzle=1&forceHttps=true')
     const renderedHtml = await res.text()
-
-    const validator = await amphtmlValidator.getInstance()
-    const result = validator.validateString(renderedHtml, 'AMP4EMAIL')
-
-    if (result.status !== 'PASS') {
-      const errorDetails = result.errors
-        .map(e => `[Line ${e.line}:${e.col}] ${e.message} ${e.specUrl || ''}`)
-        .join('\n')
-      expect.fail(`AMP Validation Failed for rendered GET / HTML:\n${errorDetails}`)
-    }
-
-    expect(result.status).toBe('PASS')
+    expect(renderedHtml).toContain('type="tel"')
+    expect(renderedHtml).toContain('pattern="[0-9]*"')
+    expect(renderedHtml).toContain('class="data-source-link"')
+    expect(renderedHtml).toContain('href="https://ir.buildabear.com/')
+    expect(renderedHtml).not.toContain('data-source-placeholder')
+    await assertValidAmpEmail(renderedHtml, 'rendered Step 1 HTML')
   })
 
-  it('should validate rendered GET / endpoint HTML with theme=dark as valid AMP4EMAIL', async () => {
+  it('should validate Step 2 (survey) rendered HTML after POST /api/guess as valid AMP4EMAIL', async () => {
     const { app } = await import('../src/index')
-    const res = await app.request('/?email=test@company.com&forceHttps=true&theme=dark')
+    await app.request('/api/guess', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'amp-step2@company.com', puzzleId: '1', guess: 34 }),
+    })
+
+    const res = await app.request('/?email=amp-step2@company.com&puzzle=1&forceHttps=true')
     const renderedHtml = await res.text()
+    expect(renderedHtml).toContain('server-step-survey')
+    expect(renderedHtml).toContain('<span id="puzzle-source-note" hidden')
+    await assertValidAmpEmail(renderedHtml, 'rendered Step 2 (survey) HTML')
+  })
 
-    const validator = await amphtmlValidator.getInstance()
-    const result = validator.validateString(renderedHtml, 'AMP4EMAIL')
+  it('should validate Step 3 (result) rendered HTML after POST /api/survey as valid AMP4EMAIL', async () => {
+    const { app } = await import('../src/index')
+    await app.request('/api/guess', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'amp-step3@company.com', puzzleId: '1', guess: 34 }),
+    })
+    await app.request('/api/survey', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'amp-step3@company.com', puzzleId: '1', answer: 'yes' }),
+    })
 
-    if (result.status !== 'PASS') {
-      const errorDetails = result.errors
-        .map(e => `[Line ${e.line}:${e.col}] ${e.message} ${e.specUrl || ''}`)
-        .join('\n')
-      expect.fail(`AMP Validation Failed for rendered dark mode GET / HTML:\n${errorDetails}`)
+    const res = await app.request('/?email=amp-step3@company.com&puzzle=1&forceHttps=true')
+    const renderedHtml = await res.text()
+    expect(renderedHtml).toContain('server-step-result')
+    expect(renderedHtml).toContain('class="data-source-link"')
+    await assertValidAmpEmail(renderedHtml, 'rendered Step 3 (result) HTML')
+  })
+
+  it('should render plain unlinked attribution for crowdsourced puzzles and pass AMP4EMAIL validation', async () => {
+    const prompt = SURVEY_PROMPTS[0]
+    for (let i = 1; i <= MIN_SURVEY_SUBMISSIONS; i++) {
+      await recordSurveyVote(undefined, prompt.surveyId, `crowd${i}@example.com`, i <= 60 ? 'yes' : 'no')
     }
 
-    expect(result.status).toBe('PASS')
+    const { app } = await import('../src/index')
+    const res = await app.request('/?email=amp-crowd@company.com&puzzle=51&forceHttps=true')
+    const renderedHtml = await res.text()
+    expect(renderedHtml).toContain(CROWDSOURCED_SOURCE_LABEL)
+    expect(renderedHtml).not.toContain('class="data-source-link"')
+    expect(renderedHtml).not.toContain('data-source-placeholder')
+    await assertValidAmpEmail(renderedHtml, 'rendered crowdsourced AMP4EMAIL HTML')
   })
 })

@@ -1,13 +1,50 @@
 import type { Hono } from 'hono'
-import { generateConfirmationToken, generateAccountToken, kvPut, withKeyLock, type Bindings, type SubscriberEntry } from '../core'
-import { getPuzzleDateForSendCron } from '../game'
+import {
+  extractEmailDomain,
+  generateAccountToken,
+  generateConfirmationToken,
+  isGeneralLeaderboardDomain,
+  kvPut,
+  withKeyLock,
+  type Bindings,
+  type SubscriberEntry,
+  type UserSettings,
+} from '../core'
+import {
+  CURATED_QUESTIONS,
+  getDateForPuzzleId,
+  getPuzzleDateForSendCron,
+  getSurveyPoolSummary,
+  MIN_SURVEY_SUBMISSIONS,
+  resetSurveyVotes,
+  resolveDailyAssignment,
+  resolvePuzzleMeta,
+  seedSurveyVotes,
+} from '../game'
 import { buildPuzzleEmailContent, renderConfirmationEmailHtml, renderInactivityWarningEmailHtml, renderInactivityUnsubscribeEmailHtml } from '../email'
-import { getUserEmail, getSubscribers, addSubscriber, unsubscribeUser, getDevTesters, addDevTester, removeDevTester, isDevTester, getDashboardStats, computeDailyActiveUsers, updateUserProfileSettings } from '../services'
+import {
+  addDevTester,
+  addSubscriber,
+  computeDailyActiveUsers,
+  getDashboardStats,
+  getDevTesters,
+  getSubscribers,
+  getUserEmail,
+  getUserSettings,
+  isDevTester,
+  removeDevTester,
+  unsubscribeUser,
+  updatePercentimateLeaderboards,
+  updateUserProfileSettings,
+  updateUserSettings,
+} from '../services'
 import {
   getDevWorkbenchHtml,
   getDevSubscribersPageHtml,
   getDevDashboardPageHtml,
+  getDevQuestionsPageHtml,
   getSignupHtml,
+  resolveLandingPuzzle,
   getConfirmationPageHtml,
   getInvalidConfirmationHtml,
   getPrivacyPolicyHtml,
@@ -31,11 +68,14 @@ export function getDevOrigin(c: any): string {
 
   if (forceHttps) return prodOrigin
   if (originParam) return originParam.replace(/\/$/, '')
-  if (isLocalHost || isDevelopment(c)) {
+  if (isLocalHost) {
     if (reqUrl.hostname === 'localhost' || reqUrl.hostname === '127.0.0.1') {
       return reqUrl.origin
     }
     return 'http://localhost:8787'
+  }
+  if (isDevelopment(c)) {
+    return reqUrl.origin
   }
   return prodOrigin
 }
@@ -46,6 +86,40 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
     const dateParam = c.req.query('date')
     const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
     return puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
+  }
+
+  const buildDevQuestionsPayload = async (c: any) => {
+    const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
+    const todayMeta = resolvePuzzleMeta(getPuzzleDateForSendCron(new Date(), cronStr), { isDev: false })
+    const curated = CURATED_QUESTIONS.map((q, idx) => ({
+      index: idx + 1,
+      id: q.id,
+      question: q.question,
+      actualPercent: q.actualPercent,
+      sourceLabel: q.sourceLabel,
+      sourceUrl: q.sourceUrl,
+      defaultPuzzleId: String(idx + 1),
+      defaultDate: getDateForPuzzleId(idx + 1, { isDev: false }),
+    }))
+    const surveys = await getSurveyPoolSummary(c.env)
+    const graduatedSurveys = surveys.filter((s) => s.graduated).length
+    const scheduledSurveys = surveys.filter((s) => Boolean(s.scheduledForPuzzleId)).length
+    const collectingSurveys = surveys.length - graduatedSurveys
+
+    return {
+      minSubmissions: MIN_SURVEY_SUBMISSIONS,
+      todayPuzzleId: todayMeta.id,
+      curated,
+      surveys,
+      counts: {
+        curated: curated.length,
+        surveys: surveys.length,
+        total: curated.length + surveys.length,
+        graduatedSurveys,
+        scheduledSurveys,
+        collectingSurveys,
+      },
+    }
   }
 
   // Development-only interactive workbench to inspect rendered game and HTML
@@ -114,7 +188,8 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
       const token = generateConfirmationToken(userEmail, authSecret)
       html = getConfirmationPageHtml(c, userEmail, token)
     } else if (page === 'signup') {
-      html = getSignupHtml(c)
+      const puzzle = await resolveLandingPuzzle(c)
+      html = getSignupHtml(c, undefined, undefined, puzzle)
     } else if (page === 'account') {
       html = getAccountPageHtml()
     } else if (page === 'fallback') {
@@ -197,6 +272,11 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
     } else if (page === 'dashboard') {
       const stats = await getDashboardStats(c.env, target)
       html = getDevDashboardPageHtml({ stats, source: 'local', prodOrigin })
+    } else if (page === 'questions') {
+      const payload = await buildDevQuestionsPayload(c)
+      const tab = c.req.query('tab')
+      const initialScope = tab === 'known' ? 'known' : tab === 'surveys' ? 'surveys' : 'all'
+      html = getDevQuestionsPageHtml({ ...payload, origin: currentOrigin, initialScope })
     } else {
       const content = await buildPuzzleEmailContent(c.env, userEmail, target, currentOrigin, authSecret)
       html = content.ampHtml
@@ -302,7 +382,8 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
     if (!isDevelopment(c)) {
       return c.text('Not Found', 404)
     }
-    return c.html(getSignupHtml(c))
+    const puzzle = await resolveLandingPuzzle(c)
+    return c.html(getSignupHtml(c, undefined, undefined, puzzle))
   })
 
   app.get('/dev/page/confirmed', async (c) => {
@@ -898,7 +979,7 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
     }
   })
 
-  // Development-only API to update user profile settings (privacy, theme, sub status, dev track)
+  // Development-only API to update user profile settings (privacy, sub status, dev track)
   app.post('/dev/api/user-settings/update', async (c) => {
     if (!isDevelopment(c)) {
       return c.text('Not Found', 404)
@@ -915,14 +996,12 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
       const updates: {
         showOnLeaderboard?: boolean
         hideEmailOnLeaderboard?: boolean
-        theme?: 'light' | 'dark'
         status?: 'active' | 'unsubscribed'
         isDev?: boolean
       } = {}
 
       if (body.showOnLeaderboard !== undefined) updates.showOnLeaderboard = Boolean(body.showOnLeaderboard)
       if (body.hideEmailOnLeaderboard !== undefined) updates.hideEmailOnLeaderboard = Boolean(body.hideEmailOnLeaderboard)
-      if (body.theme !== undefined) updates.theme = body.theme === 'dark' ? 'dark' : 'light'
       if (body.status !== undefined) updates.status = body.status === 'unsubscribed' ? 'unsubscribed' : 'active'
       if (body.isDev !== undefined) updates.isDev = Boolean(body.isDev)
 
@@ -970,4 +1049,185 @@ export function registerDevRoutes(app: Hono<{ Bindings: Bindings }>) {
       return c.json({ success: false, error: err.message || 'Failed to update user settings' }, 500)
     }
   })
+
+  // Development-only API to seed realistic Global & Domain demo leaderboard scores for Step 3 testing
+  app.post('/dev/api/seed-leaderboard', async (c) => {
+    if (!isDevelopment(c)) {
+      return c.text('Not Found', 404)
+    }
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
+      const userEmail = String(body.email || c.req.query('email') || 'player@acme.co').toLowerCase().trim()
+      const puzzleParam = body.puzzle || c.req.query('puzzle') || c.req.query('puzzleId') || c.req.query('id')
+      const dateParam = body.date || c.req.query('date')
+      const cronStr = c.env?.SEND_CRON || process.env.SEND_CRON || '0 15 * * MON-FRI'
+      const target = puzzleParam || dateParam || getPuzzleDateForSendCron(new Date(), cronStr)
+      const isDev = await isDevTester(c.env, userEmail)
+      const assignment = await resolveDailyAssignment(c.env, target, { isDev })
+
+      const userDomain = extractEmailDomain(userEmail)
+      const hasOrgDomain = !isGeneralLeaderboardDomain(userDomain)
+      const demoPlayers: Array<{ email: string; score: number; anonymous?: boolean }> = [
+        { email: hasOrgDomain ? `maya@${userDomain}` : 'maya@acme.co', score: 98 },
+        { email: 'anon-top2@demo.inboxed.fun', score: 96, anonymous: true },
+        { email: 'alex@studio.io', score: 94 },
+        { email: 'priya@north.edu', score: 92 },
+        { email: 'anon-top5@demo.inboxed.fun', score: 90, anonymous: true },
+        ...(hasOrgDomain
+          ? [
+              { email: `jordan@${userDomain}`, score: 87 },
+              { email: `sam@${userDomain}`, score: 83 },
+            ]
+          : []),
+        { email: 'taylor@startup.dev', score: 81 },
+      ]
+
+      const now = Date.now()
+      for (let i = 0; i < demoPlayers.length; i++) {
+        const p = demoPlayers[i]
+        const existing = await getUserSettings(c.env, p.email)
+        const settings: UserSettings = {
+          ...existing,
+          showOnLeaderboard: true,
+          hideEmailOnLeaderboard: Boolean(p.anonymous),
+        }
+        await updateUserSettings(c.env, settings)
+        const offBy = Math.max(0, 100 - p.score)
+        const guess = Math.max(0, Math.min(100, assignment.actualPercent - offBy))
+        await updatePercentimateLeaderboards(c.env, assignment.id, settings, {
+          email: p.email,
+          displayEmail: p.email,
+          score: p.score,
+          offBy,
+          guess,
+          wonAt: new Date(now - (demoPlayers.length - i) * 60_000).toISOString(),
+        })
+      }
+
+      return c.json({
+        success: true,
+        puzzleId: assignment.id,
+        date: assignment.date,
+        domain: hasOrgDomain ? userDomain : 'global',
+        seededCount: demoPlayers.length,
+        message: `Seeded ${demoPlayers.length} demo leaderboard entries for Puzzle #${assignment.id}!`,
+      })
+    } catch (err: any) {
+      return c.json({ success: false, error: err.message || 'Failed to seed demo leaderboard' }, 500)
+    }
+  })
+
+  // Development-only API to inspect crowdsourced survey pool counts & graduation status
+  app.get('/dev/api/surveys', async (c) => {
+    if (!isDevelopment(c)) {
+      return c.text('Not Found', 404)
+    }
+    const surveys = await getSurveyPoolSummary(c.env)
+    return c.json({
+      success: true,
+      minSubmissions: MIN_SURVEY_SUBMISSIONS,
+      surveys,
+    })
+  })
+
+  // Development-only API to boost survey responses for testing the 100-submission threshold
+  app.post('/dev/api/surveys/boost', async (c) => {
+    if (!isDevelopment(c)) {
+      return c.text('Not Found', 404)
+    }
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
+      const summaryBefore = await getSurveyPoolSummary(c.env)
+      const requestedId = typeof body.surveyId === 'string' ? body.surveyId.trim() : ''
+      const targetSurvey =
+        (requestedId ? summaryBefore.find((s) => s.surveyId === requestedId) : undefined) ||
+        summaryBefore.find((s) => !s.graduated) ||
+        summaryBefore[0]
+
+      if (!targetSurvey) {
+        return c.json({ success: false, error: 'No survey prompts available.' }, 404)
+      }
+
+      const count = Number.isFinite(Number(body.count)) ? Number(body.count) : 100
+      const yesRatio = Number.isFinite(Number(body.yesRatio)) ? Number(body.yesRatio) : 0.62
+      const survey = await seedSurveyVotes(c.env, targetSurvey.surveyId, count, yesRatio)
+      const surveys = await getSurveyPoolSummary(c.env)
+
+      return c.json({
+        success: true,
+        surveyId: survey.surveyId,
+        totalResponses: survey.totalResponses,
+        graduated: Boolean(survey.graduatedAt),
+        survey,
+        surveys,
+        message: `Added ${count} votes to "${survey.surveyId}" (${survey.totalResponses}/${MIN_SURVEY_SUBMISSIONS})`,
+      })
+    } catch (err: any) {
+      return c.json({ success: false, error: err.message || 'Failed to boost survey votes' }, 500)
+    }
+  })
+
+  // Development-only API to reset votes for a specific crowdsourced survey prompt
+  app.post('/dev/api/surveys/reset', async (c) => {
+    if (!isDevelopment(c)) {
+      return c.text('Not Found', 404)
+    }
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as Record<string, any>
+      const surveyId = String(body.surveyId || c.req.query('surveyId') || '').trim()
+      if (!surveyId) {
+        return c.json({ success: false, error: 'A valid surveyId is required.' }, 400)
+      }
+
+      const survey = await resetSurveyVotes(c.env, surveyId)
+      const surveys = await getSurveyPoolSummary(c.env)
+
+      return c.json({
+        success: true,
+        surveyId: survey.surveyId,
+        totalResponses: survey.totalResponses,
+        graduated: false,
+        survey,
+        surveys,
+        message: `Reset votes for "${survey.surveyId}" (0/${MIN_SURVEY_SUBMISSIONS})`,
+      })
+    } catch (err: any) {
+      const message = err?.message || 'Failed to reset survey votes'
+      const status = message.startsWith('Unknown survey prompt:') ? 404 : 500
+      return c.json({ success: false, error: message }, status)
+    }
+  })
+
+  // Development-only JSON endpoint returning all 100 curated + 100 survey questions and live pool counts
+  app.get('/dev/api/questions', async (c) => {
+    if (!isDevelopment(c)) {
+      return c.text('Not Found', 404)
+    }
+    const payload = await buildDevQuestionsPayload(c)
+    return c.json({
+      success: true,
+      ...payload,
+    })
+  })
+
+  // Development-only catalog pages for browsing all Known Questions & Crowdsourced Survey Prompts
+  const renderQuestionsPage = async (c: any, defaultScope: 'all' | 'known' | 'surveys' = 'all') => {
+    if (!isDevelopment(c)) {
+      return c.text('Not Found', 404)
+    }
+    const tab = c.req.query('tab')
+    const initialScope = tab === 'known' ? 'known' : tab === 'surveys' ? 'surveys' : defaultScope
+    const payload = await buildDevQuestionsPayload(c)
+    return c.html(
+      getDevQuestionsPageHtml({
+        ...payload,
+        origin: getDevOrigin(c),
+        initialScope,
+      })
+    )
+  }
+
+  app.get('/dev/questions', (c) => renderQuestionsPage(c, 'all'))
+  app.get('/dev/page/questions', (c) => renderQuestionsPage(c, 'all'))
+  app.get('/dev/surveys', (c) => renderQuestionsPage(c, 'surveys'))
 }

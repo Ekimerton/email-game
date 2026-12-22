@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Percentimate Dev — Known &amp; Survey Questions Catalog</title>
+  <link rel="stylesheet" href="./devQuestions.css">
+  <style>/* INJECT_CSS */</style>
+</head>
+<body>
+  <header class="dev-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <a href="/dev" class="brand-logo-link" aria-label="inboxed.fun Dev Workbench">
+          <img src="/logo-new.png" alt="inboxed.fun" height="28">
+        </a>
+        <span class="header-kicker">Questions &amp; Surveys</span>
+        <span class="header-origin">{{ORIGIN_TEXT}}</span>
+      </div>
+
+      <nav class="header-nav" aria-label="Dev tools navigation">
+        <a href="/dev" class="nav-link">Workbench</a>
+        <a href="/dev/dashboard" class="nav-link">Dashboard</a>
+        <a href="/" class="nav-link">Landing Page</a>
+        <a href="/signup" class="nav-link">Signup Form</a>
+        <button type="button" id="refresh-btn" class="action-btn">Refresh</button>
+        <a href="/dev/api/questions" target="_blank" rel="noopener noreferrer" class="nav-link nav-link-primary">JSON API ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="page-intro">
+      <h1 class="page-title">Percentimate Question Bank</h1>
+      <p class="page-subtitle">
+        Inspect all known research-backed percentage questions and live crowdsourced Yes/No prompts (which unlock for future puzzles at {{MIN_SUBMISSIONS}} submissions).
+      </p>
+    </div>
+
+    <section class="metrics-strip" aria-label="Question bank summary">
+      <div class="metric-cell">
+        <span class="metric-label">Known Questions</span>
+        <span class="metric-value" id="metric-known-count">{{KNOWN_COUNT}}</span>
+        <span class="metric-meta">Published stats with sources</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Survey Questions</span>
+        <span class="metric-value" id="metric-survey-count">{{SURVEY_COUNT}}</span>
+        <span class="metric-meta">Crowdsourced Yes/No bank</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Survey Status</span>
+        <span class="metric-value" id="metric-graduated-count">{{GRADUATED_COUNT}} ready</span>
+        <span class="metric-meta" id="metric-survey-breakdown">{{COLLECTING_COUNT}} collecting &middot; {{SCHEDULED_COUNT}} scheduled</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Threshold</span>
+        <span class="metric-value">{{MIN_SUBMISSIONS}} votes</span>
+        <span class="metric-meta">Today: Puzzle #{{TODAY_PUZZLE_ID}}</span>
+      </div>
+    </section>
+
+    <section class="toolbar-section" aria-label="Search and filter questions">
+      <search>
+        <form id="catalog-filter-form" class="filter-form" onsubmit="return false">
+          <div class="toolbar-top">
+            <div class="field-group search-group">
+              <label for="catalog-search" class="field-label">Search questions, IDs, or sources</label>
+              <div class="search-row">
+                <input
+                  type="search"
+                  id="catalog-search"
+                  name="q"
+                  class="search-input"
+                  placeholder="Search coffee, sleep, Pew..."
+                  spellcheck="false"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  enterkeyhint="search"
+                >
+                <button type="button" id="clear-search-btn" class="action-btn">Clear</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label" id="scope-label">Show</span>
+              <div class="scope-group" role="group" aria-labelledby="scope-label">
+                <button type="button" id="scope-all" class="scope-btn" data-scope="all" aria-pressed="{{BTN_ALL_PRESSED}}">All ({{TOTAL_COUNT}})</button>
+                <button type="button" id="scope-known" class="scope-btn" data-scope="known" aria-pressed="{{BTN_KNOWN_PRESSED}}">Known ({{KNOWN_COUNT}})</button>
+                <button type="button" id="scope-surveys" class="scope-btn" data-scope="surveys" aria-pressed="{{BTN_SURVEYS_PRESSED}}">Surveys ({{SURVEY_COUNT}})</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toolbar-bottom">
+            <div class="controls-inline">
+              <div class="select-pair">
+                <label for="known-sort" class="field-label">Known sort</label>
+                <select id="known-sort" class="filter-select">
+                  <option value="index">Default (#1&ndash;#{{KNOWN_COUNT}})</option>
+                  <option value="percent-desc">Real % High &rarr; Low</option>
+                  <option value="percent-asc">Real % Low &rarr; High</option>
+                  <option value="source">Source A &rarr; Z</option>
+                </select>
+              </div>
+
+              <div class="select-pair">
+                <label for="survey-status-filter" class="field-label">Survey status</label>
+                <select id="survey-status-filter" class="filter-select">
+                  <option value="all">All statuses</option>
+                  <option value="collecting">Collecting</option>
+                  <option value="graduated">Graduated</option>
+                  <option value="scheduled">Scheduled</option>
+                </select>
+              </div>
+
+              <div class="select-pair">
+                <label for="survey-sort" class="field-label">Survey sort</label>
+                <select id="survey-sort" class="filter-select">
+                  <option value="index">Default (S1&ndash;S{{SURVEY_COUNT}})</option>
+                  <option value="votes-desc">Most votes</option>
+                  <option value="yes-desc">Highest Yes %</option>
+                </select>
+              </div>
+            </div>
+
+            <p id="filter-status" class="filter-status" role="status" aria-live="polite">{{FILTER_STATUS_TEXT}}</p>
+          </div>
+        </form>
+      </search>
+    </section>
+
+    <section id="section-known" class="catalog-section" {{SECTION_KNOWN_HIDDEN}} aria-labelledby="known-heading">
+      <div class="section-inner">
+        <div class="section-header-row">
+          <h2 id="known-heading" class="section-heading">
+            <span class="section-kicker">Known Stats</span>
+            Curated Research Questions
+          </h2>
+          <span class="section-sub" id="known-showing-sub">Showing {{KNOWN_COUNT}} of {{KNOWN_COUNT}}</span>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="known-heading" class="table-wrapper">
+          <table id="known-table">
+            <caption id="known-table-caption">
+              Research-backed percentage estimation questions rotated across puzzle days.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Question</th>
+                <th scope="col">Real %</th>
+                <th scope="col">Source</th>
+                <th scope="col">Preview</th>
+              </tr>
+            </thead>
+            <tbody id="known-tbody">
+              {{CURATED_ROWS}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-surveys" class="catalog-section" {{SECTION_SURVEYS_HIDDEN}} aria-labelledby="surveys-heading">
+      <div class="section-inner">
+        <div class="section-header-row">
+          <h2 id="surveys-heading" class="section-heading">
+            <span class="section-kicker">Needs 100 Votes</span>
+            Crowdsourced Survey Questions
+          </h2>
+          <span class="section-sub" id="surveys-showing-sub">Showing {{SURVEY_COUNT}} of {{SURVEY_COUNT}}</span>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="surveys-heading" class="table-wrapper">
+          <table id="surveys-table">
+            <caption id="surveys-table-caption">
+              Step 2 Yes/No survey prompts collecting player votes until reaching {{MIN_SUBMISSIONS}} responses.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Survey &amp; Future Puzzle</th>
+                <th scope="col">Votes</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="surveys-tbody">
+              {{SURVEY_ROWS}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script id="questions-initial-data" type="application/json">{{INITIAL_DATA_JSON}}</script>
+  <script>
+    (() => {
+      const initialScript = document.getElementById('questions-initial-data');
+      let initialPayload = { minSubmissions: 100, todayPuzzleId: '1', curated: [], surveys: [], counts: {} };
+      try {
+        initialPayload = JSON.parse(initialScript?.textContent || '{}');
+      } catch {}
+
+      const state = {
+        data: initialPayload,
+        scope: '{{INITIAL_SCOPE}}' || 'all',
+        query: '',
+        knownSort: 'index',
+        surveyStatus: 'all',
+        surveySort: 'index',
+        busyId: '',
+      };
+
+      const searchEl = document.getElementById('catalog-search');
+      const clearBtn = document.getElementById('clear-search-btn');
+      const refreshBtn = document.getElementById('refresh-btn');
+      const knownSortEl = document.getElementById('known-sort');
+      const surveyStatusEl = document.getElementById('survey-status-filter');
+      const surveySortEl = document.getElementById('survey-sort');
+      const scopeButtons = Array.from(document.querySelectorAll('.scope-btn'));
+
+      const sectionKnown = document.getElementById('section-known');
+      const sectionSurveys = document.getElementById('section-surveys');
+      const knownTbody = document.getElementById('known-tbody');
+      const surveysTbody = document.getElementById('surveys-tbody');
+      const filterStatusEl = document.getElementById('filter-status');
+      const knownShowingEl = document.getElementById('known-showing-sub');
+      const surveysShowingEl = document.getElementById('surveys-showing-sub');
+      const toastEl = document.getElementById('toast');
+
+      const metricKnownEl = document.getElementById('metric-known-count');
+      const metricSurveyEl = document.getElementById('metric-survey-count');
+      const metricGraduatedEl = document.getElementById('metric-graduated-count');
+      const metricBreakdownEl = document.getElementById('metric-survey-breakdown');
+
+      let toastTimer;
+      const showToast = (msg) => {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.hidden = true;
+        }, 2800);
+      };
+
+      const applySectionVisibility = () => {
+        if (sectionKnown) {
+          if (state.scope === 'surveys') {
+            sectionKnown.hidden = 'until-found';
+          } else {
+            sectionKnown.removeAttribute('hidden');
+          }
+        }
+        if (sectionSurveys) {
+          if (state.scope === 'known') {
+            sectionSurveys.hidden = 'until-found';
+          } else {
+            sectionSurveys.removeAttribute('hidden');
+          }
+        }
+        scopeButtons.forEach((btn) => {
+          const active = btn.dataset.scope === state.scope;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      };
+
+      const setScope = (nextScope) => {
+        state.scope = nextScope === 'known' || nextScope === 'surveys' ? nextScope : 'all';
+        applySectionVisibility();
+        renderAll();
+      };
+
+      sectionKnown?.addEventListener('beforematch', () => setScope('all'));
+      sectionSurveys?.addEventListener('beforematch', () => setScope('all'));
+
+      const updateMetrics = () => {
+        const curated = Array.isArray(state.data.curated) ? state.data.curated : [];
+        const surveys = Array.isArray(state.data.surveys) ? state.data.surveys : [];
+        const scheduled = surveys.filter((s) => Boolean(s.scheduledForPuzzleId)).length;
+        const graduated = surveys.filter((s) => s.graduated).length;
+        const collecting = surveys.length - graduated;
+
+        if (metricKnownEl) metricKnownEl.textContent = String(curated.length);
+        if (metricSurveyEl) metricSurveyEl.textContent = String(surveys.length);
+        if (metricGraduatedEl) metricGraduatedEl.textContent = `${graduated} ready`;
+        if (metricBreakdownEl) metricBreakdownEl.textContent = `${collecting} collecting · ${scheduled} scheduled`;
+
+        const scopeAllBtn = document.getElementById('scope-all');
+        const scopeKnownBtn = document.getElementById('scope-known');
+        const scopeSurveysBtn = document.getElementById('scope-surveys');
+        if (scopeAllBtn) scopeAllBtn.textContent = `All (${curated.length + surveys.length})`;
+        if (scopeKnownBtn) scopeKnownBtn.textContent = `Known (${curated.length})`;
+        if (scopeSurveysBtn) scopeSurveysBtn.textContent = `Surveys (${surveys.length})`;
+      };
+
+      const renderKnownRows = (items) => {
+        if (!knownTbody) return;
+        const todayPuzzleId = String(state.data.todayPuzzleId || '1');
+        knownTbody.replaceChildren();
+
+        if (items.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 5;
+          td.className = 'empty-row-cell';
+          td.textContent = 'No known questions match your filter.';
+          tr.append(td);
+          knownTbody.append(tr);
+          return;
+        }
+
+        items.forEach((item) => {
+          const tr = document.createElement('tr');
+
+          const th = document.createElement('th');
+          th.scope = 'row';
+          th.append(`#${item.index}`);
+          if (String(item.defaultPuzzleId) === todayPuzzleId) {
+            const todayTag = document.createElement('span');
+            todayTag.className = 'today-label';
+            todayTag.textContent = 'Today';
+            th.append(todayTag);
+          }
+
+          const tdQ = document.createElement('td');
+          const qText = document.createElement('div');
+          qText.className = 'q-primary';
+          qText.textContent = item.question;
+          const qId = document.createElement('div');
+          qId.className = 'q-id';
+          qId.textContent = item.id;
+          tdQ.append(qText, qId);
+
+          const tdPct = document.createElement('td');
+          tdPct.className = 'pct-cell';
+          const pctRow = document.createElement('div');
+          pctRow.className = 'pct-row';
+          const pctNum = document.createElement('span');
+          pctNum.className = 'pct-num';
+          pctNum.textContent = `${item.actualPercent}%`;
+          const track = document.createElement('div');
+          track.className = 'pct-bar-track';
+          track.setAttribute('aria-hidden', 'true');
+          const fill = document.createElement('div');
+          fill.className = 'pct-bar-fill';
+          fill.style.width = `${item.actualPercent}%`;
+          track.append(fill);
+          pctRow.append(pctNum, track);
+          tdPct.append(pctRow);
+
+          const tdSrc = document.createElement('td');
+          tdSrc.className = 'source-cell';
+          if (item.sourceUrl && /^https:\/\//i.test(item.sourceUrl)) {
+            const srcLink = document.createElement('a');
+            srcLink.className = 'source-link';
+            srcLink.href = item.sourceUrl;
+            srcLink.target = '_blank';
+            srcLink.rel = 'noopener noreferrer';
+            srcLink.append(item.sourceLabel, ' ');
+            const arrow = document.createElement('span');
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '↗';
+            srcLink.append(arrow);
+            tdSrc.append(srcLink);
+          } else {
+            tdSrc.textContent = item.sourceLabel;
+          }
+
+          const tdPrev = document.createElement('td');
+          tdPrev.className = 'actions-cell';
+          const actRow = document.createElement('div');
+          actRow.className = 'action-row';
+
+          const wbLink = document.createElement('a');
+          wbLink.className = 'table-action-link';
+          wbLink.target = '_blank';
+          wbLink.rel = 'noopener noreferrer';
+          wbLink.href = `/dev?puzzle=${encodeURIComponent(item.defaultPuzzleId)}&date=${encodeURIComponent(item.defaultDate)}`;
+          wbLink.textContent = 'Workbench ↗';
+
+          const ampLink = document.createElement('a');
+          ampLink.className = 'table-action-link';
+          ampLink.target = '_blank';
+          ampLink.rel = 'noopener noreferrer';
+          ampLink.href = `/dev/render?puzzle=${encodeURIComponent(item.defaultPuzzleId)}&date=${encodeURIComponent(item.defaultDate)}&email=dev%40inboxed.fun`;
+          ampLink.textContent = 'AMP ↗';
+
+          actRow.append(wbLink, ampLink);
+          tdPrev.append(actRow);
+
+          tr.append(th, tdQ, tdPct, tdSrc, tdPrev);
+          knownTbody.append(tr);
+        });
+      };
+
+      const renderSurveyRows = (items) => {
+        if (!surveysTbody) return;
+        const minSubs = Number(state.data.minSubmissions || 100);
+        surveysTbody.replaceChildren();
+
+        if (items.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 5;
+          td.className = 'empty-row-cell';
+          td.textContent = 'No survey questions match your filter.';
+          tr.append(td);
+          surveysTbody.append(tr);
+          return;
+        }
+
+        items.forEach((item) => {
+          const tr = document.createElement('tr');
+          const sIndex = Number(item.index || 1);
+
+          const th = document.createElement('th');
+          th.scope = 'row';
+          th.textContent = `S${sIndex}`;
+
+          const tdQ = document.createElement('td');
+          const qPrimary = document.createElement('div');
+          qPrimary.className = 'q-primary';
+          qPrimary.textContent = item.surveyQuestion;
+          const qEst = document.createElement('div');
+          qEst.className = 'q-secondary';
+          qEst.textContent = `Future puzzle: ${item.estimationQuestion}`;
+          const qId = document.createElement('div');
+          qId.className = 'q-id';
+          qId.textContent = item.surveyId;
+          tdQ.append(qPrimary, qEst, qId);
+
+          const tdVotes = document.createElement('td');
+          tdVotes.className = 'votes-cell';
+          const prog = document.createElement('progress');
+          prog.className = 'votes-progress';
+          prog.max = minSubs;
+          prog.value = Math.min(minSubs, item.totalResponses);
+          const votesMeta = document.createElement('div');
+          votesMeta.className = 'votes-meta';
+          votesMeta.textContent = `${item.totalResponses} / ${minSubs}`;
+          const votesSplit = document.createElement('div');
+          votesSplit.className = 'votes-split';
+          votesSplit.textContent = item.totalResponses > 0 && item.livePercent !== null
+            ? `Yes: ${item.yesCount} · No: ${item.noCount} · ${item.livePercent}% yes`
+            : `Yes: ${item.yesCount} · No: ${item.noCount}`;
+          tdVotes.append(prog, votesMeta, votesSplit);
+
+          const tdStatus = document.createElement('td');
+          tdStatus.className = 'status-cell';
+          if (item.scheduledForPuzzleId) {
+            tdStatus.classList.add('status-scheduled');
+            const pct = typeof item.lockedActualPercent === 'number' ? item.lockedActualPercent : (item.livePercent ?? 0);
+            tdStatus.textContent = `Scheduled #${item.scheduledForPuzzleId} (${pct}%)`;
+          } else if (item.graduated) {
+            tdStatus.classList.add('status-graduated');
+            tdStatus.textContent = `Graduated (${item.livePercent ?? 0}% yes)`;
+          } else {
+            tdStatus.classList.add('status-collecting');
+            tdStatus.textContent = `Collecting (${item.remaining} left)`;
+          }
+
+          const tdAct = document.createElement('td');
+          tdAct.className = 'actions-cell';
+          const actRow = document.createElement('div');
+          actRow.className = 'action-row';
+
+          const btn10 = document.createElement('button');
+          btn10.type = 'button';
+          btn10.className = 'row-btn';
+          btn10.dataset.action = 'boost-10';
+          btn10.dataset.surveyId = item.surveyId;
+          btn10.textContent = '+10';
+          btn10.disabled = state.busyId === item.surveyId;
+
+          const btn100 = document.createElement('button');
+          btn100.type = 'button';
+          btn100.className = 'row-btn row-btn-primary';
+          btn100.dataset.action = 'boost-100';
+          btn100.dataset.surveyId = item.surveyId;
+          btn100.textContent = '+100';
+          btn100.disabled = state.busyId === item.surveyId;
+
+          const btnReset = document.createElement('button');
+          btnReset.type = 'button';
+          btnReset.className = 'row-btn row-btn-danger';
+          btnReset.dataset.action = 'reset';
+          btnReset.dataset.surveyId = item.surveyId;
+          btnReset.textContent = 'Reset';
+          btnReset.disabled = state.busyId === item.surveyId;
+
+          actRow.append(btn10, btn100, btnReset);
+          tdAct.append(actRow);
+
+          tr.append(th, tdQ, tdVotes, tdStatus, tdAct);
+          surveysTbody.append(tr);
+        });
+      };
+
+      surveysTbody?.addEventListener('click', (e) => {
+        const btn = e.target?.closest?.('button[data-action][data-survey-id]');
+        if (!btn || btn.disabled) return;
+        const surveyId = btn.dataset.surveyId;
+        const action = btn.dataset.action;
+        if (!surveyId) return;
+        if (action === 'boost-10') {
+          mutateSurvey('/dev/api/surveys/boost', { surveyId, count: 10, yesRatio: 0.62 }, surveyId);
+        } else if (action === 'boost-100') {
+          mutateSurvey('/dev/api/surveys/boost', { surveyId, count: 100, yesRatio: 0.62 }, surveyId);
+        } else if (action === 'reset') {
+          mutateSurvey('/dev/api/surveys/reset', { surveyId }, surveyId);
+        }
+      });
+
+      const renderAll = () => {
+        const q = state.query.trim().toLowerCase();
+        const curatedAll = Array.isArray(state.data.curated) ? state.data.curated : [];
+        const surveysAll = (Array.isArray(state.data.surveys) ? state.data.surveys : []).map((s, idx) => ({
+          ...s,
+          index: idx + 1,
+        }));
+
+        const filteredKnown = curatedAll
+          .filter((item) => {
+            if (!q) return true;
+            return (
+              item.id.toLowerCase().includes(q) ||
+              item.question.toLowerCase().includes(q) ||
+              item.sourceLabel.toLowerCase().includes(q) ||
+              (item.sourceUrl || '').toLowerCase().includes(q)
+            );
+          })
+          .sort((a, b) => {
+            if (state.knownSort === 'percent-desc') return b.actualPercent - a.actualPercent || a.index - b.index;
+            if (state.knownSort === 'percent-asc') return a.actualPercent - b.actualPercent || a.index - b.index;
+            if (state.knownSort === 'source') return a.sourceLabel.localeCompare(b.sourceLabel) || a.index - b.index;
+            return a.index - b.index;
+          });
+
+        const filteredSurveys = surveysAll
+          .filter((item) => {
+            if (state.surveyStatus === 'scheduled' && !item.scheduledForPuzzleId) return false;
+            if (state.surveyStatus === 'graduated' && (!item.graduated || item.scheduledForPuzzleId)) return false;
+            if (state.surveyStatus === 'collecting' && item.graduated) return false;
+            if (!q) return true;
+            return (
+              item.surveyId.toLowerCase().includes(q) ||
+              item.surveyQuestion.toLowerCase().includes(q) ||
+              item.estimationQuestion.toLowerCase().includes(q)
+            );
+          })
+          .sort((a, b) => {
+            if (state.surveySort === 'votes-desc') return b.totalResponses - a.totalResponses || a.index - b.index;
+            if (state.surveySort === 'yes-desc') return (b.livePercent ?? -1) - (a.livePercent ?? -1) || a.index - b.index;
+            return a.index - b.index;
+          });
+
+        updateMetrics();
+        renderKnownRows(filteredKnown);
+        renderSurveyRows(filteredSurveys);
+
+        if (knownShowingEl) knownShowingEl.textContent = `Showing ${filteredKnown.length} of ${curatedAll.length}`;
+        if (surveysShowingEl) surveysShowingEl.textContent = `Showing ${filteredSurveys.length} of ${surveysAll.length}`;
+
+        if (filterStatusEl) {
+          if (state.scope === 'known') {
+            filterStatusEl.textContent = `Showing ${filteredKnown.length} known questions`;
+          } else if (state.scope === 'surveys') {
+            filterStatusEl.textContent = `Showing ${filteredSurveys.length} survey questions`;
+          } else {
+            filterStatusEl.textContent = `Showing ${filteredKnown.length} known questions and ${filteredSurveys.length} survey questions`;
+          }
+        }
+      };
+
+      const fetchLatestQuestions = async (quiet = false) => {
+        if (refreshBtn) refreshBtn.disabled = true;
+        try {
+          const res = await fetch('/dev/api/questions');
+          const payload = await res.json();
+          if (payload && payload.success) {
+            state.data = payload;
+            renderAll();
+            if (!quiet) showToast('Refreshed question bank & live vote tallies');
+          }
+        } catch {
+          showToast('Could not refresh question bank');
+        } finally {
+          if (refreshBtn) refreshBtn.disabled = false;
+        }
+      };
+
+      const mutateSurvey = async (endpoint, body, surveyId) => {
+        state.busyId = surveyId;
+        renderAll();
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            showToast(data?.error || 'Could not update survey votes');
+            return;
+          }
+          showToast(data.message || `Updated ${surveyId}`);
+          await fetchLatestQuestions(true);
+        } catch {
+          showToast('Request failed');
+        } finally {
+          state.busyId = '';
+          renderAll();
+        }
+      };
+
+      searchEl?.addEventListener('input', () => {
+        state.query = searchEl.value;
+        renderAll();
+      });
+
+      clearBtn?.addEventListener('click', () => {
+        if (searchEl) searchEl.value = '';
+        state.query = '';
+        state.knownSort = 'index';
+        state.surveyStatus = 'all';
+        state.surveySort = 'index';
+        if (knownSortEl) knownSortEl.value = 'index';
+        if (surveyStatusEl) surveyStatusEl.value = 'all';
+        if (surveySortEl) surveySortEl.value = 'index';
+        renderAll();
+        searchEl?.focus();
+      });
+
+      refreshBtn?.addEventListener('click', () => fetchLatestQuestions(false));
+      knownSortEl?.addEventListener('change', () => {
+        state.knownSort = knownSortEl.value;
+        renderAll();
+      });
+      surveyStatusEl?.addEventListener('change', () => {
+        state.surveyStatus = surveyStatusEl.value;
+        renderAll();
+      });
+      surveySortEl?.addEventListener('change', () => {
+        state.surveySort = surveySortEl.value;
+        renderAll();
+      });
+      scopeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setScope(btn.dataset.scope || 'all'));
+      });
+
+      applySectionVisibility();
+      updateMetrics();
+    })();
+  </script>
+</body>
+</html>

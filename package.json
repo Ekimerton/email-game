@@ -12,8 +12,6 @@
     "test-send": "tsx scripts/sendTestEmail.ts",
     "test-send:me": "tsx scripts/sendTestEmail.ts --to=ekim0252@gmail.com",
     "reset-user-day": "tsx scripts/helpers/resetUserDay.ts",
-    "generate-puzzles": "tsx scripts/helpers/generatePuzzles.ts",
-    "backfill-synonyms": "tsx scripts/helpers/backfillSynonyms.ts",
     "unsubscribe": "tsx scripts/helpers/unsubscribeUser.ts",
     "sync": "tsx scripts/helpers/syncViews.ts",
     "sync-email": "tsx scripts/helpers/syncViews.ts"
@@ -33,6 +31,6 @@
     "tsx": "^4.19.3",
     "typescript": "^7.0.2",
     "vitest": "^4.1.10",
-    "wrangler": "^4.4.0"
+    "wrangler": "^4.173.1"
   }
 }

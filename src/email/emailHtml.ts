@@ -15,66 +15,50 @@ export const EMAIL_HTML = `<!doctype html>
         }
     </style>
     <style amp-custom>
-/* Josh Comeau's Modern CSS Reset (AMP4EMAIL Adapted) */
-        * {
+* {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
         }
 
         body {
-            line-height: 1.3;
-            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            line-height: 1.35;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
             background-color: #ffffff;
-            color: #18181b;
+            color: #111827;
             padding: 0;
             min-height: 100vh;
         }
 
-        img,
-        picture,
-        video,
-        canvas,
-        svg {
+        img {
             display: block;
             max-width: 100%;
         }
 
         input,
-        button,
-        textarea,
-        select {
+        button {
             font: inherit;
         }
 
-        p,
-        h1,
-        h2,
-        h3,
-        h4,
-        h5,
-        h6 {
-            overflow-wrap: break-word;
+        [hidden] {
+            display: none;
         }
 
         .email-wrapper {
-            position: relative;
-            z-index: 1;
             margin: 0 auto;
-            max-width: 480px;
-            padding: 0;
+            max-width: 460px;
+            padding: 10px 8px 12px 8px;
             background-color: #ffffff;
         }
 
-        /* Top Logo & Puzzle Navbar */
+        /* Header */
         .email-top {
             display: flex;
             flex-direction: row;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            margin-bottom: 16px;
-            text-align: left;
+            margin-bottom: 20px;
         }
 
         .email-logo-link {
@@ -88,434 +72,188 @@ export const EMAIL_HTML = `<!doctype html>
             flex-direction: column;
             align-items: flex-end;
             text-align: right;
-            gap: 1px;
+            gap: 2px;
             flex-shrink: 0;
-            line-height: 1.25;
+            line-height: 1.2;
         }
 
-        .puzzle-number {
-            font-size: 13px;
+        .game-brand-name {
+            font-size: 14px;
             font-weight: 800;
-            color: #18181b;
-            letter-spacing: -0.2px;
+            color: #111827;
+            letter-spacing: -0.3px;
         }
 
-        .puzzle-date {
+        .puzzle-meta {
             font-size: 11px;
             font-weight: 600;
-            color: #71717a;
+            color: #64748b;
+            font-variant-numeric: tabular-nums;
         }
 
-        .game-section {
+        /* Main Game Stage */
+        .game-stage {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
             position: relative;
-            margin: 0 auto 14px auto;
-            max-width: 480px;
+            margin-bottom: 16px;
         }
 
-        .leaderboard-section {
+        .step-panel {
+            grid-area: 1 / 1;
             position: relative;
-            margin: 16px auto 0 auto;
-            max-width: 480px;
-        }
-
-        .section-divider {
-            border: none;
-            border-top: 1px solid #e4e4e7;
-            margin: 0;
-        }
-
-        /* Top Logo Header */
-        .game-header {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 8px;
-            margin: 0 0 6px 0;
-            padding-bottom: 8px;
-            text-align: center;
-            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-        }
-
-        .logo-tiles {
-            display: inline-flex;
-            align-items: center;
-            padding: 2px 0;
-        }
-
-        .logo-tile {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 28px;
-            height: 28px;
-            background-color: #fef3c7;
-            color: #000000;
-            font-size: 15px;
-            font-weight: 800;
-            border-radius: 4px;
-            border: none;
-            text-align: center;
-            box-sizing: border-box;
-            margin-right: -4px;
-            box-shadow: 0 1px 0 #fde68a, 0 2px 3px rgba(0, 0, 0, 0.25);
-            position: relative;
-        }
-
-        .logo-tile:last-child {
-            margin-right: 0;
-        }
-
-        .logo-tile:nth-child(odd),
-        .logo-tile.tile-blue,
-        .logo-tile.rotate-neg {
-            background-color: #fef3c7;
-            transform: rotate(-8deg);
-        }
-
-        .logo-tile:nth-child(even),
-        .logo-tile.tile-red,
-        .logo-tile.rotate-pos {
-            background-color: #fef3c7;
-            transform: rotate(8deg);
-        }
-
-        .logo-badge {
-            display: inline-block;
-            color: #000000;
-            font-size: 18px;
-            font-weight: 800;
-            line-height: 28px;
-            letter-spacing: -0.5px;
-        }
-
-        /* AMP List Layout Reset */
-        amp-list {
-            display: block;
-            position: relative;
-            margin: 0;
-            padding: 0;
-        }
-
-        amp-list>[placeholder],
-        amp-list>[role="list"],
-        amp-list [role="listitem"] {
-            display: block;
-            position: relative;
-            top: 0;
-            left: 0;
+            z-index: 5;
             width: 100%;
-            height: 100%;
-            margin: 0;
-            padding: 0;
-            border: 0;
-            box-sizing: border-box;
-        }
-
-        .domain-badge-compact {
-            background: #78350f;
-            color: #ffffff;
-            padding: 2px 8px;
-            border-radius: 6px;
-            font-weight: 700;
-            font-size: 11px;
-            text-transform: lowercase;
-        }
-
-        .game-body {
-            padding: 0;
-            overflow: hidden;
-        }
-
-        /* Feedback Status Banner */
-        .message-banner {
-            font-size: 12.5px;
-            font-weight: 500;
-            text-align: center;
-            color: #52525b;
-            line-height: 1.4;
-            min-height: 18px;
-            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-            margin-top: 0;
-            margin-bottom: 10px;
-            padding: 0;
-        }
-
-        /* Definition Clue Stepper & Active Card */
-        .definitions-section {
-            border: 3px double #d4d4d8;
-            border-radius: 12px;
-            margin-bottom: 22px;
-            position: relative;
-            box-sizing: border-box;
-            background-color: #ffffff;
-            padding-top: 12px;
-        }
-
-        .definitions-header,
-        .letters-header {
+            min-width: 0;
             display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 6px;
+            flex-direction: column;
         }
 
-        .section-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: #52525b;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 4px;
+        .step-panel-inactive {
+            visibility: hidden;
+            opacity: 0;
+            z-index: 1;
+        }
+
+        .step-form {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .question-heading {
+            font-size: 21px;
+            font-weight: 800;
+            line-height: 1.26;
+            letter-spacing: -0.35px;
+            color: #111827;
             text-align: left;
-            height: 22px;
-            line-height: 22px;
+            margin-bottom: 20px;
         }
 
-        .definitions-header .section-label,
-        .letters-header .section-label {
-            margin-bottom: 0;
-            display: inline-block;
-        }
-
-        .clue-tabs-bar {
+        /* Step 1 Input */
+        .percent-input-row {
             display: flex;
-            width: max-content;
-            max-width: 100%;
-            margin: 0 auto;
+            align-items: baseline;
+            justify-content: center;
             gap: 6px;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            top: 12px;
-            background: #ffffff;
-            padding: 0 10px;
-            border-radius: 999px;
-            z-index: 2;
+            margin: auto 0;
+            padding: 10px 0 12px 0;
         }
 
-        .clue-tab-btn {
-            width: 24px;
-            height: 24px;
-            min-width: 24px;
-            border-radius: 50%;
-            padding: 0;
-            background: #f4f4f5;
+        .percent-input {
+            width: 88px;
+            padding: 4px 4px 6px 4px;
             border: none;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #71717a;
-            cursor: pointer;
-            text-align: center;
-            line-height: 24px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-family: inherit;
-        }
-
-        .clue-tab-btn.unlocked {
-            background: #f4f4f5;
-            color: #18181b;
-        }
-
-        .clue-tab-btn.locked {
-            color: #a1a1aa;
-            background: #f4f4f5;
-        }
-
-        .clue-tab-btn.active {
-            background: #fcd34d;
-            color: #000000;
-            opacity: 1;
-        }
-
-        .clue-tab-btn.locked.active {
-            background: #d4d4d8;
-            color: #18181b;
-            opacity: 1;
-        }
-
-        .active-clue-card {
-            padding: 8px 16px 6px 16px;
-            min-height: 84px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .clue-content {
-            width: 100%;
-            text-align: center;
-        }
-
-        .clue-text {
-            font-size: 16.5px;
-            font-weight: 500;
-            color: #09090b;
-            line-height: 1.42;
-            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-            text-align: center;
-        }
-
-        .clue-text.blurred {
-            color: #a1a1aa;
-            letter-spacing: 2px;
-            font-family: ui-monospace, SFMono-Regular, monospace;
-            font-size: 12px;
-            font-weight: 500;
-            text-align: center;
-        }
-
-        /* Status & Wordle Mask Tiles */
-        .revealed-letters-section,
-        .synonyms-section {
-            margin-bottom: 0;
-            position: relative;
-        }
-
-        .mask-grid {
-            display: flex;
-            gap: 5px;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-        }
-
-        .mask-tile {
-            flex: 0 1 42px;
-            width: 42px;
-            height: 42px;
-            min-width: 32px;
-            max-width: 42px;
-            border-radius: 6px;
-            padding: 0;
-            background: #ffffff;
-            border: 2px solid #d4d4d8;
-            font-size: 20px;
+            border-bottom: 1.5px solid #cbd5e1;
+            background-color: transparent;
+            color: #0b57d0;
+            font-size: 26px;
             font-weight: 800;
-            color: #18181b;
-            text-transform: uppercase;
-            line-height: 38px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            box-sizing: border-box;
-            font-family: ui-monospace, SFMono-Regular, "Roboto Mono", Menlo, Monaco, Consolas, monospace;
-        }
-
-        .mask-tile.tile-revealed {
-            background: #ffffff;
-            border-color: #a1a1aa;
-            color: #71717a;
-        }
-
-        .mask-tile.tile-typed {
-            background-color: #ffffff;
-            border: 2px solid #000000;
-            color: #000000;
-            font-weight: 800;
-            box-shadow: none;
-        }
-
-        /* Input Form Section */
-        .form-container {
-            margin-bottom: 0;
-            position: relative;
-        }
-
-        .wordle-input-wrapper {
-            position: relative;
-            margin-top: -88px;
-            margin-bottom: 12px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 5;
-        }
-
-        .hidden-guess-input {
-            width: 360px;
-            max-width: 100%;
-            height: 42px;
-            margin: 0 auto;
-            background: transparent;
-            border: none;
+            text-align: center;
             outline: none;
-            opacity: 0.001;
-            color: transparent;
-            caret-color: transparent;
-            cursor: pointer;
-            font-size: 16px;
-            display: block;
+            font-variant-numeric: tabular-nums;
         }
 
-        .action-buttons {
-            position: relative;
-            z-index: 5;
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-            height: 34px;
-            padding-bottom: 0;
+        .percent-input:focus {
+            border-bottom-color: #0b57d0;
         }
 
-        .btn {
-            border: none;
-            border-radius: 8px;
-            padding: 8px 18px;
-            font-size: 12.5px;
+        .percent-symbol {
+            font-size: 22px;
             font-weight: 700;
+            color: #111827;
+            line-height: 1;
+        }
+
+        /* Step 2 Survey Options */
+        .survey-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: auto;
+            margin-bottom: 4px;
+        }
+
+        .survey-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 13px 16px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            background-color: #f8fafc;
             cursor: pointer;
+            text-align: left;
+        }
+
+        .survey-option:hover {
+            border-color: #cbd5e1;
+        }
+
+        .survey-option.selected {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+        }
+
+        .survey-radio {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .survey-option-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        /* Error Banner */
+        .error-banner {
+            font-size: 12px;
+            font-weight: 600;
+            color: #dc2626;
             text-align: center;
-            line-height: 18px;
-            font-family: inherit;
-            white-space: nowrap;
-            height: 34px;
-            box-sizing: border-box;
+            min-height: 16px;
+            line-height: 16px;
+            margin: 4px 0 8px 0;
         }
 
-        .btn-primary {
-            background: #fcd34d;
-            color: #000000;
+        /* Primary Pill CTA Button */
+        .btn-pill {
+            display: block;
+            width: 100%;
+            height: 44px;
+            padding: 0 20px;
+            border: none;
+            border-radius: 999px;
+            background-color: #0b57d0;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 44px;
+            cursor: pointer;
         }
 
-        .btn-primary:hover {
-            background-color: #fbbf24;
+        .btn-pill:hover {
+            background-color: #0842a0;
         }
 
-        .btn-primary:active {
-            opacity: 0.9;
-        }
-
-        .btn-hint {
-            background: #e4e4e7;
-            color: #18181b;
-        }
-
-        .btn-hint:hover {
-            background-color: #d4d4d8;
-        }
-
-        .btn-hint:active {
-            opacity: 0.9;
-        }
-
-        .btn:disabled,
-        .btn[disabled],
+        .btn-pill:disabled,
         .btn-disabled {
-            opacity: 0.5;
+            opacity: 0.65;
         }
 
         .btn-text-submitting {
             display: none;
         }
 
-        form.amp-form-submitting .btn-primary {
-            opacity: 0.6;
-        }
-
-        form.amp-form-submitting .btn-hint {
-            opacity: 0.5;
+        form.amp-form-submitting .btn-pill {
+            opacity: 0.65;
         }
 
         form.amp-form-submitting .btn-text-default {
@@ -526,1075 +264,1357 @@ export const EMAIL_HTML = `<!doctype html>
             display: inline;
         }
 
-        .message-banner-retry {
-            cursor: pointer;
-            text-decoration: underline;
+        /* Step 3 Result Spectrum Bar */
+        .spectrum-wrap {
+            margin: auto 0;
+            padding: 8px 2px 14px 2px;
         }
 
-        /* Stats Bar */
-        .stats-bar {
-            display: flex;
-            justify-content: space-around;
-            background: #f4f4f5;
-            padding: 6px;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 600;
-            color: #52525b;
-            margin-bottom: 10px;
-            border: 1px solid transparent;
-        }
-
-        .stats-val {
-            color: #52525b;
-            font-weight: 800;
-        }
-
-        /* Play & Win State Containers */
-        .state-container {
+        .spectrum-labels-top,
+        .spectrum-labels-bottom {
             position: relative;
-            box-sizing: border-box;
-        }
-
-        .play-state-container {
-            position: relative;
-            z-index: 1;
-            padding-bottom: 46px;
-            box-sizing: border-box;
-        }
-
-        .win-state-container {
-            position: relative;
-            z-index: 20;
-            min-height: 128px;
-            background-color: #ffffff;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            gap: 10px;
-            box-sizing: border-box;
-        }
-
-        .win-state-container[hidden],
-        .play-state-container[hidden],
-        .form-container[hidden],
-        .how-to-play[hidden],
-        .leaderboard-items[hidden],
-        .leaderboard-lock-banner[hidden],
-        .clue-text-static[hidden],
-        .clue-text-live[hidden],
-        .leaderboard-item[hidden],
-        .leaderboard-empty[hidden],
-        .solo-domain-nudge[hidden],
-        .streak-text[hidden] {
-            display: none;
-        }
-
-        .win-score-card {
-            position: relative;
-            overflow: hidden;
-            border: none;
-            border-radius: 0;
-            background-color: transparent;
-            padding: 8px 16px 10px 16px;
-            text-align: center;
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .win-congrats-title {
-            position: relative;
-            z-index: 2;
-            font-size: 24px;
-            font-weight: 900;
-            color: #09090b;
-            line-height: 1.2;
-            letter-spacing: -0.4px;
-            margin-bottom: 10px;
-        }
-
-        .win-score-pill {
-            position: relative;
-            z-index: 2;
-            display: inline-flex;
-            align-items: baseline;
-            justify-content: center;
-            gap: 4px;
-            background-color: #fcd34d;
-            color: #000000;
-            padding: 6px 18px;
-            border-radius: 999px;
-            margin-bottom: 10px;
-        }
-
-        .win-score-number {
-            font-size: 28px;
-            font-weight: 900;
-            line-height: 1.1;
-            letter-spacing: -0.5px;
-        }
-
-        .win-score-unit {
-            font-size: 14px;
-            font-weight: 800;
-            text-transform: uppercase;
-        }
-
-        .win-score-sub {
-            position: relative;
-            z-index: 2;
-            font-size: 13px;
-            font-weight: 500;
-            color: #52525b;
-            line-height: 1.3;
-        }
-
-        /* Victory Card (Legacy) */
-        .win-card {
-            background: #18181b;
-            border: 1px solid #27272a;
-            border-radius: 10px;
-            padding: 10px 12px;
-            text-align: center;
-            margin-bottom: 8px;
-        }
-
-        .win-title {
-            font-size: 17px;
-            font-weight: 900;
-            color: #ffffff;
-            margin-bottom: 2px;
-        }
-
-        .win-score {
-            font-size: 13px;
-            color: #d4d4d8;
-            font-weight: 700;
-            margin-bottom: 6px;
-        }
-
-        .share-box {
-            background: #27272a;
-            border: 1px dashed #71717a;
-            border-radius: 6px;
-            padding: 6px 8px;
-            font-family: monospace;
-            font-size: 11px;
-            color: #f4f4f5;
-            text-align: left;
-            white-space: pre-wrap;
-            word-break: break-all;
-        }
-
-        /* Subscribe Banner Box */
-        .subscribe-banner {
-            background: #78350f;
-            border: 1px solid #92400e;
-            border-radius: 8px;
-            padding: 10px;
-            margin-bottom: 10px;
-        }
-
-        .subscribe-header {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .subscribe-icon {
-            font-size: 18px;
-            flex-shrink: 0;
-        }
-
-        .subscribe-title {
-            font-size: 12px;
-            font-weight: 800;
-            color: #ffffff;
-        }
-
-        .subscribe-desc {
-            font-size: 11px;
-            color: #fef3c7;
-            margin-top: 1px;
-            line-height: 1.2;
-        }
-
-        .btn-subscribe {
-            background: #fcd34d;
-            color: #000000;
+            height: 18px;
             width: 100%;
         }
 
-        /* Card Title */
-        .card-title {
-            font-size: 13px;
-            font-weight: 800;
-            color: #18181b;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 12px;
-            text-align: center;
+        .spectrum-labels-top {
+            margin-bottom: 4px;
         }
 
-        .leaderboard-card-title {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
+        .spectrum-labels-bottom {
+            margin-top: 4px;
         }
 
-        /* Leaderboard & How to Play */
-        .leaderboard-section .leaderboard-container {
+        .spectrum-label-you,
+        .spectrum-label-real {
+            position: absolute;
+            top: 0;
+            transform: translateX(-50%);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .spectrum-label-you {
+            color: #0b57d0;
+        }
+
+        .spectrum-label-real {
+            color: #15803d;
+        }
+
+        .spectrum-track-wrap {
             position: relative;
-            height: 222px;
-            box-sizing: border-box;
+            height: 14px;
+            width: 100%;
         }
 
-        .how-to-play,
-        .leaderboard-items {
+        .spectrum-track {
+            position: absolute;
+            top: 4px;
+            left: 0;
+            right: 0;
+            height: 6px;
+            border-radius: 999px;
+            background-color: #e2e8f0;
+        }
+
+        .spectrum-delta {
+            position: absolute;
+            top: 4px;
+            height: 6px;
+            border-radius: 999px;
+            background-color: #bfdbfe;
+            z-index: 1;
+        }
+
+        .spectrum-dot {
+            position: absolute;
+            top: 1px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-left: -6px;
+            border: 2px solid #ffffff;
+            z-index: 2;
+        }
+
+        .spectrum-dot-you {
+            background-color: #0b57d0;
+        }
+
+        .spectrum-dot-real {
+            background-color: #16a34a;
+        }
+
+        /* 3-Column Result Stats */
+        .stats-grid {
+            display: flex;
+            flex-direction: row;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 4px 0 2px 0;
+        }
+
+        .stat-col {
+            flex: 1 1 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .stat-value {
+            font-size: 19px;
+            font-weight: 800;
+            color: #111827;
+            letter-spacing: -0.3px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Reopen Hydration Overlay for Gmail Cached Emails */
+        /* Keep wrapper & amp-list at z-index: auto (no stacking context) so full-height placeholder & empty state stay BEHIND .step-panel (z-index: 5), while .hydrate-card (z-index: 20) paints cleanly ON TOP when Step 2 or Step 3 is hydrated. */
+        .state-hydrate-wrap {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+        }
+
+        .state-hydrate-list {
+            display: block;
+            width: 100%;
             height: 100%;
-            padding: 0;
-            box-sizing: border-box;
         }
 
-        .leaderboard-items {
+        .state-hydrate-list>[role="list"],
+        .state-hydrate-list [role="listitem"],
+        .hydrate-slot {
+            height: 100%;
+        }
+
+        .state-placeholder {
+            width: 100%;
+        }
+
+        .state-placeholder-q {
+            visibility: hidden;
+        }
+
+        .state-placeholder-body {
+            height: 150px;
+        }
+
+        .hydrate-empty {
+            height: 0;
+            overflow: hidden;
+        }
+
+        .hydrate-card {
+            position: relative;
+            z-index: 20;
+            background-color: #ffffff;
+            min-height: 100%;
             display: flex;
             flex-direction: column;
         }
 
-        .leaderboard-body {
-            flex: 1;
-            min-height: 0;
-            overflow-y: auto;
-            box-sizing: border-box;
+        .hydrate-survey-card {
+            padding-top: 0;
         }
 
-        .how-to-play-title,
-        .leaderboard-title {
-            font-size: 13px;
-            font-weight: 800;
-            color: #18181b;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+        .hydrate-survey-sub {
+            font-size: 13.5px;
+            color: #64748b;
+            margin: auto 0;
+            padding: 8px 0 16px 0;
+        }
+
+        .server-step-survey .hydrate-survey-card,
+        .server-step-result .hydrate-survey-card,
+        .server-step-result .hydrate-result-card {
+            display: none;
+        }
+
+        /* AMP List Normalization */
+        amp-list {
+            display: block;
+            margin: 0;
+            padding: 0;
+        }
+
+        amp-list>[role="list"],
+        amp-list [role="listitem"] {
+            display: block;
+            position: relative;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+
+        /* Section Divider */
+        .section-divider {
+            border: none;
+            border-top: 1px solid #e2e8f0;
+            margin: 0 0 18px 0;
+        }
+
+        /* Leaderboard Section */
+        .leaderboard-section {
             margin-bottom: 10px;
+        }
+
+        .leaderboard-heading {
+            font-size: 16px;
+            font-weight: 800;
+            color: #111827;
+            letter-spacing: -0.25px;
+            margin-bottom: 12px;
             text-align: left;
         }
 
-        .how-to-play-list {
+        .leaderboard-placeholder {
+            min-height: 300px;
+        }
+
+        /* Segmented Toggle Tabs */
+        .lb-tabs {
+            display: flex;
+            align-items: center;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 999px;
+            padding: 3px;
+            margin-bottom: 10px;
+        }
+
+        .lb-tab {
+            flex: 1 1 0;
+            height: 30px;
+            border: none;
+            border-radius: 999px;
+            background-color: transparent;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            line-height: 30px;
+        }
+
+        .lb-tab.active {
+            background-color: #0b57d0;
+            color: #ffffff;
+        }
+
+        .lb-tabs-ghost {
+            border-color: #e2e8f0;
+            background-color: #f9fafb;
+        }
+
+        .lb-tab-ghost {
+            flex: 1 1 0;
+            height: 28px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-align: center;
+            line-height: 28px;
+        }
+
+        .lb-tab-ghost-active {
+            background-color: #e5e7eb;
+            color: #64748b;
+        }
+
+        /* Leaderboard Rows */
+        .lb-rows {
             display: flex;
             flex-direction: column;
             gap: 7px;
         }
 
-        .how-to-play-item {
+        .lb-row {
             display: flex;
             align-items: center;
-            gap: 9px;
-            font-size: 12px;
-            line-height: 1.38;
-            color: #52525b;
-            text-align: left;
-        }
-
-        .how-to-play-item strong {
-            color: #18181b;
-            font-weight: 700;
-        }
-
-        .how-to-play-bullet {
-            width: 19px;
-            height: 19px;
-            min-width: 19px;
-            border-radius: 50%;
-            background-color: #fcd34d;
-            color: #000000;
-            font-size: 11px;
-            font-weight: 800;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-            flex-shrink: 0;
-        }
-
-        .leaderboard-blur-content {
-            opacity: 0.15;
-            filter: blur(4px);
-            max-height: 180px;
-            overflow: hidden;
-        }
-
-        .leaderboard-lock-banner {
-            position: absolute;
-            top: 50%;
-            left: 12px;
-            right: 12px;
-            transform: translateY(-50%);
-            background: rgba(255, 255, 255, 0.95);
-            border: 1px solid #71717a;
-            border-radius: 8px;
-            padding: 8px 12px;
-            color: #18181b;
-            text-align: center;
-            z-index: 10;
-        }
-
-        .leaderboard-lock-title {
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #18181b;
-            line-height: 1.35;
-            margin-bottom: 6px;
-        }
-
-        .leaderboard-lock-sub {
-            font-size: 10.5px;
-            font-weight: 500;
-            color: #71717a;
-            line-height: 1.45;
-        }
-
-        .leaderboard-lock-sub strong {
-            font-weight: 700;
-            color: #18181b;
-        }
-
-        .leaderboard-domain-tag,
-        .leaderboard-pill {
-            display: inline;
-            background: #ffffff;
-            border: 1px solid #d4d4d8;
-            border-radius: 3px;
-            padding: 0 4px 1px 4px;
-            font-size: inherit;
-            font-weight: 700;
-            color: #18181b;
-            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
-            white-space: nowrap;
-        }
-
-        .leaderboard-pill-primary {
-            background-color: #bfdbfe;
-            border-color: #93c5fd;
-            color: #000000;
-        }
-
-        .leaderboard-lock-hint {
-            font-size: 10px;
-            font-weight: 500;
-            color: #71717a;
-            margin-top: 5px;
-            line-height: 1.45;
-        }
-
-        .leaderboard-lock-link {
-            color: #18181b;
-            text-decoration: underline;
-            font-weight: 600;
-        }
-
-        .leaderboard-item {
-            display: flex;
             justify-content: space-between;
+            gap: 10px;
+            padding: 8px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background-color: #ffffff;
+            font-size: 13px;
+        }
+
+        .lb-row.current-player {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+        }
+
+        .lb-row-left {
+            display: flex;
             align-items: center;
-            padding: 4px 8px;
-            font-size: 12px;
-            border-radius: 6px;
-        }
-
-        .leaderboard-item.current-player {
-            background-color: #bfdbfe;
-        }
-
-        .leaderboard-item.current-player .player-email {
-            color: #000000;
-        }
-
-        .leaderboard-item.current-player .player-score {
-            color: #3f3f46;
-        }
-
-        .leaderboard-item.current-player .rank-number {
-            color: #3f3f46;
-        }
-
-        .leaderboard-item:last-child {
-            border-bottom: none;
-        }
-
-        .rank-number {
-            font-weight: 700;
-            width: 24px;
-            flex-shrink: 0;
-            color: #71717a;
-        }
-
-        .player-email {
-            flex: 1;
+            gap: 12px;
             min-width: 0;
+            flex: 1;
+        }
+
+        .lb-rank {
+            min-width: 18px;
+            font-weight: 700;
+            color: #64748b;
+            font-variant-numeric: tabular-nums;
+            text-align: left;
+            flex-shrink: 0;
+        }
+
+        .lb-row.current-player .lb-rank,
+        .lb-row.current-player .lb-name,
+        .lb-row.current-player .lb-score {
+            color: #0b57d0;
+            font-weight: 700;
+        }
+
+        .lb-name {
+            font-weight: 600;
+            color: #111827;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            margin-right: 8px;
-            font-weight: 600;
-            color: #18181b;
         }
 
-        .player-score {
-            font-weight: 500;
-            color: #71717a;
-            font-size: 11px;
+        .lb-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
             flex-shrink: 0;
+        }
+
+        .streak-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background-color: #fff7ed;
+            color: #ea580c;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        .lb-score {
+            font-weight: 700;
+            color: #111827;
+            font-variant-numeric: tabular-nums;
             white-space: nowrap;
         }
 
-        .streak-text {
-            background-color: #ffffff;
-            color: #ea580c;
-            padding: 1px 4px;
-            margin-right: 2px;
-            border-radius: 3px;
+        /* Ghost Leaderboard Skeleton Rows */
+        .lb-row-ghost {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background-color: #f9fafb;
+        }
+
+        .lb-rank-ghost {
+            min-width: 18px;
+            font-size: 12.5px;
             font-weight: 600;
-            line-height: 1;
+            color: #94a3b8;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .lb-you-ghost {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+
+        .skeleton-pill {
+            display: inline-block;
+            height: 10px;
+            border-radius: 999px;
+            background-color: #e5e7eb;
+        }
+
+        .sk-w-lg {
+            width: 120px;
+        }
+
+        .sk-w-md {
+            width: 96px;
+        }
+
+        .sk-w-sm {
+            width: 72px;
+        }
+
+        .sk-w-xs {
+            width: 56px;
+        }
+
+        .sk-score {
+            width: 48px;
+        }
+
+        .lb-empty-box {
+            padding: 16px 14px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            background-color: #f8fafc;
+            color: #64748b;
+            font-size: 12.5px;
+            line-height: 1.45;
+            text-align: center;
         }
 
         .solo-domain-nudge {
             margin-top: 8px;
-            padding: 6px 10px;
-            background-color: #ffffff;
-            border: 1px dashed #d4d4d8;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 600;
-            color: #52525b;
-            text-align: center;
-            line-height: 1.35;
-        }
-
-        .leaderboard-empty {
-            text-align: center;
+            padding: 8px 12px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            background-color: #f8fafc;
             color: #64748b;
-            padding: 8px;
-        }
-
-        /* Ticket Stub Divider */
-        .ticket-stub-divider {
-            display: none;
-        }
-
-        .stub-notch {
-            display: none;
-        }
-
-        .stub-dashed-line {
-            display: none;
-        }
-
-        /* Mini Tutorial (Clean inline single-line layout under logo) */
-        .mini-tutorial {
-            max-height: 40px;
-            box-sizing: border-box;
-            margin: 0;
-            padding: 4px 0;
+            font-size: 11.5px;
+            font-weight: 600;
             text-align: center;
-            font-size: 10.5px;
-            line-height: 1.3;
-            color: #52525b;
-            overflow: hidden;
         }
 
-        .mini-tutorial strong {
-            color: #18181b;
-            font-weight: 700;
+        .retry-banner {
+            padding: 16px 14px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            background-color: #f8fafc;
+            color: #64748b;
+            font-size: 12.5px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
         }
 
-        .footer {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 14px 16px;
-            padding: 18px 0 4px 0;
-            text-align: left;
-            font-size: 11.5px;
-            color: #71717a;
-            font-weight: 500;
-            line-height: 1.4;
-        }
-
-        .footer-col {
-            flex: 1 1 110px;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 4px;
-            text-align: left;
-        }
-
-        .footer-col-title {
-            font-size: 10.5px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #18181b;
-            margin-bottom: 2px;
-            text-align: left;
-        }
-
-        .account-link {
-            color: #52525b;
-            text-decoration: none;
-            display: inline-block;
-            font-size: 11.5px;
-            font-weight: 500;
-            line-height: 1.45;
-            text-align: left;
-        }
-
-        .account-link:hover {
-            color: #18181b;
-            text-decoration: underline;
-        }
-
-        /* Updates & Patch Notes Top Card */
+        /* Updates & Patch Notes Strip */
         .news-ticker-container {
             width: 100%;
-            margin: 0 0 16px 0;
+            margin: 14px 0 0 0;
             padding: 0;
             box-sizing: border-box;
             flex-shrink: 0;
         }
 
         .news-ticker-box {
-            display: block;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
             width: 100%;
-            padding: 12px 14px;
-            background-color: #f0f7ff;
-            border: 1px solid #bfdbfe;
-            border-radius: 12px;
+            padding: 9px 0;
+            background-color: transparent;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            border-left: none;
+            border-right: none;
+            border-radius: 0;
             text-align: left;
-            text-decoration: none;
-            color: #18181b;
             box-sizing: border-box;
         }
 
-        .news-ticker-badge {
-            display: block;
-            color: #1d4ed8;
-            font-size: 10.5px;
+        .news-ticker-content {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            overflow: hidden;
+            text-align: left;
+        }
+
+        .news-ticker-label {
+            color: #0b57d0;
+            font-size: 10px;
             font-weight: 800;
-            letter-spacing: 0.6px;
+            letter-spacing: 0.4px;
             text-transform: uppercase;
-            line-height: 1.2;
-            margin-bottom: 4px;
+            line-height: 1.3;
+            flex-shrink: 0;
             white-space: nowrap;
         }
 
-        .news-ticker-title {
-            display: block;
-            color: #09090b;
-            font-weight: 700;
-            font-size: 14px;
-            line-height: 1.3;
-            letter-spacing: -0.15px;
-            margin-bottom: 4px;
-        }
-
-        .news-ticker-body {
-            display: block;
-            color: #52525b;
-            font-weight: 400;
-            font-size: 12.5px;
-            line-height: 1.45;
-            margin: 0;
-        }
-
-        .news-ticker-body strong {
-            color: #18181b;
+        .news-ticker-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #111827;
             font-weight: 600;
+            font-size: 11px;
+            line-height: 1.3;
         }
 
         .news-ticker-link {
-            display: inline-block;
-            margin-top: 7px;
-            color: #1d4ed8;
-            font-size: 12px;
-            font-weight: 700;
-            line-height: 1.2;
-            text-decoration: none;
+            color: #0b57d0;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.3;
+            text-decoration: underline;
             white-space: nowrap;
+            flex-shrink: 0;
         }
 
-        .news-ticker-box:hover .news-ticker-link {
+        .news-ticker-link:hover {
+            color: #0842a0;
+        }
+
+        /* Footer & Source Attribution */
+        .footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 6px 0 12px 0;
+            text-align: left;
+        }
+
+        .footer-col {
+            flex: 1 1 130px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 5px;
+        }
+
+        .footer-col-title {
+            font-size: 11px;
+            font-weight: 800;
+            color: #111827;
+            margin-bottom: 2px;
+        }
+
+        .account-link {
+            color: #64748b;
+            text-decoration: none;
+            font-size: 11.5px;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .account-link:hover {
+            color: #111827;
             text-decoration: underline;
         }
+
+        .data-source-note {
+            margin-top: 6px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 500;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .data-source-link {
+            color: #94a3b8;
+            text-decoration: underline;
+        }
+
+        .data-source-link:hover {
+            color: #0b57d0;
+        }
+
+        .p-0{left:0%}
+.p-1{left:1%}
+.p-2{left:2%}
+.p-3{left:3%}
+.p-4{left:4%}
+.p-5{left:5%}
+.p-6{left:6%}
+.p-7{left:7%}
+.p-8{left:8%}
+.p-9{left:9%}
+.p-10{left:10%}
+.p-11{left:11%}
+.p-12{left:12%}
+.p-13{left:13%}
+.p-14{left:14%}
+.p-15{left:15%}
+.p-16{left:16%}
+.p-17{left:17%}
+.p-18{left:18%}
+.p-19{left:19%}
+.p-20{left:20%}
+.p-21{left:21%}
+.p-22{left:22%}
+.p-23{left:23%}
+.p-24{left:24%}
+.p-25{left:25%}
+.p-26{left:26%}
+.p-27{left:27%}
+.p-28{left:28%}
+.p-29{left:29%}
+.p-30{left:30%}
+.p-31{left:31%}
+.p-32{left:32%}
+.p-33{left:33%}
+.p-34{left:34%}
+.p-35{left:35%}
+.p-36{left:36%}
+.p-37{left:37%}
+.p-38{left:38%}
+.p-39{left:39%}
+.p-40{left:40%}
+.p-41{left:41%}
+.p-42{left:42%}
+.p-43{left:43%}
+.p-44{left:44%}
+.p-45{left:45%}
+.p-46{left:46%}
+.p-47{left:47%}
+.p-48{left:48%}
+.p-49{left:49%}
+.p-50{left:50%}
+.p-51{left:51%}
+.p-52{left:52%}
+.p-53{left:53%}
+.p-54{left:54%}
+.p-55{left:55%}
+.p-56{left:56%}
+.p-57{left:57%}
+.p-58{left:58%}
+.p-59{left:59%}
+.p-60{left:60%}
+.p-61{left:61%}
+.p-62{left:62%}
+.p-63{left:63%}
+.p-64{left:64%}
+.p-65{left:65%}
+.p-66{left:66%}
+.p-67{left:67%}
+.p-68{left:68%}
+.p-69{left:69%}
+.p-70{left:70%}
+.p-71{left:71%}
+.p-72{left:72%}
+.p-73{left:73%}
+.p-74{left:74%}
+.p-75{left:75%}
+.p-76{left:76%}
+.p-77{left:77%}
+.p-78{left:78%}
+.p-79{left:79%}
+.p-80{left:80%}
+.p-81{left:81%}
+.p-82{left:82%}
+.p-83{left:83%}
+.p-84{left:84%}
+.p-85{left:85%}
+.p-86{left:86%}
+.p-87{left:87%}
+.p-88{left:88%}
+.p-89{left:89%}
+.p-90{left:90%}
+.p-91{left:91%}
+.p-92{left:92%}
+.p-93{left:93%}
+.p-94{left:94%}
+.p-95{left:95%}
+.p-96{left:96%}
+.p-97{left:97%}
+.p-98{left:98%}
+.p-99{left:99%}
+.p-100{left:100%}
+.w-0{width:0%}
+.w-1{width:1%}
+.w-2{width:2%}
+.w-3{width:3%}
+.w-4{width:4%}
+.w-5{width:5%}
+.w-6{width:6%}
+.w-7{width:7%}
+.w-8{width:8%}
+.w-9{width:9%}
+.w-10{width:10%}
+.w-11{width:11%}
+.w-12{width:12%}
+.w-13{width:13%}
+.w-14{width:14%}
+.w-15{width:15%}
+.w-16{width:16%}
+.w-17{width:17%}
+.w-18{width:18%}
+.w-19{width:19%}
+.w-20{width:20%}
+.w-21{width:21%}
+.w-22{width:22%}
+.w-23{width:23%}
+.w-24{width:24%}
+.w-25{width:25%}
+.w-26{width:26%}
+.w-27{width:27%}
+.w-28{width:28%}
+.w-29{width:29%}
+.w-30{width:30%}
+.w-31{width:31%}
+.w-32{width:32%}
+.w-33{width:33%}
+.w-34{width:34%}
+.w-35{width:35%}
+.w-36{width:36%}
+.w-37{width:37%}
+.w-38{width:38%}
+.w-39{width:39%}
+.w-40{width:40%}
+.w-41{width:41%}
+.w-42{width:42%}
+.w-43{width:43%}
+.w-44{width:44%}
+.w-45{width:45%}
+.w-46{width:46%}
+.w-47{width:47%}
+.w-48{width:48%}
+.w-49{width:49%}
+.w-50{width:50%}
+.w-51{width:51%}
+.w-52{width:52%}
+.w-53{width:53%}
+.w-54{width:54%}
+.w-55{width:55%}
+.w-56{width:56%}
+.w-57{width:57%}
+.w-58{width:58%}
+.w-59{width:59%}
+.w-60{width:60%}
+.w-61{width:61%}
+.w-62{width:62%}
+.w-63{width:63%}
+.w-64{width:64%}
+.w-65{width:65%}
+.w-66{width:66%}
+.w-67{width:67%}
+.w-68{width:68%}
+.w-69{width:69%}
+.w-70{width:70%}
+.w-71{width:71%}
+.w-72{width:72%}
+.w-73{width:73%}
+.w-74{width:74%}
+.w-75{width:75%}
+.w-76{width:76%}
+.w-77{width:77%}
+.w-78{width:78%}
+.w-79{width:79%}
+.w-80{width:80%}
+.w-81{width:81%}
+.w-82{width:82%}
+.w-83{width:83%}
+.w-84{width:84%}
+.w-85{width:85%}
+.w-86{width:86%}
+.w-87{width:87%}
+.w-88{width:88%}
+.w-89{width:89%}
+.w-90{width:90%}
+.w-91{width:91%}
+.w-92{width:92%}
+.w-93{width:93%}
+.w-94{width:94%}
+.w-95{width:95%}
+.w-96{width:96%}
+.w-97{width:97%}
+.w-98{width:98%}
+.w-99{width:99%}
+.w-100{width:100%}
     </style>
 </head>
 
-<body>
+<body class="SERVER_STEP_CLASS_PLACEHOLDER">
     <div class="email-wrapper">
-        <!-- Top Logo & Puzzle Navbar -->
+        <!-- Top Header -->
         <div class="email-top">
             <a href="https://inboxed.fun" class="email-logo-link" target="_blank" aria-label="inboxed.fun">
-                <amp-img src="https://inboxed.fun/logo-new.png" width="120" height="42" layout="fixed" alt="inboxed.fun" data-hero noloading></amp-img>
+                <amp-img src="https://inboxed.fun/logo-new.png" width="108" height="38" layout="fixed" alt="inboxed.fun" data-hero noloading></amp-img>
             </a>
             <div class="puzzle-subhead">
-                <span class="puzzle-number">Puzzle #USER_PUZZLE_ID_PLACEHOLDER</span>
-                <span class="puzzle-date">Aug 5, 2026</span>
+                <span class="game-brand-name">Percentimate</span>
+                <span class="puzzle-meta">#USER_PUZZLE_ID_PLACEHOLDER &middot; SHORT_DATE_PLACEHOLDER</span>
             </div>
         </div>
 
-        <!-- Top Update Announcement Card -->
-        <div class="news-ticker-container">
-            <a href="https://inboxed.fun/updates" class="news-ticker-box" target="_blank" aria-label="Update: Switching to a new game: Percentimate">
-                <span class="news-ticker-badge">Update</span>
-                <span class="news-ticker-title">Switching to a new game: Percentimate</span>
-                <span class="news-ticker-body">Starting <strong>Tuesday, Dec 22 at 9:00 AM PST</strong>, I&rsquo;m switching to a daily percentage-guessing game.</span>
-                <span class="news-ticker-link">Read more &#8594;</span>
-            </a>
-        </div>
-
-        <!--
-        <h4 class="game-header" aria-label="Inboxed">
-            <span class="logo-tiles">
-                <span class="logo-tile rotate-neg tile-blue">I</span>
-                <span class="logo-tile rotate-pos tile-red">N</span>
-                <span class="logo-tile rotate-neg tile-blue">B</span>
-                <span class="logo-tile rotate-pos tile-red">O</span>
-                <span class="logo-tile rotate-neg tile-blue">X</span>
-                <span class="logo-tile rotate-pos tile-red">E</span>
-                <span class="logo-tile rotate-neg tile-blue">D</span>
-            </span>
-        </h4>
-        -->
-
-        <!-- Dynamic State Store for interactive binding & hiding form on win -->
+        <!-- AMP Reactive States -->
         <amp-state id="gameState">
             <script type="application/json">
                 {
-                    "hasWon": false,
+                    "puzzleId": "USER_PUZZLE_ID_PLACEHOLDER",
+                    "date": "USER_DATE_PLACEHOLDER",
+                    "step": "estimate",
+                    "guess": null,
+                    "actualPercent": null,
+                    "offBy": null,
                     "score": 0,
-                    "winTitle": "",
-                    "shareText": "",
-                    "wordLength": 7,
+                    "hasWon": false,
+                    "streak": 0,
+                    "streakLabel": "1 day",
+                    "guessLabelPos": 50,
+                    "actualLabelPos": 50,
+                    "deltaStart": 0,
+                    "deltaWidth": 0,
+                    "surveyId": "SURVEY_ID_PLACEHOLDER",
+                    "surveyQuestion": "SURVEY_QUESTION_PLACEHOLDER",
+                    "sourceLabel": "DATA_SOURCE_PLACEHOLDER",
+                    "sourceUrl": "DATA_SOURCE_URL_PLACEHOLDER",
+                    "errorMessage": "",
                     "version": 0
                 }
             </script>
         </amp-state>
 
-        <!-- Form Submission State to prevent concurrent double-submits / hint clicks -->
+        <amp-state id="guessInput">
+            <script type="application/json">
+                { "value": "" }
+            </script>
+        </amp-state>
+
+        <amp-state id="surveyInput">
+            <script type="application/json">
+                { "answer": "" }
+            </script>
+        </amp-state>
+
         <amp-state id="uiState">
             <script type="application/json">
-                {
-                    "submitting": false
-                }
+                { "submitting": false, "interacted": false, "liveCompleted": false }
             </script>
         </amp-state>
 
-        <!-- Active Clue Selection State -->
-        <amp-state id="clueView">
+        <amp-state id="lbTab">
             <script type="application/json">
-                {}
+                { "active": "global" }
             </script>
         </amp-state>
 
-        <!-- Live Typed Word State for Real-Time Wordle Tile Rendering -->
-        <amp-state id="typed">
-            <script type="application/json">
-                {
-                    "word": ""
-                }
-            </script>
-        </amp-state>
+        <!-- Main Game Stage (Forms kept strictly outside amp-list for Gmail sanitizer compliance) -->
+        <div class="game-stage">
+            <!-- Step 1: Daily Percentage Estimate -->
+            <div id="step1-panel" class="step-panel" [class]="gameState.step == 'estimate' ? 'step-panel' : 'step-panel step-panel-inactive'">
+                <h1 class="question-heading">QUESTION_PLACEHOLDER</h1>
 
+                <form id="guess-form" class="step-form" method="POST"
+                    action-xhr="https://inboxed.fun/api/guess?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER&domain=USER_DOMAIN_PLACEHOLDER"
+                    on="submit:AMP.setState({ uiState: { submitting: true }, gameState: { errorMessage: '' } });
+                        submit-success:AMP.setState({ gameState: event.response, uiState: { submitting: false, interacted: true } });
+                        submit-error:AMP.setState({ gameState: { errorMessage: (event.response && (event.response.errorMessage || event.response.error)) ? (event.response.errorMessage || event.response.error) : 'Enter a whole number between 0 and 100.' }, uiState: { submitting: false } })">
 
-        <!-- 1. Main Game (State 1: Active Game | State 2: Congrats + Score + Share Card) -->
-        <div class="game-section">
-            <div class="game-body">
-                <!-- Dynamic State Section - fetched fresh on every email open -->
-                <amp-list id="stateList" layout="container" diffable
+                    <input type="hidden" name="email" value="USER_EMAIL_PLACEHOLDER">
+                    <input type="hidden" name="date" value="USER_DATE_PLACEHOLDER">
+                    <input type="hidden" name="puzzle" value="USER_PUZZLE_ID_PLACEHOLDER">
+                    <input type="hidden" name="domain" value="USER_DOMAIN_PLACEHOLDER">
+
+                    <div class="percent-input-row">
+                        <input type="tel" id="guess-input" name="guess" class="percent-input"
+                            pattern="[0-9]*" maxlength="3" required autocomplete="off"
+                            title="Enter a whole number between 0 and 100"
+                            aria-label="Your percentage estimate from 0 to 100"
+                            on="input-throttled:AMP.setState({ guessInput: { value: event.value } })">
+                        <span class="percent-symbol" aria-hidden="true">%</span>
+                    </div>
+
+                    <div class="error-banner" [text]="gameState.errorMessage || ''"></div>
+
+                    <button type="submit" class="btn-pill"
+                        [disabled]="uiState.submitting"
+                        [class]="'btn-pill' + (uiState.submitting ? ' btn-disabled' : '')">
+                        <span class="btn-text-default"
+                            [text]="(guessInput.value != '' && guessInput.value != null) ? ('Lock in ' + guessInput.value + '%') : 'Lock in guess'">Lock in guess</span>
+                        <span class="btn-text-submitting">Locking in...</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Step 2: Survey Question for Later -->
+            <div id="step2-panel" class="step-panel step-panel-inactive" [class]="gameState.step == 'survey' ? 'step-panel' : 'step-panel step-panel-inactive'">
+                <h1 class="question-heading" [text]="gameState.surveyQuestion || 'SURVEY_QUESTION_PLACEHOLDER'">SURVEY_QUESTION_PLACEHOLDER</h1>
+
+                <form id="survey-form" class="step-form" method="POST"
+                    action-xhr="https://inboxed.fun/api/survey?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER&domain=USER_DOMAIN_PLACEHOLDER"
+                    on="submit:AMP.setState({ uiState: { submitting: true }, gameState: { errorMessage: '' } });
+                        submit-success:AMP.setState({ gameState: event.response, uiState: { submitting: false, interacted: true, liveCompleted: true } });
+                        submit-error:AMP.setState({ gameState: { errorMessage: (event.response && (event.response.errorMessage || event.response.error)) ? (event.response.errorMessage || event.response.error) : 'Please choose Yes or No to see your results.' }, uiState: { submitting: false } })">
+
+                    <input type="hidden" name="email" value="USER_EMAIL_PLACEHOLDER">
+                    <input type="hidden" name="date" value="USER_DATE_PLACEHOLDER">
+                    <input type="hidden" name="puzzle" value="USER_PUZZLE_ID_PLACEHOLDER">
+                    <input type="hidden" name="domain" value="USER_DOMAIN_PLACEHOLDER">
+                    <input type="hidden" name="surveyId" value="SURVEY_ID_PLACEHOLDER" [value]="gameState.surveyId || 'SURVEY_ID_PLACEHOLDER'">
+
+                    <div class="survey-options" role="radiogroup" aria-label="Survey answer">
+                        <label class="survey-option" [class]="'survey-option' + (surveyInput.answer == 'yes' ? ' selected' : '')">
+                            <input type="radio" name="survey-answer" value="yes" class="survey-radio" required
+                                on="change:AMP.setState({ surveyInput: { answer: 'yes' } })">
+                            <span class="survey-option-label">Yes</span>
+                        </label>
+                        <label class="survey-option" [class]="'survey-option' + (surveyInput.answer == 'no' ? ' selected' : '')">
+                            <input type="radio" name="survey-answer" value="no" class="survey-radio" required
+                                on="change:AMP.setState({ surveyInput: { answer: 'no' } })">
+                            <span class="survey-option-label">No</span>
+                        </label>
+                    </div>
+
+                    <div class="error-banner" [text]="gameState.errorMessage || ''"></div>
+
+                    <button type="submit" class="btn-pill"
+                        [disabled]="uiState.submitting"
+                        [class]="'btn-pill' + (uiState.submitting ? ' btn-disabled' : '')">
+                        <span class="btn-text-default">Submit &amp; See Results</span>
+                        <span class="btn-text-submitting">Submitting...</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Step 3: Live Results & Spectrum Bar -->
+            <div id="step3-live-panel" class="step-panel step-panel-inactive" [class]="gameState.step == 'result' ? 'step-panel' : 'step-panel step-panel-inactive'">
+                <h1 class="question-heading">QUESTION_PLACEHOLDER</h1>
+
+                <div class="spectrum-wrap">
+                    <div class="spectrum-labels-top">
+                        <span class="spectrum-label-you STEP3_GUESS_LABEL_CLASS"
+                            [class]="'spectrum-label-you p-' + (gameState.guessLabelPos != null ? gameState.guessLabelPos : 50)"
+                            [text]="'You ' + (gameState.guess != null ? gameState.guess : 0) + '%'">STEP3_YOU_LABEL</span>
+                    </div>
+                    <div class="spectrum-track-wrap">
+                        <div class="spectrum-track"></div>
+                        <div class="spectrum-delta STEP3_DELTA_CLASS"
+                            [class]="'spectrum-delta p-' + (gameState.deltaStart != null ? gameState.deltaStart : 0) + ' w-' + (gameState.deltaWidth != null ? gameState.deltaWidth : 0)"></div>
+                        <div class="spectrum-dot spectrum-dot-you STEP3_GUESS_DOT_CLASS"
+                            [class]="'spectrum-dot spectrum-dot-you p-' + (gameState.guess != null ? gameState.guess : 50)"></div>
+                        <div class="spectrum-dot spectrum-dot-real STEP3_REAL_DOT_CLASS"
+                            [class]="'spectrum-dot spectrum-dot-real p-' + (gameState.actualPercent != null ? gameState.actualPercent : 50)"></div>
+                    </div>
+                    <div class="spectrum-labels-bottom">
+                        <span class="spectrum-label-real STEP3_REAL_LABEL_CLASS"
+                            [class]="'spectrum-label-real p-' + (gameState.actualLabelPos != null ? gameState.actualLabelPos : 50)"
+                            [text]="'Real ' + (gameState.actualPercent != null ? gameState.actualPercent : 0) + '%'">STEP3_REAL_LABEL</span>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-col">
+                        <span class="stat-label">Points</span>
+                        <span class="stat-value" [text]="(gameState.score != null ? gameState.score : 0) + ' pts'">STEP3_POINTS</span>
+                    </div>
+                    <div class="stat-col">
+                        <span class="stat-label">Off by</span>
+                        <span class="stat-value" [text]="(gameState.offBy != null ? gameState.offBy : 0) + '%'">STEP3_OFFBY</span>
+                    </div>
+                    <div class="stat-col">
+                        <span class="stat-label">Streak</span>
+                        <span class="stat-value" [text]="gameState.streakLabel || '1 day'">STEP3_STREAK</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reopen Hydration List (reflects Step 2 or Step 3 when a previously sent email is reopened) -->
+            <div class="state-hydrate-wrap" [hidden]="uiState.interacted">
+                <amp-list id="stateList" class="state-hydrate-list" layout="container" binding="refresh" diffable
                     src="https://inboxed.fun/api/state?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER">
                     <template type="amp-mustache">
-                        <div class="state-container">
-                            {{#hasWon}}
-                            <div class="win-state-container">
-                                <div class="win-score-card">
-                                    <div class="win-congrats-title" [text]="gameState.winTitle || '{{winTitle}}'">{{winTitle}}</div>
-                                    <div class="win-score-pill">
-                                        <span class="win-score-number">{{score}}</span>
-                                        <span class="win-score-unit">pts</span>
+                        <div class="hydrate-slot">
+                            {{#isEstimate}}
+                            <div class="hydrate-empty"></div>
+                            {{/isEstimate}}
+                            {{#isSurvey}}
+                            <div class="hydrate-card hydrate-survey-card">
+                                <h1 class="question-heading">{{question}}</h1>
+                                <p class="hydrate-survey-sub">You locked in <strong>{{guess}}%</strong>! Answer one quick survey question to reveal your results.</p>
+                                <button type="button" class="btn-pill"
+                                    on="tap:AMP.setState({ gameState: { step: 'survey', errorMessage: '' }, uiState: { interacted: true } })">
+                                    Continue to Survey
+                                </button>
+                            </div>
+                            {{/isSurvey}}
+                            {{#isResult}}
+                            <div class="hydrate-card hydrate-result-card">
+                                <h1 class="question-heading">{{question}}</h1>
+                                <div class="spectrum-wrap">
+                                    <div class="spectrum-labels-top">
+                                        <span class="spectrum-label-you p-{{guessLabelPos}}">You {{guess}}%</span>
                                     </div>
-                                    <div class="win-score-sub">{{lastMessage}}</div>
+                                    <div class="spectrum-track-wrap">
+                                        <div class="spectrum-track"></div>
+                                        <div class="spectrum-delta p-{{deltaStart}} w-{{deltaWidth}}"></div>
+                                        <div class="spectrum-dot spectrum-dot-you p-{{guess}}"></div>
+                                        <div class="spectrum-dot spectrum-dot-real p-{{actualPercent}}"></div>
+                                    </div>
+                                    <div class="spectrum-labels-bottom">
+                                        <span class="spectrum-label-real p-{{actualLabelPos}}">Real {{actualPercent}}%</span>
+                                    </div>
+                                </div>
+                                <div class="stats-grid">
+                                    <div class="stat-col">
+                                        <span class="stat-label">Points</span>
+                                        <span class="stat-value">{{score}} pts</span>
+                                    </div>
+                                    <div class="stat-col">
+                                        <span class="stat-label">Off by</span>
+                                        <span class="stat-value">{{offBy}}%</span>
+                                    </div>
+                                    <div class="stat-col">
+                                        <span class="stat-label">Streak</span>
+                                        <span class="stat-value">{{streakLabel}}</span>
+                                    </div>
                                 </div>
                             </div>
-                            {{/hasWon}}
-                            {{^hasWon}}
-                            <div class="win-state-container" hidden [hidden]="!gameState.hasWon">
-                                <div class="win-score-card">
-                                    <div class="win-congrats-title" [text]="gameState.winTitle || (gameState.guessCount > 4 ? 'Close one! 😅' : (gameState.guessCount > 2 ? 'Nicely done! 👏' : 'You killed it! 🎉'))">{{winTitle}}</div>
-                                    <div class="win-score-pill">
-                                        <span class="win-score-number" [text]="gameState.score || '{{score}}'">{{score}}</span>
-                                        <span class="win-score-unit">pts</span>
-                                    </div>
-                                    <div class="win-score-sub" [text]="gameState.lastMessage || '{{lastMessage}}'">{{lastMessage}}</div>
-                                </div>
-                            </div>
-                            <div class="play-state-container" [hidden]="gameState.hasWon">
-                                <div class="definitions-section">
-                                    <div class="active-clue-card">
-                                        {{#definitions}}
-                                        <div class="clue-content"
-                                            [hidden]="(clueView.activeClue || {{revealedCount}}) != {{num}}">
-                                            <div class="clue-text {{^isRevealed}}blurred{{/isRevealed}}"
-                                                [class]="'clue-text' + ((gameState.revealedCount || {{revealedCount}}) >= {{num}} ? '' : ' blurred')">
-                                                <span class="clue-text-static" [hidden]="gameState.definitions != null">{{text}}</span>
-                                                <span class="clue-text-live" hidden [hidden]="gameState.definitions == null" [text]="(gameState.definitions && gameState.definitions[{{index}}]) ? gameState.definitions[{{index}}].text : ''"></span>
-                                            </div>
-                                        </div>
-                                        {{/definitions}}
-                                    </div>
-                                    <div class="clue-tabs-bar">
-                                        {{#definitions}}
-                                        <button type="button"
-                                            class="clue-tab-btn {{#isRevealed}}unlocked{{/isRevealed}}{{^isRevealed}}locked{{/isRevealed}} {{#isLatest}}active{{/isLatest}}"
-                                            [class]="'clue-tab-btn ' + ((gameState.revealedCount || {{revealedCount}}) >= {{num}} ? 'unlocked' : 'locked') + ((clueView.activeClue || {{revealedCount}}) == {{num}} ? ' active' : '')"
-                                            on="tap:AMP.setState({ clueView: { activeClue: {{num}} } })">
-                                            {{num}}
-                                        </button>
-                                        {{/definitions}}
-                                    </div>
-                                </div>
-
-                                <div class="message-banner {{#hasWon}}message-banner-win{{/hasWon}}"
-                                    [class]="'message-banner' + (gameState.hasWon ? ' message-banner-win' : '')"
-                                    [text]="gameState.lastMessage || '{{lastMessage}}'">{{lastMessage}}</div>
-
-                                <div class="revealed-letters-section">
-                                    <label for="guess-input" class="mask-grid" aria-label="Wordle Guess Tiles">
-                                        {{#formattedLetterMask}}
-                                        <span class="mask-tile {{#isRevealed}}tile-revealed{{/isRevealed}}"
-                                            [class]="'mask-tile ' + ((typed.word || '').slice({{index}}, {{indexNext}}) ? 'tile-typed' : ((gameState.letterMask && gameState.letterMask[{{index}}] != '_') ? 'tile-revealed' : '{{#isRevealed}}tile-revealed{{/isRevealed}}'))"
-                                            [text]="(typed.word || '').slice({{index}}, {{indexNext}}) || ((gameState.letterMask && gameState.letterMask[{{index}}] != '_') ? gameState.letterMask[{{index}}] : '{{char}}')">{{char}}</span>
-                                        {{/formattedLetterMask}}
-                                    </label>
-                                </div>
-                            </div>
-                            {{/hasWon}}
+                            {{/isResult}}
                         </div>
                     </template>
                     <div placeholder>
-                        <div class="state-container">
-                            <div class="win-state-container" hidden [hidden]="!gameState.hasWon">
-                                <div class="win-score-card">
-                                    <div class="win-congrats-title" [text]="gameState.winTitle || (gameState.guessCount > 4 ? 'Close one! 😅' : (gameState.guessCount > 2 ? 'Nicely done! 👏' : 'You killed it! 🎉'))">You killed it! 🎉</div>
-                                    <div class="win-score-pill">
-                                        <span class="win-score-number" [text]="gameState.score || 0">0</span>
-                                        <span class="win-score-unit">pts</span>
-                                    </div>
-                                    <div class="win-score-sub" [text]="gameState.lastMessage || 'Puzzle solved!'">Puzzle solved!</div>
-                                </div>
-                            </div>
-                            <div class="play-state-container" [hidden]="gameState.hasWon">
-                                <div class="definitions-section">
-                                    __PLACEHOLDER_DEFS__
-                                </div>
-                                <div class="message-banner" [text]="gameState.lastMessage || 'Guess the word!'">Guess the word!</div>
-                                <div class="revealed-letters-section">
-                                    <label for="guess-input" class="mask-grid" aria-label="Wordle Guess Tiles">
-                                        __PLACEHOLDER_MASK_TILES__
-                                    </label>
-                                </div>
-                            </div>
+                        <div class="state-placeholder" aria-hidden="true">
+                            <div class="question-heading state-placeholder-q">QUESTION_PLACEHOLDER</div>
+                            <div class="state-placeholder-body"></div>
                         </div>
                     </div>
                     <div fallback>
-                        <div class="state-container">
-                            <div class="play-state-container" [hidden]="gameState.hasWon">
-                                <div class="definitions-section">
-                                    __PLACEHOLDER_DEFS__
-                                </div>
-                                <div class="message-banner message-banner-retry" role="button" tabindex="0" on="tap:stateList.refresh" [text]="gameState.lastMessage || 'Connection issue &bull; Tap to reconnect'">Connection issue &bull; Tap to reconnect</div>
-                                <div class="revealed-letters-section">
-                                    <label for="guess-input" class="mask-grid" aria-label="Wordle Guess Tiles">
-                                        __PLACEHOLDER_MASK_TILES__
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
+                        <div class="hydrate-empty"></div>
                     </div>
                 </amp-list>
-
-                <!-- Input Form Section - Placed outside amp-list to prevent Gmail AMP Sanitizer DOM rejection -->
-                <div class="form-container" [hidden]="gameState.hasWon">
-                    <form id="guess-form" method="POST"
-                        action-xhr="https://inboxed.fun/api/guess?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&domain=USER_DOMAIN_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER"
-                        on="submit:AMP.setState({ uiState: { submitting: true } });
-                            submit-success:AMP.setState({ gameState: (!gameState.version || (event.response.version && event.response.version >= gameState.version)) ? event.response : gameState, clueView: { activeClue: event.response.hasWon ? (clueView.activeClue || 1) : event.response.revealedCount }, typed: { word: '' }, uiState: { submitting: false } }),guess-form.clear;
-                            submit-error:AMP.setState({ gameState: { lastMessage: (event.response && (event.response.lastMessage || event.response.error)) ? (event.response.lastMessage || event.response.error) : 'Connection issue — tap Submit Guess to try again.' }, uiState: { submitting: false } })">
-
-                        <input type="hidden" name="email" value="USER_EMAIL_PLACEHOLDER">
-                        <input type="hidden" name="date" value="USER_DATE_PLACEHOLDER">
-                        <input type="hidden" name="domain" value="USER_DOMAIN_PLACEHOLDER">
-                        <input type="hidden" name="puzzle" value="USER_PUZZLE_ID_PLACEHOLDER">
-
-                        <div class="wordle-input-wrapper">
-                            <input type="text" id="guess-input" name="user-guess" class="hidden-guess-input"
-                                placeholder=" " autocomplete="off" required aria-label="Enter word guess"
-                                maxlength="7" [maxlength]="gameState.wordLength || 7"
-                                on="input-throttled:AMP.setState({ typed: { word: event.value.toUpperCase().slice(0, gameState.wordLength || 7) } })">
-                        </div>
-
-                        <div class="action-buttons">
-                            <button type="button" class="btn btn-hint"
-                                [disabled]="uiState.submitting"
-                                [class]="'btn btn-hint' + (uiState.submitting ? ' btn-disabled' : '')"
-                                on="tap:AMP.setState({ uiState: { submitting: true } }),hint-form.submit">
-                                Letter Hint
-                            </button>
-                            <button type="submit" class="btn btn-primary"
-                                [disabled]="uiState.submitting"
-                                [class]="'btn btn-primary' + (uiState.submitting ? ' btn-disabled' : '')">
-                                <span class="btn-text-default">Submit Guess</span>
-                                <span class="btn-text-submitting">Submitting...</span>
-                            </button>
-                        </div>
-                    </form>
-
-                    <!-- Hidden Form for Letter Hint Button -->
-                    <form id="hint-form" method="POST"
-                        action-xhr="https://inboxed.fun/api/hint?email=USER_EMAIL_PLACEHOLDER&date=USER_DATE_PLACEHOLDER&puzzle=USER_PUZZLE_ID_PLACEHOLDER"
-                        hidden
-                        on="submit-success:AMP.setState({ gameState: (!gameState.version || (event.response.version && event.response.version >= gameState.version)) ? event.response : gameState, uiState: { submitting: false } });
-                            submit-error:AMP.setState({ gameState: { lastMessage: (event.response && (event.response.lastMessage || event.response.error)) ? (event.response.lastMessage || event.response.error) : 'Connection issue — tap Letter Hint to try again.' }, uiState: { submitting: false } })">
-                        <input type="hidden" name="email" value="USER_EMAIL_PLACEHOLDER">
-                        <input type="hidden" name="date" value="USER_DATE_PLACEHOLDER">
-                        <input type="hidden" name="puzzle" value="USER_PUZZLE_ID_PLACEHOLDER">
-                    </form>
-                </div>
             </div>
         </div>
 
         <hr class="section-divider">
 
-        <!-- 2. How to Play (State 1) / Organization Leaderboard (State 2) -->
+        <!-- Today's Leaderboard (Ghost before completion, Unlocked Global | Domain after Step 2) -->
         <div class="leaderboard-section">
-            <amp-list id="leaderboardList" layout="container" diffable
-                src="https://inboxed.fun/api/leaderboard?domain=USER_DOMAIN_PLACEHOLDER&email=USER_EMAIL_PLACEHOLDER&puzzleId=USER_PUZZLE_ID_PLACEHOLDER&date=USER_DATE_PLACEHOLDER">
-                <template type="amp-mustache">
-                    <div class="leaderboard-container">
-                        {{#hasWon}}
-                        <div class="leaderboard-items">
-                            <div class="leaderboard-body">
-                                <div class="leaderboard-title">{{leaderboardTitle}}</div>
-                                {{#players}}
-                                <div class="leaderboard-item {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
-                                    <span class="rank-number">#{{rank}}</span>
-                                    <span class="player-email">{{displayEmail}}</span>
-                                    <span class="player-score">{{#hasStreak}}<span class="streak-text">{{streakBadge}}</span> {{/hasStreak}}{{score}}</span>
-                                </div>
-                                {{/players}}
-                                {{^players}}
-                                <div class="leaderboard-empty">No scores recorded for
-                                    this domain yet today!</div>
-                                {{/players}}
-                                {{#isSoloDomainPlayer}}
-                                <div class="solo-domain-nudge">{{soloNudgeText}}</div>
-                                {{/isSoloDomainPlayer}}
-                            </div>
-                        </div>
-                        {{/hasWon}}
-                        {{^hasWon}}
-                        <div class="how-to-play" [hidden]="gameState.hasWon">
-                            <div class="how-to-play-title">How to Play</div>
-                            <div class="how-to-play-list">
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">1</span>
-                                    <span class="how-to-play-text"><strong>Guess the word</strong> that matches the definition clue by typing in the tiles.</span>
-                                </div>
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">2</span>
-                                    <span class="how-to-play-text"><strong>Misses unlock clues:</strong> Wrong guesses reveal the next definition (-100 pts, or -25 pts for synonyms).</span>
-                                </div>
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">3</span>
-                                    <span class="how-to-play-text"><strong>Use Letter Hints</strong> anytime to reveal the next missing letter (-150 pts).</span>
-                                </div>
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">4</span>
-                                    <span class="how-to-play-text"><strong>Compete &amp; rank:</strong> Currently playing in the <strong>USER_DOMAIN_PLACEHOLDER</strong> leaderboard.</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="leaderboard-items leaderboard-items-pending" hidden [hidden]="!gameState.hasWon">
-                            <div class="leaderboard-body">
-                                <div class="leaderboard-title" [text]="(gameState.leaderboard && gameState.leaderboard.leaderboardTitle) ? gameState.leaderboard.leaderboardTitle : '{{leaderboardTitle}}'">{{leaderboardTitle}}</div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0] && gameState.leaderboard.players[0].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0]) ? ('#' + gameState.leaderboard.players[0].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0]) ? gameState.leaderboard.players[0].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0] && gameState.leaderboard.players[0].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0] && gameState.leaderboard.players[0].streakBadge) ? gameState.leaderboard.players[0].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0]) ? gameState.leaderboard.players[0].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1] && gameState.leaderboard.players[1].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1]) ? ('#' + gameState.leaderboard.players[1].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1]) ? gameState.leaderboard.players[1].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1] && gameState.leaderboard.players[1].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1] && gameState.leaderboard.players[1].streakBadge) ? gameState.leaderboard.players[1].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1]) ? gameState.leaderboard.players[1].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2] && gameState.leaderboard.players[2].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2]) ? ('#' + gameState.leaderboard.players[2].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2]) ? gameState.leaderboard.players[2].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2] && gameState.leaderboard.players[2].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2] && gameState.leaderboard.players[2].streakBadge) ? gameState.leaderboard.players[2].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2]) ? gameState.leaderboard.players[2].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3] && gameState.leaderboard.players[3].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3]) ? ('#' + gameState.leaderboard.players[3].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3]) ? gameState.leaderboard.players[3].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3] && gameState.leaderboard.players[3].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3] && gameState.leaderboard.players[3].streakBadge) ? gameState.leaderboard.players[3].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3]) ? gameState.leaderboard.players[3].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4] && gameState.leaderboard.players[4].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4]) ? ('#' + gameState.leaderboard.players[4].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4]) ? gameState.leaderboard.players[4].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4] && gameState.leaderboard.players[4].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4] && gameState.leaderboard.players[4].streakBadge) ? gameState.leaderboard.players[4].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4]) ? gameState.leaderboard.players[4].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5] && gameState.leaderboard.players[5].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5]) ? ('#' + gameState.leaderboard.players[5].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5]) ? gameState.leaderboard.players[5].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5] && gameState.leaderboard.players[5].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5] && gameState.leaderboard.players[5].streakBadge) ? gameState.leaderboard.players[5].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5]) ? gameState.leaderboard.players[5].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-empty" hidden
-                                    [hidden]="!(gameState.leaderboard && (!gameState.leaderboard.players || gameState.leaderboard.players.length == 0))">No scores recorded for
-                                    this domain yet today!</div>
-                                <div class="solo-domain-nudge" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.isSoloDomainPlayer)"
-                                    [text]="(gameState.leaderboard && gameState.leaderboard.soloNudgeText) ? gameState.leaderboard.soloNudgeText : ''"></div>
-                            </div>
-                        </div>
-                        {{/hasWon}}
-                    </div>
-                </template>
-                <div placeholder>
-                    <div class="leaderboard-container leaderboard-placeholder">
-                        <div class="how-to-play" [hidden]="gameState.hasWon">
-                            <div class="how-to-play-title">How to Play</div>
-                            <div class="how-to-play-list">
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">1</span>
-                                    <span class="how-to-play-text"><strong>Guess the word</strong> that matches the definition clue by typing in the tiles.</span>
-                                </div>
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">2</span>
-                                    <span class="how-to-play-text"><strong>Misses unlock clues:</strong> Wrong guesses reveal the next definition (-100 pts, or -25 pts for synonyms).</span>
-                                </div>
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">3</span>
-                                    <span class="how-to-play-text"><strong>Use Letter Hints</strong> anytime to reveal the next missing letter (-150 pts).</span>
-                                </div>
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">4</span>
-                                    <span class="how-to-play-text"><strong>Compete &amp; rank:</strong> Currently playing in the <strong>USER_DOMAIN_PLACEHOLDER</strong> leaderboard.</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="leaderboard-items" hidden [hidden]="!gameState.hasWon">
-                            <div class="leaderboard-body">
-                                <div class="leaderboard-title" [text]="(gameState.leaderboard && gameState.leaderboard.leaderboardTitle) ? gameState.leaderboard.leaderboardTitle : 'Global Leaderboard'">Global Leaderboard</div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0] && gameState.leaderboard.players[0].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0]) ? ('#' + gameState.leaderboard.players[0].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0]) ? gameState.leaderboard.players[0].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0] && gameState.leaderboard.players[0].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0] && gameState.leaderboard.players[0].streakBadge) ? gameState.leaderboard.players[0].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[0]) ? gameState.leaderboard.players[0].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1] && gameState.leaderboard.players[1].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1]) ? ('#' + gameState.leaderboard.players[1].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1]) ? gameState.leaderboard.players[1].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1] && gameState.leaderboard.players[1].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1] && gameState.leaderboard.players[1].streakBadge) ? gameState.leaderboard.players[1].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[1]) ? gameState.leaderboard.players[1].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2] && gameState.leaderboard.players[2].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2]) ? ('#' + gameState.leaderboard.players[2].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2]) ? gameState.leaderboard.players[2].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2] && gameState.leaderboard.players[2].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2] && gameState.leaderboard.players[2].streakBadge) ? gameState.leaderboard.players[2].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[2]) ? gameState.leaderboard.players[2].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3] && gameState.leaderboard.players[3].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3]) ? ('#' + gameState.leaderboard.players[3].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3]) ? gameState.leaderboard.players[3].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3] && gameState.leaderboard.players[3].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3] && gameState.leaderboard.players[3].streakBadge) ? gameState.leaderboard.players[3].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[3]) ? gameState.leaderboard.players[3].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4] && gameState.leaderboard.players[4].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4]) ? ('#' + gameState.leaderboard.players[4].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4]) ? gameState.leaderboard.players[4].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4] && gameState.leaderboard.players[4].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4] && gameState.leaderboard.players[4].streakBadge) ? gameState.leaderboard.players[4].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[4]) ? gameState.leaderboard.players[4].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-item" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5])"
-                                    [class]="'leaderboard-item' + ((gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5] && gameState.leaderboard.players[5].isCurrentPlayer) ? ' current-player' : '')">
-                                    <span class="rank-number" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5]) ? ('#' + gameState.leaderboard.players[5].rank) : ''"></span>
-                                    <span class="player-email" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5]) ? gameState.leaderboard.players[5].displayEmail : ''"></span>
-                                    <span class="player-score"><span class="streak-text" hidden [hidden]="!(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5] && gameState.leaderboard.players[5].hasStreak)" [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5] && gameState.leaderboard.players[5].streakBadge) ? gameState.leaderboard.players[5].streakBadge : ''"></span><span [text]="(gameState.leaderboard && gameState.leaderboard.players && gameState.leaderboard.players[5]) ? gameState.leaderboard.players[5].score : ''"></span></span>
-                                </div>
-                                <div class="leaderboard-empty" [hidden]="gameState.leaderboard != null && gameState.leaderboard.players != null && gameState.leaderboard.players.length > 0">Loading leaderboard...</div>
-                                <div class="solo-domain-nudge" hidden
-                                    [hidden]="!(gameState.leaderboard && gameState.leaderboard.isSoloDomainPlayer)"
-                                    [text]="(gameState.leaderboard && gameState.leaderboard.soloNudgeText) ? gameState.leaderboard.soloNudgeText : ''"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div fallback>
-                    <div class="leaderboard-container">
-                        <div class="how-to-play" [hidden]="gameState.hasWon">
-                            <div class="how-to-play-title">How to Play</div>
-                            <div class="how-to-play-list">
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">1</span>
-                                    <span class="how-to-play-text"><strong>Guess the word</strong> that matches the definition clue by typing in the tiles.</span>
-                                </div>
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">2</span>
-                                    <span class="how-to-play-text"><strong>Misses unlock clues:</strong> Wrong guesses reveal the next definition (-100 pts, or -25 pts for synonyms).</span>
-                                </div>
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">3</span>
-                                    <span class="how-to-play-text"><strong>Use Letter Hints</strong> anytime to reveal the next missing letter (-150 pts).</span>
-                                </div>
-                                <div class="how-to-play-item">
-                                    <span class="how-to-play-bullet">4</span>
-                                    <span class="how-to-play-text"><strong>Compete &amp; rank:</strong> Currently playing in the <strong>USER_DOMAIN_PLACEHOLDER</strong> leaderboard.</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="leaderboard-lock-banner message-banner-retry" hidden [hidden]="!gameState.hasWon" role="button" tabindex="0" on="tap:leaderboardList.refresh">
-                            Connection issue &bull; Tap to load leaderboard
-                        </div>
-                    </div>
-                </div>
-            </amp-list>
+            <h2 class="leaderboard-heading">Today's Leaderboard</h2>
 
-            <div class="ticket-stub-divider" aria-hidden="true">
-                <span class="stub-notch stub-notch-left"></span>
-                <span class="stub-dashed-line"></span>
-                <span class="stub-notch stub-notch-right"></span>
+            <div id="leaderboard-live-panel" class="unlocked-leaderboard" hidden [hidden]="!uiState.liveCompleted">
+                <div class="lb-tabs">
+                    <button type="button" class="lb-tab active"
+                        [class]="lbTab.active == 'domain' ? 'lb-tab' : 'lb-tab active'"
+                        on="tap:AMP.setState({ lbTab: { active: 'global' } })">Global</button>
+                    <button type="button" class="lb-tab"
+                        [class]="lbTab.active == 'domain' ? 'lb-tab active' : 'lb-tab'"
+                        on="tap:AMP.setState({ lbTab: { active: 'domain' } })">Domain</button>
+                </div>
+
+                <!-- Bound Global Tab Rows -->
+                <div class="lb-rows" [hidden]="lbTab.active == 'domain'">
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0] && gameState.globalLeaderboard.players[0].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0]) ? gameState.globalLeaderboard.players[0].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0]) ? gameState.globalLeaderboard.players[0].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0] && gameState.globalLeaderboard.players[0].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0] && gameState.globalLeaderboard.players[0].streakBadge) ? gameState.globalLeaderboard.players[0].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[0]) ? gameState.globalLeaderboard.players[0].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1] && gameState.globalLeaderboard.players[1].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1]) ? gameState.globalLeaderboard.players[1].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1]) ? gameState.globalLeaderboard.players[1].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1] && gameState.globalLeaderboard.players[1].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1] && gameState.globalLeaderboard.players[1].streakBadge) ? gameState.globalLeaderboard.players[1].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[1]) ? gameState.globalLeaderboard.players[1].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2] && gameState.globalLeaderboard.players[2].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2]) ? gameState.globalLeaderboard.players[2].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2]) ? gameState.globalLeaderboard.players[2].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2] && gameState.globalLeaderboard.players[2].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2] && gameState.globalLeaderboard.players[2].streakBadge) ? gameState.globalLeaderboard.players[2].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[2]) ? gameState.globalLeaderboard.players[2].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3] && gameState.globalLeaderboard.players[3].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3]) ? gameState.globalLeaderboard.players[3].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3]) ? gameState.globalLeaderboard.players[3].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3] && gameState.globalLeaderboard.players[3].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3] && gameState.globalLeaderboard.players[3].streakBadge) ? gameState.globalLeaderboard.players[3].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[3]) ? gameState.globalLeaderboard.players[3].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4] && gameState.globalLeaderboard.players[4].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4]) ? gameState.globalLeaderboard.players[4].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4]) ? gameState.globalLeaderboard.players[4].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4] && gameState.globalLeaderboard.players[4].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4] && gameState.globalLeaderboard.players[4].streakBadge) ? gameState.globalLeaderboard.players[4].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[4]) ? gameState.globalLeaderboard.players[4].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5])"
+                        [class]="'lb-row' + ((gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5] && gameState.globalLeaderboard.players[5].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5]) ? gameState.globalLeaderboard.players[5].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5]) ? gameState.globalLeaderboard.players[5].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5] && gameState.globalLeaderboard.players[5].hasStreak)" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5] && gameState.globalLeaderboard.players[5].streakBadge) ? gameState.globalLeaderboard.players[5].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.players && gameState.globalLeaderboard.players[5]) ? gameState.globalLeaderboard.players[5].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-empty-box" hidden
+                        [hidden]="!(gameState.globalLeaderboard && (!gameState.globalLeaderboard.players || gameState.globalLeaderboard.players.length == 0))"
+                        [text]="(gameState.globalLeaderboard && gameState.globalLeaderboard.emptyMessage) ? gameState.globalLeaderboard.emptyMessage : 'No scores recorded yet today.'"></div>
+                </div>
+
+                <!-- Bound Domain Tab Rows -->
+                <div class="lb-rows" hidden [hidden]="lbTab.active != 'domain'">
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0] && gameState.domainLeaderboard.players[0].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0]) ? gameState.domainLeaderboard.players[0].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0]) ? gameState.domainLeaderboard.players[0].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0] && gameState.domainLeaderboard.players[0].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0] && gameState.domainLeaderboard.players[0].streakBadge) ? gameState.domainLeaderboard.players[0].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[0]) ? gameState.domainLeaderboard.players[0].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1] && gameState.domainLeaderboard.players[1].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1]) ? gameState.domainLeaderboard.players[1].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1]) ? gameState.domainLeaderboard.players[1].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1] && gameState.domainLeaderboard.players[1].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1] && gameState.domainLeaderboard.players[1].streakBadge) ? gameState.domainLeaderboard.players[1].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[1]) ? gameState.domainLeaderboard.players[1].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2] && gameState.domainLeaderboard.players[2].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2]) ? gameState.domainLeaderboard.players[2].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2]) ? gameState.domainLeaderboard.players[2].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2] && gameState.domainLeaderboard.players[2].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2] && gameState.domainLeaderboard.players[2].streakBadge) ? gameState.domainLeaderboard.players[2].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[2]) ? gameState.domainLeaderboard.players[2].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3] && gameState.domainLeaderboard.players[3].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3]) ? gameState.domainLeaderboard.players[3].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3]) ? gameState.domainLeaderboard.players[3].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3] && gameState.domainLeaderboard.players[3].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3] && gameState.domainLeaderboard.players[3].streakBadge) ? gameState.domainLeaderboard.players[3].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[3]) ? gameState.domainLeaderboard.players[3].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4] && gameState.domainLeaderboard.players[4].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4]) ? gameState.domainLeaderboard.players[4].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4]) ? gameState.domainLeaderboard.players[4].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4] && gameState.domainLeaderboard.players[4].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4] && gameState.domainLeaderboard.players[4].streakBadge) ? gameState.domainLeaderboard.players[4].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[4]) ? gameState.domainLeaderboard.players[4].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-row" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5])"
+                        [class]="'lb-row' + ((gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5] && gameState.domainLeaderboard.players[5].isCurrentPlayer) ? ' current-player' : '')">
+                        <div class="lb-row-left">
+                            <span class="lb-rank" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5]) ? gameState.domainLeaderboard.players[5].rank : ''"></span>
+                            <span class="lb-name" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5]) ? gameState.domainLeaderboard.players[5].displayName : ''"></span>
+                        </div>
+                        <div class="lb-right">
+                            <span class="streak-badge" hidden [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5] && gameState.domainLeaderboard.players[5].hasStreak)" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5] && gameState.domainLeaderboard.players[5].streakBadge) ? gameState.domainLeaderboard.players[5].streakBadge : ''"></span>
+                            <span class="lb-score" [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.players && gameState.domainLeaderboard.players[5]) ? gameState.domainLeaderboard.players[5].score : ''"></span>
+                        </div>
+                    </div>
+                    <div class="lb-empty-box" hidden
+                        [hidden]="!(gameState.domainLeaderboard && (!gameState.domainLeaderboard.players || gameState.domainLeaderboard.players.length == 0))"
+                        [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.emptyMessage) ? gameState.domainLeaderboard.emptyMessage : 'Use a work or school email to compete on a Domain leaderboard.'"></div>
+                    <div class="solo-domain-nudge" hidden
+                        [hidden]="!(gameState.domainLeaderboard && gameState.domainLeaderboard.soloNudgeText)"
+                        [text]="(gameState.domainLeaderboard && gameState.domainLeaderboard.soloNudgeText) ? gameState.domainLeaderboard.soloNudgeText : ''"></div>
+                </div>
+            </div>
+
+            <div class="leaderboard-hydrate-wrap" [hidden]="uiState.liveCompleted">
+                <amp-list id="leaderboardList" layout="container" binding="refresh" diffable
+                    src="https://inboxed.fun/api/leaderboard?domain=USER_DOMAIN_PLACEHOLDER&email=USER_EMAIL_PLACEHOLDER&puzzleId=USER_PUZZLE_ID_PLACEHOLDER&date=USER_DATE_PLACEHOLDER">
+                    <template type="amp-mustache">
+                        <div>
+                            {{#isResult}}
+                            <div class="lb-tabs">
+                                <button type="button" class="lb-tab active"
+                                    [class]="lbTab.active == 'domain' ? 'lb-tab' : 'lb-tab active'"
+                                    on="tap:AMP.setState({ lbTab: { active: 'global' } })">Global</button>
+                                <button type="button" class="lb-tab"
+                                    [class]="lbTab.active == 'domain' ? 'lb-tab active' : 'lb-tab'"
+                                    on="tap:AMP.setState({ lbTab: { active: 'domain' } })">Domain</button>
+                            </div>
+
+                            <div class="lb-rows" [hidden]="lbTab.active == 'domain'">
+                                {{#globalPlayers}}
+                                <div class="lb-row {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
+                                    <div class="lb-row-left">
+                                        <span class="lb-rank">{{rank}}</span>
+                                        <span class="lb-name">{{displayName}}</span>
+                                    </div>
+                                    <div class="lb-right">
+                                        {{#hasStreak}}<span class="streak-badge">{{streakBadge}}</span>{{/hasStreak}}
+                                        <span class="lb-score">{{score}}</span>
+                                    </div>
+                                </div>
+                                {{/globalPlayers}}
+                                {{^globalPlayers}}
+                                <div class="lb-empty-box">{{globalEmptyMessage}}</div>
+                                {{/globalPlayers}}
+                            </div>
+
+                            <div class="lb-rows" hidden [hidden]="lbTab.active != 'domain'">
+                                {{#domainPlayers}}
+                                <div class="lb-row {{#isCurrentPlayer}}current-player{{/isCurrentPlayer}}">
+                                    <div class="lb-row-left">
+                                        <span class="lb-rank">{{rank}}</span>
+                                        <span class="lb-name">{{displayName}}</span>
+                                    </div>
+                                    <div class="lb-right">
+                                        {{#hasStreak}}<span class="streak-badge">{{streakBadge}}</span>{{/hasStreak}}
+                                        <span class="lb-score">{{score}}</span>
+                                    </div>
+                                </div>
+                                {{/domainPlayers}}
+                                {{^domainPlayers}}
+                                <div class="lb-empty-box">{{domainEmptyMessage}}</div>
+                                {{/domainPlayers}}
+                                {{#hasDomainSoloNudge}}
+                                <div class="solo-domain-nudge">{{domainSoloNudgeText}}</div>
+                                {{/hasDomainSoloNudge}}
+                            </div>
+                            {{/isResult}}
+
+                            {{^isResult}}
+                            <div class="ghost-leaderboard">
+                                <div class="lb-tabs lb-tabs-ghost" aria-hidden="true">
+                                    <span class="lb-tab-ghost lb-tab-ghost-active">Global</span>
+                                    <span class="lb-tab-ghost">Domain</span>
+                                </div>
+                                <div class="lb-rows" aria-hidden="true">
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">1</span><span class="skeleton-pill sk-w-lg"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">2</span><span class="skeleton-pill sk-w-lg"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">3</span><span class="skeleton-pill sk-w-md"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">4</span><span class="skeleton-pill sk-w-sm"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">5</span><span class="skeleton-pill sk-w-xs"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">&ndash;</span><span class="lb-you-ghost">You</span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            {{/isResult}}
+                        </div>
+                    </template>
+                    <div placeholder>
+                        <div class="leaderboard-placeholder">
+                            <div class="ghost-leaderboard">
+                                <div class="lb-tabs lb-tabs-ghost" aria-hidden="true">
+                                    <span class="lb-tab-ghost lb-tab-ghost-active">Global</span>
+                                    <span class="lb-tab-ghost">Domain</span>
+                                </div>
+                                <div class="lb-rows" aria-hidden="true">
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">1</span><span class="skeleton-pill sk-w-lg"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">2</span><span class="skeleton-pill sk-w-lg"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">3</span><span class="skeleton-pill sk-w-md"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">4</span><span class="skeleton-pill sk-w-sm"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">5</span><span class="skeleton-pill sk-w-xs"></span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                    <div class="lb-row-ghost">
+                                        <div class="lb-row-left"><span class="lb-rank-ghost">&ndash;</span><span class="lb-you-ghost">You</span></div>
+                                        <span class="skeleton-pill sk-score"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div fallback>
+                        <div class="retry-banner" role="button" tabindex="0" on="tap:leaderboardList.refresh">
+                            Unable to load leaderboard &bull; Tap to retry
+                        </div>
+                    </div>
+                </amp-list>
+            </div>
+
+            <!-- Updates / Patch Notes Strip -->
+            <div class="news-ticker-container">
+                <div class="news-ticker-box">
+                    <span class="news-ticker-content">
+                        <span class="news-ticker-label">Update</span>
+                        <span class="news-ticker-text">New game live: welcome to Percentimate!</span>
+                    </span>
+                    <a href="https://inboxed.fun/updates" class="news-ticker-link" target="_blank" aria-label="Update: New game live: welcome to Percentimate!">Read more</a>
+                </div>
             </div>
         </div>
 
@@ -1610,6 +1630,11 @@ export const EMAIL_HTML = `<!doctype html>
                 <a class="account-link" href="https://forms.gle/o3rAMb56i7cL1T1n8" target="_blank">Give Feedback</a>
                 <a class="account-link" href="https://forms.gle/YoPVkYgR7cHwFUAP9" target="_blank">Suggest a Game</a>
             </div>
+        </div>
+
+        <div class="data-source-note">
+            <span id="puzzle-source-note" [hidden]="gameState.step == 'survey'"><a class="data-source-link" href="https://inboxed.fun/data-source-placeholder" target="_blank" rel="noopener noreferrer">DATA_SOURCE_PLACEHOLDER</a></span>
+            <span id="survey-source-note" hidden [hidden]="gameState.step != 'survey'">Data collected from previous survey submissions</span>
         </div>
     </div>
 </body>

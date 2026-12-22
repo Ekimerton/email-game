@@ -96,9 +96,20 @@ function parseArgs(args: string[]) {
     }
   }
 
+  let originArg: string | undefined
+  const originEq = args.find(a => a.startsWith('--origin='))
+  if (originEq) {
+    originArg = originEq.split('=')[1]
+  } else {
+    const originIdx = args.findIndex(a => a === '--origin' || a === '-o')
+    if (originIdx !== -1 && args[originIdx + 1] && !args[originIdx + 1].startsWith('-')) {
+      originArg = args[originIdx + 1]
+    }
+  }
+
   const isDevArg = args.includes('--dev')
 
-  return { isDryRun, senderArg, targetArg, puzzleArg, dateArg, isDevArg, asArg }
+  return { isDryRun, senderArg, targetArg, puzzleArg, dateArg, isDevArg, asArg, originArg }
 }
 
 async function checkIsDevTester(email: string, publicUrl: string, forceDev?: boolean): Promise<boolean> {
@@ -138,16 +149,17 @@ async function getEmailContent(
     }
   }
 
-  // 1. Try public origin (production worker) first if reachable
+  // 1. Try public origin (production or preview worker) first if reachable
   try {
-    const ampRes = await fetch(`${origin}/?email=${encodeURIComponent(email)}&forceHttps=true${query}`)
-    const fallbackRes = await fetch(`${origin}/fallback?email=${encodeURIComponent(email)}&forceHttps=true${query}`)
+    const forceQuery = origin.includes('.workers.dev') ? '' : '&forceHttps=true'
+    const ampRes = await fetch(`${origin}/?email=${encodeURIComponent(email)}${forceQuery}${query}`)
+    const fallbackRes = await fetch(`${origin}/fallback?email=${encodeURIComponent(email)}${forceQuery}${query}`)
     if (ampRes.ok && fallbackRes.ok) {
       const ampHtml = await ampRes.text()
       const fallbackHtml = await fallbackRes.text()
       const puzzle = getDailyPuzzle(puzzleOrDate, options)
-      const subject = `Inboxed #${puzzle.id} - ${formatPrettyDate(puzzle.date)}`
-      const text = `Play today's Inboxed puzzle (#${puzzle.id}): ${origin}/?email=${encodeURIComponent(email)}`
+      const subject = `Percentimate #${puzzle.id} - ${formatPrettyDate(puzzle.date)}`
+      const text = `Play today's Percentimate (#${puzzle.id}): ${origin}/?email=${encodeURIComponent(email)}`
       return { ampHtml, fallbackHtml, subject, text, puzzle }
     }
   } catch (_) {}
@@ -160,8 +172,8 @@ async function getEmailContent(
       const ampHtml = await localRes.text()
       const fallbackHtml = await fallbackRes.text()
       const puzzle = getDailyPuzzle(puzzleOrDate, options)
-      const subject = `Inboxed #${puzzle.id} - ${formatPrettyDate(puzzle.date)}`
-      const text = `Play today's Inboxed puzzle (#${puzzle.id}): ${origin}/?email=${encodeURIComponent(email)}`
+      const subject = `Percentimate #${puzzle.id} - ${formatPrettyDate(puzzle.date)}`
+      const text = `Play today's Percentimate (#${puzzle.id}): ${origin}/?email=${encodeURIComponent(email)}`
       return { ampHtml, fallbackHtml, subject, text, puzzle }
     }
   } catch (_) {}
@@ -174,7 +186,6 @@ async function getEmailContent(
     puzzleOrDate,
     origin,
     process.env.AUTH_SECRET,
-    undefined,
     options
   )
   return content
@@ -182,7 +193,7 @@ async function getEmailContent(
 
 async function sendTestEmail() {
   const args = process.argv.slice(2)
-  const { isDryRun, senderArg, targetArg, puzzleArg, dateArg, isDevArg, asArg } = parseArgs(args)
+  const { isDryRun, senderArg, targetArg, puzzleArg, dateArg, isDevArg, asArg, originArg } = parseArgs(args)
 
   const rawTargets = targetArg || process.env.TEST_EMAILS || process.env.TEST_EMAIL || 'ekim0252@gmail.com'
   const targetEmails = parseEmailList(rawTargets)
@@ -191,14 +202,21 @@ async function sendTestEmail() {
   }
 
   const senderEmail = senderArg || process.env.SENDER_EMAIL || 'Inboxed <game@inboxed.fun>'
-  const publicHttpsUrl = (process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
+  const publicHttpsUrl = (originArg || process.env.PUBLIC_HTTPS_URL || 'https://inboxed.fun').replace(/\/$/, '')
 
   const cronStr = process.env.SEND_CRON || '0 15 * * MON-FRI'
   const targetPuzzle = puzzleArg || dateArg || getPuzzleDateForSendCron(new Date(), cronStr)
   const previewPuzzle = getDailyPuzzle(targetPuzzle)
 
-  console.log('Preparing test AMP Email via Mailgun SMTP...')
-  console.log(`  Puzzle:        #${previewPuzzle.id} (${previewPuzzle.word}, ${previewPuzzle.date})`)
+  const mailgunLogin = process.env.MAILGUN_SMTP_LOGIN
+  const mailgunPass = process.env.MAILGUN_SMTP_PASS
+  const mailgunApiKey = process.env.MAILGUN_API_KEY
+  const mailgunDomain = process.env.MAILGUN_DOMAIN || 'inboxed.fun'
+  const useSmtp = Boolean(mailgunLogin && mailgunPass)
+
+  console.log(`Preparing test AMP Email via ${useSmtp ? 'Mailgun SMTP' : mailgunApiKey ? 'Mailgun REST API' : 'Mailgun'}...`)
+  console.log(`  Puzzle:        #${previewPuzzle.id} (${previewPuzzle.actualPercent}%, ${previewPuzzle.date})`)
+  console.log(`  Question:      ${previewPuzzle.question}`)
   console.log(`  Sender (From): ${senderEmail}`)
   console.log(`  Target (To):   ${targetEmails.join(', ')} (${targetEmails.length} recipient${targetEmails.length > 1 ? 's' : ''})`)
   if (asArg) {
@@ -217,7 +235,7 @@ async function sendTestEmail() {
         console.log(`  Player (As):   ${playerEmail}`)
       }
       console.log(`  Dev Track:     ${isDev ? 'YES' : 'NO'}`)
-      console.log(`  Puzzle:        #${emailContent.puzzle.id} (${emailContent.puzzle.word}, ${emailContent.puzzle.word.length} letters, ${emailContent.puzzle.date})`)
+      console.log(`  Puzzle:        #${emailContent.puzzle.id} (${emailContent.puzzle.actualPercent}%, ${emailContent.puzzle.questionType}, ${emailContent.puzzle.date})`)
       console.log(`  Subject:       ${emailContent.subject}`)
       console.log(`  Rendered:      AMP (${emailContent.ampHtml.length} bytes), Fallback (${emailContent.fallbackHtml.length} bytes)`)
     }
@@ -225,26 +243,30 @@ async function sendTestEmail() {
     return
   }
 
-  const mailgunLogin = process.env.MAILGUN_SMTP_LOGIN
-  const mailgunPass = process.env.MAILGUN_SMTP_PASS
-
-  if (!mailgunLogin || !mailgunPass) {
-    console.log('\nMAILGUN_SMTP_LOGIN or MAILGUN_SMTP_PASS missing in .env!')
+  if (!useSmtp && !mailgunApiKey) {
+    console.log('\nMAILGUN_API_KEY or MAILGUN_SMTP_LOGIN + MAILGUN_SMTP_PASS missing in environment!')
     process.exit(1)
   }
 
-  const transporter = nodemailer.createTransport({
-    host: 'smtp.mailgun.org',
-    port: 465,
-    secure: true,
-    auth: {
-      user: mailgunLogin,
-      pass: mailgunPass,
-    },
-  })
+  const transporter = useSmtp
+    ? nodemailer.createTransport({
+        host: 'smtp.mailgun.org',
+        port: 465,
+        secure: true,
+        auth: {
+          user: mailgunLogin,
+          pass: mailgunPass,
+        },
+      })
+    : null
 
-  console.log(`  SMTP:          smtp.mailgun.org`)
-  console.log(`\n⚡ Sending interactive AMP for Email (text/x-amp-html + fallback HTML) via Mailgun SMTP...`)
+  if (useSmtp) {
+    console.log(`  SMTP:          smtp.mailgun.org`)
+    console.log(`\n⚡ Sending interactive AMP for Email (text/x-amp-html + fallback HTML) via Mailgun SMTP...`)
+  } else {
+    console.log(`  REST Domain:   ${mailgunDomain}`)
+    console.log(`\n⚡ Sending interactive AMP for Email (text/x-amp-html + fallback HTML) via Mailgun REST API...`)
+  }
 
   let sent = 0
   let failed = 0
@@ -254,31 +276,54 @@ async function sendTestEmail() {
       const playerEmail = asArg || targetEmail
       const isDev = await checkIsDevTester(playerEmail, publicHttpsUrl, isDevArg)
       const emailContent = await getEmailContent(playerEmail, targetPuzzle, publicHttpsUrl, { isDev })
-      const info = await transporter.sendMail({
-        from: senderEmail,
-        to: targetEmail,
-        subject: emailContent.subject,
-        text: emailContent.text,
-        html: emailContent.fallbackHtml,
-        alternatives: [
-          {
-            contentType: 'text/x-amp-html; charset=utf-8',
-            content: emailContent.ampHtml,
-            contentTransferEncoding: false
-          }
-        ],
-        headers: {
-          'List-Unsubscribe': `<${publicHttpsUrl}/unsubscribe?email=${encodeURIComponent(playerEmail)}>`,
-          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-          'Feedback-ID': `word-game-daily:mailgun`,
-          'X-Entity-Ref-ID': `puzzle-${emailContent.puzzle.id}-${emailContent.puzzle.date}`,
-        },
-      })
+      const emailHeaders = {
+        'List-Unsubscribe': `<${publicHttpsUrl}/unsubscribe?email=${encodeURIComponent(playerEmail)}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        'Feedback-ID': `percentimate-daily:mailgun`,
+        'X-Entity-Ref-ID': `percentimate-${emailContent.puzzle.id}-${emailContent.puzzle.date}`,
+      }
 
-      console.log(`  ✨ Test AMP Email sent successfully via Mailgun SMTP to ${targetEmail}! Message ID: ${info.messageId}`)
-      sent++
+      if (transporter) {
+        const info = await transporter.sendMail({
+          from: senderEmail,
+          to: targetEmail,
+          subject: emailContent.subject,
+          text: emailContent.text,
+          html: emailContent.fallbackHtml,
+          alternatives: [
+            {
+              contentType: 'text/x-amp-html; charset=utf-8',
+              content: emailContent.ampHtml,
+              contentTransferEncoding: false,
+            },
+          ],
+          headers: emailHeaders,
+        })
+        console.log(`  ✨ Test AMP Email sent successfully via Mailgun SMTP to ${targetEmail}! Message ID: ${info.messageId}`)
+        sent++
+      } else {
+        const { sendMailgunEmail } = await import('../src/email/emailService')
+        const res = await sendMailgunEmail({
+          apiKey: mailgunApiKey,
+          domain: mailgunDomain,
+          from: senderEmail,
+          to: targetEmail,
+          subject: emailContent.subject,
+          text: emailContent.text,
+          html: emailContent.fallbackHtml,
+          ampHtml: emailContent.ampHtml,
+          headers: emailHeaders,
+        })
+        if (res.ok) {
+          console.log(`  ✨ Test AMP Email sent successfully via Mailgun REST API to ${targetEmail}! Message ID: ${res.id}`)
+          sent++
+        } else {
+          console.error(`  ❌ Failed to send via Mailgun REST API to ${targetEmail}: ${res.error}`)
+          failed++
+        }
+      }
     } catch (err) {
-      console.error(`  ❌ Failed to send via Mailgun SMTP to ${targetEmail}:`, err)
+      console.error(`  ❌ Failed to send to ${targetEmail}:`, err)
       failed++
     }
   }

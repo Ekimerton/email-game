@@ -30,35 +30,49 @@ export function resolveCssVariables(css: string, customVars: Record<string, stri
   return resolved
 }
 
+export function generatePercentUtilityCss(): string {
+  const posRules: string[] = []
+  const widthRules: string[] = []
+  for (let i = 0; i <= 100; i++) {
+    posRules.push(`.p-${i}{left:${i}%}`)
+    widthRules.push(`.w-${i}{width:${i}%}`)
+  }
+  return `${posRules.join('\n')}\n${widthRules.join('\n')}`
+}
+
 // 1. Sync src/email.template.html -> src/email.html -> src/email/emailHtml.ts
 export function syncEmailHtml() {
   const templatePath = path.join(rootDir, 'src/email.template.html')
   const htmlPath = path.join(rootDir, 'src/email.html')
   const domainTsPath = path.join(rootDir, 'src/email/emailHtml.ts')
 
-  // Compile CSS variables from template into concrete AMP4EMAIL-valid styles
+  let cssTemplate = ''
+
   if (fs.existsSync(templatePath)) {
     const templateHtml = fs.readFileSync(templatePath, 'utf8')
     const styleMatch = templateHtml.match(/<style amp-custom>([\s\S]*?)<\/style>/)
     if (styleMatch) {
-      const resolvedCss = resolveCssVariables(styleMatch[1])
+      cssTemplate = styleMatch[1].replace('/* PERCENT_UTILS */', generatePercentUtilityCss())
+      const resolvedCss = resolveCssVariables(cssTemplate)
       const compiledHtml = templateHtml.replace(
         /<style amp-custom>[\s\S]*?<\/style>/,
         `<style amp-custom>\n${resolvedCss.trim()}\n    </style>`
       )
       fs.writeFileSync(htmlPath, compiledHtml, 'utf8')
-      console.log('✅ Compiled src/email.template.html -> src/email.html (resolved CSS variables for AMP)')
+      console.log('✅ Compiled src/email.template.html -> src/email.html (resolved CSS variables + percent utilities for AMP)')
     }
   }
 
   if (fs.existsSync(htmlPath)) {
     const html = fs.readFileSync(htmlPath, 'utf8')
-    const escaped = html
-      .replaceAll('\\', '\\\\')
-      .replaceAll('`', '\\`')
-      .replaceAll('${', '\\${')
+    const escapeTemplate = (str: string) =>
+      str
+        .replaceAll('\\', '\\\\')
+        .replaceAll('`', '\\`')
+        .replaceAll('${', '\\${')
 
-    const tsContent = `export const EMAIL_HTML = \`${escaped}\`;\n`
+    const tsContent =
+      `export const EMAIL_HTML = \`${escapeTemplate(html)}\`;\n`
     fs.writeFileSync(domainTsPath, tsContent, 'utf8')
     console.log('✅ Synchronized src/email/emailHtml.ts')
   }
@@ -111,6 +125,7 @@ export function syncAllViews() {
   syncView('dev', 'devWorkbench', 'DEV_WORKBENCH')
   syncView('dev', 'devSubscribers', 'DEV_SUBSCRIBERS')
   syncView('dev', 'devDashboard', 'DEV_DASHBOARD')
+  syncView('dev', 'devQuestions', 'DEV_QUESTIONS')
 }
 
 syncAllViews()

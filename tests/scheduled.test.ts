@@ -144,26 +144,27 @@ describe('Cloudflare Daily Cron & Email Dispatch', () => {
     await expect(worker.scheduled(mockEvent, mockEnv, mockCtx)).resolves.not.toThrow()
   })
 
-  it('should dispatch dark mode CSS when user has dark theme enabled in settings', async () => {
-    const darkUser = 'darkmode_player@example.com'
-    const { generateAccountToken } = await import('../src/core')
-    const token = generateAccountToken(darkUser)
+  it('should ignore stored dark theme or custom colorCombo settings and render fixed light CSS', async () => {
+    const legacyUser = 'darkmode_player@example.com'
+    const { updateUserSettings } = await import('../src/services')
+    await updateUserSettings(undefined, {
+      email: legacyUser,
+      domain: 'example.com',
+      showOnLeaderboard: true,
+      theme: 'dark',
+      colorCombo: 'red-indigo',
+    } as any)
 
-    // Set user theme to dark
-    const toggleRes = await app.request('/api/account/toggle-theme', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, theme: 'dark' }),
-    })
-    expect(toggleRes.status).toBe(200)
-
-    // Build email content for user
     const { buildPuzzleEmailContent } = await import('../src/index')
-    const content = await buildPuzzleEmailContent(undefined, darkUser)
-    expect(content.theme).toBe('dark')
-    expect(content.ampHtml).toContain('background-color: #121212')
-    expect(content.ampHtml).toContain('color: #f4f4f5')
-    expect(content.fallbackHtml).toContain('background-color: #121212')
+    const content = await buildPuzzleEmailContent(undefined, legacyUser)
+    expect((content as any).theme).toBeUndefined()
+    expect((content as any).colorCombo).toBeUndefined()
+    expect(content.ampHtml).toContain('background-color: #ffffff')
+    expect(content.ampHtml).toContain('background-color: #0b57d0')
+    expect(content.ampHtml).not.toContain('#121212')
+    expect(content.ampHtml).not.toContain('#c7d2fe')
+    expect(content.fallbackHtml).toContain('background-color: #ffffff')
+    expect(content.fallbackHtml).not.toContain('#121212')
   })
 
   describe('Puzzle Switchover (5 Minutes Before Daily Send Cron)', () => {
@@ -215,13 +216,13 @@ describe('Cloudflare Daily Cron & Email Dispatch', () => {
 
       // 14:54 UTC -> Index page shows Puzzle 24 teaser
       const preHtml = getSignupHtml(mockCtx, undefined, new Date('2026-09-25T14:54:00Z'))
-      expect(preHtml).toContain(`Puzzle #${puzzle24.id}`)
-      expect(preHtml).toContain(puzzle24.definitions[0])
+      expect(preHtml).toContain(`#${puzzle24.id}`)
+      expect(preHtml).toContain(puzzle24.question)
 
       // 14:55 UTC -> Index page switches over to Puzzle 25 teaser
       const postHtml = getSignupHtml(mockCtx, undefined, new Date('2026-09-25T14:55:00Z'))
-      expect(postHtml).toContain(`Puzzle #${puzzle25.id}`)
-      expect(postHtml).toContain(puzzle25.definitions[0])
+      expect(postHtml).toContain(`#${puzzle25.id}`)
+      expect(postHtml).toContain(puzzle25.question)
     })
 
     it('should skip automatic subscriber dispatch on weekends starting 2026-11-28', async () => {

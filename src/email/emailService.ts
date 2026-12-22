@@ -143,7 +143,7 @@ export function renderConfirmationEmailHtml(
                 Confirm your subscription
               </h1>
               <p style="font-size: 14px; color: #52525b; line-height: 1.5; margin: 0 0 24px 0;">
-                Thanks for signing up! Please confirm your email address to start receiving daily word puzzles directly inside your inbox every weekday morning (Mon–Fri) at 9:00 AM PST.
+                Thanks for signing up! Please confirm your email address to start receiving daily Percentimate puzzles directly inside your inbox every weekday morning (Mon–Fri) at 9:00 AM PST.
               </p>
               <div style="margin: 28px 0;">
                 <a href="${safeConfirmUrl}" class="btn-confirm" style="background-color: #C4F7CA; color: #000000; border: 1.5px solid #7ecc84; border-radius: 8px; font-size: 14px; font-weight: 700; text-decoration: none; padding: 11px 24px; display: inline-block; box-shadow: inset 0 2px 0 0 #e8ffea, 0 2px 4px rgba(0, 0, 0, 0.06); -webkit-text-size-adjust: none;">
@@ -171,7 +171,7 @@ export function renderConfirmationEmailHtml(
 export function renderConfirmationEmailText(confirmUrl: string): string {
   return `Confirm your subscription to Inboxed:
 
-Click the link below to start receiving daily word puzzles every weekday morning (Mon-Fri) at 9:00 AM PST:
+Click the link below to start receiving daily Percentimate puzzles every weekday morning (Mon-Fri) at 9:00 AM PST:
 ${confirmUrl}
 
 If you did not request this, you can safely ignore this email.`

@@ -1,38 +1,114 @@
-import { escapeHtml, formatPrettyDate, type DailyPuzzle } from '../../game'
+import type { DailyAssignment } from '../../core'
+import { escapeHtml, formatPrettyDate } from '../../game'
 import { DEV_WORKBENCH_CSS } from './devWorkbenchTemplate'
 
 export function getDevWorkbenchHtml(params: {
   ampHtml: string
   fallbackHtml: string
   subject: string
-  puzzle: DailyPuzzle
+  puzzle: DailyAssignment
   userEmail: string
   currentOrigin: string
 }): string {
-  const { ampHtml, fallbackHtml, subject, puzzle, userEmail, currentOrigin } = params
+  const { ampHtml, puzzle, userEmail } = params
   const safeEmail = escapeHtml(userEmail)
   const safeDate = escapeHtml(puzzle.date)
-  const safeWord = escapeHtml(puzzle.word)
-  const safeSubject = escapeHtml(subject)
+  const safeAnswer = `${puzzle.actualPercent}%`
+  const sourceBadge =
+    puzzle.questionType === 'crowdsourced'
+      ? `Crowdsourced (n=${puzzle.sampleSize || 100})`
+      : 'Curated'
   const encodedEmail = encodeURIComponent(userEmail)
   const encodedDate = encodeURIComponent(puzzle.date)
   const encodedPuzzle = encodeURIComponent(puzzle.id)
-  const ampHtmlSizeKb = (ampHtml.length / 1024).toFixed(1)
 
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inboxed Dev Workbench - All Pages &amp; HTML Inspector</title>
-  <style>${DEV_WORKBENCH_CSS}</style>
+  <title>Percentimate Dev Workbench - All Pages &amp; HTML Inspector</title>
+  <style>${DEV_WORKBENCH_CSS}
+    .survey-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9000;
+      padding: 16px;
+    }
+    .survey-modal-backdrop.open {
+      display: flex;
+    }
+    .survey-modal-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.18);
+    }
+    .survey-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .survey-modal-body {
+      padding: 14px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .survey-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .survey-item-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1;
+    }
+    .survey-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .source-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #0b57d0;
+      border: 1px solid #bfdbfe;
+    }
+  </style>
 </head>
 <body>
   <header class="dev-header">
     <div class="header-content">
       <div class="brand-section">
         <img src="/logo-new.png" alt="INBOXED" height="28" style="height: 28px; width: auto; display: block;">
-        <span class="badge-dev">DEV WORKBENCH</span>
+        <span class="badge-dev">PERCENTIMATE DEV</span>
         <span class="badge-local">Local Only</span>
       </div>
 
@@ -61,12 +137,14 @@ export function getDevWorkbenchHtml(params: {
           name="email"
           class="dev-input"
           value="${safeEmail}"
-          placeholder="player@company.com"
+          placeholder="player@acme.co"
           title="Test User Email"
           style="width: 190px;"
         >
         <button type="submit" class="btn-dev btn-primary">Update</button>
-        <button type="button" id="reset-state-btn" class="btn-dev btn-danger" title="Reset guess state for this puzzle">Reset Game</button>
+        <button type="button" id="seed-lb-btn" class="btn-dev btn-secondary" title="Populate Global &amp; Domain demo scores">🌱 Seed Leaderboard</button>
+        <button type="button" id="survey-pool-btn" class="btn-dev btn-secondary" title="Inspect &amp; boost crowdsourced surveys">🗳️ Survey Pool</button>
+        <button type="button" id="reset-state-btn" class="btn-dev btn-danger" title="Reset save state for this puzzle">Reset Game</button>
         <a
           id="standalone-link"
           href="/dev/render?puzzle=${encodedPuzzle}&date=${encodedDate}&email=${encodedEmail}"
@@ -84,7 +162,7 @@ export function getDevWorkbenchHtml(params: {
   <!-- Navigation bar for all app pages -->
   <nav class="pages-nav-bar">
     <div class="pages-nav-content">
-      <button type="button" class="page-tab-btn active" data-page="game">🎮 Daily Game (AMP)</button>
+      <button type="button" class="page-tab-btn active" data-page="game">🎯 Daily Game (AMP)</button>
       <button type="button" class="page-tab-btn" data-page="confirmed">🎉 Subscription Confirmed</button>
       <button type="button" class="page-tab-btn" data-page="signup">📝 Landing / Signup</button>
       <button type="button" class="page-tab-btn" data-page="account">⚙️ Account Preferences</button>
@@ -95,6 +173,7 @@ export function getDevWorkbenchHtml(params: {
       <button type="button" class="page-tab-btn" data-page="invalid">⚠️ Invalid / Expired Token</button>
       <button type="button" class="page-tab-btn" data-page="privacy">🔒 Privacy Policy</button>
       <button type="button" class="page-tab-btn" data-page="updates">📢 Updates &amp; Patch Notes</button>
+      <button type="button" class="page-tab-btn" data-page="questions">📚 Questions &amp; Surveys</button>
       <a href="/dev/dashboard" target="_blank" class="page-tab-btn" style="text-decoration: none; display: inline-flex; align-items: center; color: #38bdf8; font-weight: 700;">📊 Live Dashboard ↗</a>
       <button type="button" class="page-tab-btn" data-page="brand">🎨 Brand Assets</button>
     </div>
@@ -105,32 +184,31 @@ export function getDevWorkbenchHtml(params: {
     <div class="page-context-box">
       <div class="page-info">
         <div class="page-title">
-          <span id="ctx-title">🎮 Daily Game (AMP Email)</span>
+          <span id="ctx-title">🎯 Percentimate Daily Game (AMP Email)</span>
           <span id="ctx-badge" class="badge-dev">Interactive</span>
         </div>
-        <div id="ctx-desc" class="page-desc">Interactive AMP Email game with clue stepper, letter masking, and live guess validation.</div>
+        <div id="ctx-desc" class="page-desc">3-step interactive AMP Email game: estimate 0–100%, answer a crowdsourced survey, and unlock results &amp; leaderboards.</div>
       </div>
 
       <div class="page-controls">
-        <!-- Game specific metadata -->
         <div id="game-meta-group" style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: #475569;">
           <span>Puzzle: <strong>#${puzzle.id}</strong></span>
           <span>Date: <strong>${formatPrettyDate(puzzle.date)}</strong></span>
+          <span class="source-pill">${escapeHtml(sourceBadge)}</span>
           <span>
-            Word:
-            <span id="spoiler-word" class="spoiler-box" title="Click to reveal">${safeWord}</span>
+            Answer:
+            <span id="spoiler-word" class="spoiler-box" title="Click to reveal">${escapeHtml(safeAnswer)}</span>
           </span>
         </div>
 
-        <!-- Landing page variations -->
         <div id="signup-variants-group" style="display: none; align-items: center; gap: 4px;">
           <span style="font-size: 11px; font-weight: 600; color: #64748b; margin-right: 4px;">State:</span>
-          <button type="button" class="sub-switch-btn active" onclick="setSignupVariant('default', this)">Form</button>
+          <button type="button" class="sub-switch-btn active" onclick="setSignupVariant('playable', this)">Playable (Default)</button>
+          <button type="button" class="sub-switch-btn" onclick="setSignupVariant('default', this)">Form</button>
           <button type="button" class="sub-switch-btn" onclick="setSignupVariant('pending', this)">Check Email (Pending)</button>
           <button type="button" class="sub-switch-btn" onclick="setSignupVariant('subscribed', this)">Subscribed</button>
         </div>
 
-        <!-- Viewport selector -->
         <div class="viewport-buttons" style="display: flex; gap: 4px;">
           <button type="button" class="sub-switch-btn" onclick="setFrameWidth('375px', this)" title="Mobile">📱 375px</button>
           <button type="button" class="sub-switch-btn" onclick="setFrameWidth('520px', this)" title="Tablet">💻 520px</button>
@@ -140,7 +218,6 @@ export function getDevWorkbenchHtml(params: {
 
         <button type="button" class="sub-switch-btn" onclick="reloadIframe()" title="Reload Frame">🔄 Reload</button>
 
-        <!-- View mode toggle: Preview vs HTML Source -->
         <div class="mode-toggle-group">
           <button type="button" id="btn-mode-preview" class="mode-btn active" onclick="setViewMode('preview')">👁️ Preview</button>
           <button type="button" id="btn-mode-source" class="mode-btn" onclick="setViewMode('source')">📄 HTML Source</button>
@@ -148,7 +225,6 @@ export function getDevWorkbenchHtml(params: {
       </div>
     </div>
 
-    <!-- View Mode 1: Live Interactive Iframe -->
     <div id="preview-panel" class="frame-wrapper">
       <iframe
         id="preview-iframe"
@@ -158,7 +234,6 @@ export function getDevWorkbenchHtml(params: {
       ></iframe>
     </div>
 
-    <!-- View Mode 2: HTML Source Code View -->
     <div id="source-panel" class="code-container">
       <div class="code-actions">
         <button type="button" id="copy-html-btn" class="btn-dev btn-primary">📋 Copy HTML</button>
@@ -168,6 +243,23 @@ export function getDevWorkbenchHtml(params: {
     </div>
   </main>
 
+  <!-- Survey Pool Inspector Modal -->
+  <div id="survey-modal" class="survey-modal-backdrop" aria-hidden="true">
+    <div class="survey-modal-card" role="dialog" aria-modal="true" aria-labelledby="survey-modal-title">
+      <div class="survey-modal-head">
+        <div>
+          <strong id="survey-modal-title" style="font-size: 15px;">Crowdsourced Survey Pool (100-vote threshold)</strong>
+          <div style="font-size: 12px; color: #64748b;">Surveys unlock for future puzzle days once at least 100 unique submissions arrive.</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <a href="/dev/questions?tab=surveys" target="_blank" rel="noopener noreferrer" class="btn-dev btn-secondary">Open full page ↗</a>
+          <button type="button" id="close-survey-modal" class="btn-dev btn-secondary">Close</button>
+        </div>
+      </div>
+      <div id="survey-modal-body" class="survey-modal-body">Loading surveys...</div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -176,12 +268,12 @@ export function getDevWorkbenchHtml(params: {
     var currentPuzzle = '${encodedPuzzle}';
     var currentPage = 'game';
     var currentViewMode = 'preview';
-    var currentSignupVariant = 'default';
+    var currentSignupVariant = 'playable';
 
     var PAGE_DEFS = {
       game: {
-        title: '🎮 Daily Game (AMP Email)',
-        desc: 'Interactive AMP Email game with clue stepper, letter masking, and live guess validation.',
+        title: '🎯 Percentimate Daily Game (AMP Email)',
+        desc: '3-step interactive AMP Email game: estimate 0–100%, answer a crowdsourced survey, and unlock results & leaderboards.',
         badge: 'Interactive',
         url: '/dev/render?puzzle=' + currentPuzzle + '&date=' + currentDate + '&email=' + currentEmail,
         hasGameMeta: true
@@ -194,7 +286,7 @@ export function getDevWorkbenchHtml(params: {
       },
       signup: {
         title: '📝 Landing / Signup Page',
-        desc: 'Email signup landing page with daily puzzle preview and newsletter features.',
+        desc: 'Email signup landing page with interactive Percentimate demo and newsletter features.',
         badge: 'Page',
         url: '/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate + '&email=' + currentEmail,
         hasSignupVariants: true
@@ -225,7 +317,7 @@ export function getDevWorkbenchHtml(params: {
       },
       'auto-unsub': {
         title: '📭 Auto-Unsubscribe Email (21-Puzzle Inactivity)',
-        desc: 'Notification email sent when a subscriber misses 21 consecutive puzzles, with a button linking to User Preferences to subscribe again.',
+        desc: 'Notification email sent when a subscriber misses 21 consecutive puzzles.',
         badge: 'Email',
         url: '/dev/email/auto-unsub?email=' + currentEmail
       },
@@ -247,9 +339,15 @@ export function getDevWorkbenchHtml(params: {
         badge: 'Changelog',
         url: '/dev/page/updates'
       },
+      questions: {
+        title: '📚 Known Questions &amp; Survey Pool',
+        desc: 'Browse all 100 curated percentage estimation questions and 100 crowdsourced Yes/No survey prompts.',
+        badge: 'Catalog',
+        url: '/dev/page/questions'
+      },
       brand: {
         title: '🎨 Brand Assets (Favicon & Social Share Cards)',
-        desc: 'Pixel-perfect master favicon (512×512) and 1200×630 social share cards ready for screenshots or 1-click export.',
+        desc: 'Master favicon and social share assets.',
         badge: 'Assets',
         url: '/brand-assets'
       }
@@ -261,7 +359,7 @@ export function getDevWorkbenchHtml(params: {
       toast.style.display = 'block';
       setTimeout(function() {
         toast.style.display = 'none';
-      }, 2500);
+      }, 2800);
     }
 
     function switchPage(pageKey) {
@@ -269,33 +367,31 @@ export function getDevWorkbenchHtml(params: {
       var def = PAGE_DEFS[pageKey];
       if (!def) return;
 
-      // Update nav button active states
       document.querySelectorAll('.page-tab-btn').forEach(function(btn) {
         btn.classList.toggle('active', btn.getAttribute('data-page') === pageKey);
       });
 
-      // Update context header
       document.getElementById('ctx-title').innerHTML = def.title;
       document.getElementById('ctx-desc').innerHTML = def.desc;
       document.getElementById('ctx-badge').textContent = def.badge;
 
-      // Show/hide sub-controls
       document.getElementById('game-meta-group').style.display = def.hasGameMeta ? 'flex' : 'none';
       document.getElementById('signup-variants-group').style.display = def.hasSignupVariants ? 'flex' : 'none';
 
-      // Compute URL
       var targetUrl = def.url;
-      if (pageKey === 'signup' && currentSignupVariant !== 'default') {
-        targetUrl += '&' + currentSignupVariant + '=true';
+      if (pageKey === 'signup') {
+        if (currentSignupVariant === 'playable') {
+          targetUrl = '/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate;
+        } else if (currentSignupVariant !== 'default') {
+          targetUrl += '&' + currentSignupVariant + '=true';
+        }
       }
 
-      // Update iframe & standalone link
       var iframe = document.getElementById('preview-iframe');
       if (iframe) iframe.src = targetUrl;
       var standalone = document.getElementById('standalone-link');
       if (standalone) standalone.href = targetUrl;
 
-      // If source mode is active, fetch HTML source for this page
       if (currentViewMode === 'source') {
         loadPageSource(pageKey);
       }
@@ -308,8 +404,11 @@ export function getDevWorkbenchHtml(params: {
       });
       if (btn) btn.classList.add('active');
 
-      var targetUrl = '/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate + '&email=' + currentEmail;
-      if (variant !== 'default') {
+      var targetUrl = '/dev/page/signup?puzzle=' + currentPuzzle + '&date=' + currentDate;
+      if (variant !== 'playable') {
+        targetUrl += '&email=' + currentEmail;
+      }
+      if (variant !== 'default' && variant !== 'playable') {
         targetUrl += '&' + variant + '=true';
       }
 
@@ -342,8 +441,14 @@ export function getDevWorkbenchHtml(params: {
 
       try {
         var url = '/dev/raw?page=' + pageKey + '&puzzle=' + currentPuzzle + '&email=' + currentEmail + '&date=' + currentDate;
-        if (pageKey === 'signup' && currentSignupVariant !== 'default') {
-          url += '&' + currentSignupVariant + '=true';
+        if (pageKey === 'signup') {
+          url = '/dev/raw?page=signup&puzzle=' + currentPuzzle + '&date=' + currentDate;
+          if (currentSignupVariant !== 'playable') {
+            url += '&email=' + currentEmail;
+          }
+          if (currentSignupVariant !== 'default' && currentSignupVariant !== 'playable') {
+            url += '&' + currentSignupVariant + '=true';
+          }
         }
         var res = await fetch(url);
         var text = await res.text();
@@ -368,11 +473,9 @@ export function getDevWorkbenchHtml(params: {
         var currentSrc = frame.src;
         frame.src = 'about:blank';
         setTimeout(function() { frame.src = currentSrc; }, 50);
-        showToast('Reloaded preview');
       }
     }
 
-    // Spoiler toggle
     var spoiler = document.getElementById('spoiler-word');
     if (spoiler) {
       spoiler.addEventListener('click', function() {
@@ -380,7 +483,6 @@ export function getDevWorkbenchHtml(params: {
       });
     }
 
-    // Copy HTML button
     var copyBtn = document.getElementById('copy-html-btn');
     if (copyBtn) {
       copyBtn.addEventListener('click', function() {
@@ -388,12 +490,11 @@ export function getDevWorkbenchHtml(params: {
         navigator.clipboard.writeText(code).then(function() {
           showToast('Copied HTML to clipboard!');
         }).catch(function() {
-          showToast('Failed to copy. Please select manually.');
+          showToast('Failed to copy.');
         });
       });
     }
 
-    // Download HTML file
     var downloadBtn = document.getElementById('download-html-btn');
     if (downloadBtn) {
       downloadBtn.addEventListener('click', function() {
@@ -402,7 +503,7 @@ export function getDevWorkbenchHtml(params: {
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
-        a.download = 'inboxed-' + currentPage + '.html';
+        a.download = 'percentimate-' + currentPage + '.html';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -411,7 +512,6 @@ export function getDevWorkbenchHtml(params: {
       });
     }
 
-    // Reset Game State for current email and puzzle/date
     var resetBtn = document.getElementById('reset-state-btn');
     if (resetBtn) {
       resetBtn.addEventListener('click', async function() {
@@ -422,10 +522,8 @@ export function getDevWorkbenchHtml(params: {
           showToast('Please enter an email to reset');
           return;
         }
-
         resetBtn.disabled = true;
         resetBtn.textContent = 'Resetting...';
-
         try {
           var targetParam = puzzle ? '&puzzle=' + encodeURIComponent(puzzle) : '&date=' + encodeURIComponent(date);
           var res = await fetch('/api/admin/reset-user-day?email=' + encodeURIComponent(email) + targetParam, {
@@ -447,7 +545,120 @@ export function getDevWorkbenchHtml(params: {
       });
     }
 
-    // Initialize page navigation buttons
+    var seedLbBtn = document.getElementById('seed-lb-btn');
+    if (seedLbBtn) {
+      seedLbBtn.addEventListener('click', async function() {
+        var email = document.getElementById('email-input').value.trim() || 'you@acme.co';
+        var puzzle = document.getElementById('puzzle-input').value.trim();
+        var date = document.getElementById('date-input').value.trim();
+        seedLbBtn.disabled = true;
+        try {
+          var res = await fetch('/dev/api/seed-leaderboard', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, puzzle: puzzle, date: date })
+          });
+          var data = await res.json();
+          if (data.success) {
+            showToast(data.message || 'Seeded demo leaderboard!');
+            reloadIframe();
+          } else {
+            showToast('Seed failed: ' + (data.error || 'Unknown error'));
+          }
+        } catch (err) {
+          showToast('Failed to seed leaderboard');
+        } finally {
+          seedLbBtn.disabled = false;
+        }
+      });
+    }
+
+    var surveyModal = document.getElementById('survey-modal');
+    var surveyModalBody = document.getElementById('survey-modal-body');
+    var surveyPoolBtn = document.getElementById('survey-pool-btn');
+    var closeSurveyModal = document.getElementById('close-survey-modal');
+
+    async function renderSurveysList() {
+      surveyModalBody.textContent = 'Loading survey pool...';
+      try {
+        var res = await fetch('/dev/api/surveys');
+        var data = await res.json();
+        if (!data.success || !Array.isArray(data.surveys)) {
+          surveyModalBody.textContent = 'Could not load surveys.';
+          return;
+        }
+        surveyModalBody.replaceChildren();
+        data.surveys.forEach(function(s) {
+          var row = document.createElement('div');
+          row.className = 'survey-item-row';
+
+          var meta = document.createElement('div');
+          meta.className = 'survey-item-meta';
+          var title = document.createElement('strong');
+          title.textContent = s.surveyQuestion;
+          var sub = document.createElement('span');
+          sub.style.color = '#64748b';
+          var statusText = s.scheduledForPuzzleId
+            ? ('Scheduled #' + s.scheduledForPuzzleId + ' (' + s.lockedActualPercent + '%)')
+            : s.graduated
+            ? ('Graduated (' + (s.livePercent !== null ? s.livePercent + '% yes' : '') + ')')
+            : ('Needs ' + s.remaining + ' more');
+          sub.textContent = s.surveyId + ' • ' + s.totalResponses + '/100 votes • ' + statusText;
+          meta.append(title, sub);
+
+          var actions = document.createElement('div');
+          actions.className = 'survey-item-actions';
+
+          var btn99 = document.createElement('button');
+          btn99.type = 'button';
+          btn99.className = 'sub-switch-btn';
+          btn99.textContent = '+99';
+          btn99.onclick = function() { boostSurvey(s.surveyId, 99); };
+
+          var btn100 = document.createElement('button');
+          btn100.type = 'button';
+          btn100.className = 'sub-switch-btn';
+          btn100.textContent = '+100 (Graduate)';
+          btn100.onclick = function() { boostSurvey(s.surveyId, 100); };
+
+          actions.append(btn99, btn100);
+          row.append(meta, actions);
+          surveyModalBody.append(row);
+        });
+      } catch (err) {
+        surveyModalBody.textContent = 'Error loading survey pool.';
+      }
+    }
+
+    async function boostSurvey(surveyId, count) {
+      try {
+        var res = await fetch('/dev/api/surveys/boost', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ surveyId: surveyId, count: count, yesRatio: 0.62 })
+        });
+        var data = await res.json();
+        showToast(data.message || 'Boosted survey votes');
+        renderSurveysList();
+      } catch (err) {
+        showToast('Failed to boost survey');
+      }
+    }
+
+    if (surveyPoolBtn && surveyModal) {
+      surveyPoolBtn.addEventListener('click', function() {
+        surveyModal.classList.add('open');
+        surveyModal.setAttribute('aria-hidden', 'false');
+        renderSurveysList();
+      });
+    }
+    if (closeSurveyModal && surveyModal) {
+      closeSurveyModal.addEventListener('click', function() {
+        surveyModal.classList.remove('open');
+        surveyModal.setAttribute('aria-hidden', 'true');
+      });
+    }
+
     document.querySelectorAll('.page-tab-btn').forEach(function(btn) {
       btn.addEventListener('click', function() {
         var page = btn.getAttribute('data-page');
@@ -458,4 +669,3 @@ export function getDevWorkbenchHtml(params: {
 </body>
 </html>`
 }
-
