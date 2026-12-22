@@ -225,6 +225,8 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(html).toContain('9am PT (Mon–Fri)')
     expect(html).toContain("Today's Leaderboard")
     expect(html).not.toContain('feature-icon')
+    expect(html.indexOf('id="demo-step3-panel"')).toBeLessThan(html.indexOf('id="signup-container"'))
+    expect(html.indexOf('id="signup-container"')).toBeLessThan(html.indexOf('id="leaderboard-tease"'))
   })
 
   it('should serve the exact same puzzle and matching game UI on landing page and email game routes', async () => {
@@ -372,6 +374,10 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(step1Data.surveyQuestion).toBeTruthy()
     expect(step1Data.actualPercent).toBeUndefined()
 
+    const surveyKeysBefore = Array.from(MEMORY_STORE.entries()).filter(
+      ([k]) => k.startsWith('pct:survey:') || k.startsWith('pct:user:surveys:')
+    )
+
     // 3. Step 2 survey reveals actualPercent, points, and offBy (and clamps future puzzle IDs to live puzzle)
     const step2Res = await app.request('/api/demo/survey', {
       method: 'POST',
@@ -385,6 +391,11 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(step2Data.actualPercent).toBe(currentPuzzle.actualPercent)
     expect(step2Data.points).toBe(calculatePercentimateScore(34, currentPuzzle.actualPercent).points)
     expect(step2Data.offBy).toBe(calculatePercentimateScore(34, currentPuzzle.actualPercent).offBy)
+
+    const surveyKeysAfter = Array.from(MEMORY_STORE.entries()).filter(
+      ([k]) => k.startsWith('pct:survey:') || k.startsWith('pct:user:surveys:')
+    )
+    expect(surveyKeysAfter).toEqual(surveyKeysBefore)
   })
 
   it('should serve AMP game preview on GET /play', async () => {

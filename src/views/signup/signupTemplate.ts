@@ -730,17 +730,25 @@ li {
   border-radius: 3px;
 }
 
-/* State 2: Post-Game Leaderboard Tease + Subscribe CTA */
+/* State 2: Post-Game Subscribe CTA + Leaderboard Tease */
 .postgame-section {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
+.subscribe-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .leaderboard-tease {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid #e2e8f0;
 }
 
 .lb-head {
@@ -2039,17 +2047,25 @@ li {
   border-radius: 3px;
 }
 
-/* State 2: Post-Game Leaderboard Tease + Subscribe CTA */
+/* State 2: Post-Game Subscribe CTA + Leaderboard Tease */
 .postgame-section {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
+.subscribe-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .leaderboard-tease {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid #e2e8f0;
 }
 
 .lb-head {
@@ -2762,8 +2778,21 @@ li {
       </div>
     </section>
 
-    <!-- State 2: Leaderboard Tease + Subscribe CTA (revealed on finish, or via explicit signup link) -->
-    <section class="postgame-section" id="postgame-section" {{SUBSCRIBE_HIDDEN}} aria-label="Leaderboard and subscription">
+    <!-- State 2: Subscribe CTA + Leaderboard Tease (revealed on finish, or via explicit signup link) -->
+    <section class="postgame-section" id="postgame-section" {{SUBSCRIBE_HIDDEN}} aria-label="Subscription and leaderboard">
+      <div class="subscribe-block">
+        <div class="subscribe-wrap" id="signup-container">
+          {{STATUS_CONTENT}}
+        </div>
+
+        <p class="client-note">
+          Use a work or school email to auto-join your <strong>@domain</strong> leaderboard, or Gmail for global.
+          Interactive play works in Gmail &amp; Yahoo Mail (not Apple Mail or Outlook yet &middot;
+          <a href="https://amp.dev/support/faq/email-support/" target="_blank" rel="noopener noreferrer">supported clients</a>) &middot;
+          <button type="button" class="inline-link-btn" command="show-modal" commandfor="gmail-demo-dialog">See how it looks in Gmail</button>
+        </p>
+      </div>
+
       <div class="leaderboard-tease" id="leaderboard-tease" hidden>
         <div class="lb-head">
           <h2 class="leaderboard-heading">Today's Leaderboard</h2>
@@ -2811,17 +2840,6 @@ li {
           </div>
         </div>
       </div>
-
-      <div class="subscribe-wrap" id="signup-container">
-        {{STATUS_CONTENT}}
-      </div>
-
-      <p class="client-note">
-        Use a work or school email to auto-join your <strong>@domain</strong> leaderboard, or Gmail for global.
-        Interactive play works in Gmail &amp; Yahoo Mail (not Apple Mail or Outlook yet &middot;
-        <a href="https://amp.dev/support/faq/email-support/" target="_blank" rel="noopener noreferrer">supported clients</a>) &middot;
-        <button type="button" class="inline-link-btn" command="show-modal" commandfor="gmail-demo-dialog">See how it looks in Gmail</button>
-      </p>
     </section>
 
     <section class="news-ticker-container" aria-label="Latest update">

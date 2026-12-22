@@ -730,17 +730,25 @@ li {
   border-radius: 3px;
 }
 
-/* State 2: Post-Game Leaderboard Tease + Subscribe CTA */
+/* State 2: Post-Game Subscribe CTA + Leaderboard Tease */
 .postgame-section {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
+.subscribe-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .leaderboard-tease {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid #e2e8f0;
 }
 
 .lb-head {

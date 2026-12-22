@@ -97,7 +97,7 @@ export function getSignupHtml(
       : (LATEST_UPDATE?.title || 'Puzzles will now only send on weekdays + streak updates!')
 
   let statusContent = `
-        <form id="signup-form" class="signup-form" method="POST" action="/api/subscribe">
+        <form id="signup-form" class="signup-form" method="POST" action="/api/subscribe" aria-labelledby="signup-heading">
           <label for="email-input" class="signup-title" id="signup-heading">Get tomorrow's Percentimate in your email</label>
           <span id="email-hint" class="signup-hint">Play right inside Gmail or Yahoo Mail at 9am PT (Mon–Fri) and join the daily leaderboard.</span>
           <div class="input-row">
