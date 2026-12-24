@@ -66,7 +66,7 @@ li {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
   text-align: left;
 }
 
@@ -104,6 +104,16 @@ li {
   font-weight: 600;
   color: #64748b;
   font-variant-numeric: tabular-nums;
+}
+
+.landing-intro {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #475569;
+  text-wrap: pretty;
+  margin-block-end: 20px;
+  padding-block-end: 18px;
+  border-block-end: 1px solid #e2e8f0;
 }
 
 /* Main Game Area (matches Percentimate AMP email) */
@@ -1401,7 +1411,7 @@ li {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
   text-align: left;
 }
 
@@ -1439,6 +1449,16 @@ li {
   font-weight: 600;
   color: #64748b;
   font-variant-numeric: tabular-nums;
+}
+
+.landing-intro {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #475569;
+  text-wrap: pretty;
+  margin-block-end: 20px;
+  padding-block-end: 18px;
+  border-block-end: 1px solid #e2e8f0;
 }
 
 /* Main Game Area (matches Percentimate AMP email) */
@@ -2657,6 +2677,10 @@ li {
         <span class="puzzle-meta">#{{PUZZLE_ID}} &middot; {{SHORT_DATE}}</span>
       </div>
     </header>
+
+    <p class="landing-intro">
+      Inboxed is a quick game you play right inside your inbox every weekday. Try today’s below and sign up if you like it.
+    </p>
 
     <!-- The Game -->
     <section

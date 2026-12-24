@@ -227,6 +227,8 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(html).not.toContain('feature-icon')
     expect(html.indexOf('id="demo-step3-panel"')).toBeLessThan(html.indexOf('id="signup-container"'))
     expect(html.indexOf('id="signup-container"')).toBeLessThan(html.indexOf('id="leaderboard-tease"'))
+    expect(html).toContain('class="landing-intro"')
+    expect(html.indexOf('class="landing-intro"')).toBeLessThan(html.indexOf('id="demo-game"'))
   })
 
   it('should serve the exact same puzzle and matching game UI on landing page and email game routes', async () => {
