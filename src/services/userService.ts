@@ -608,7 +608,7 @@ export async function getCoworkerCount(
   const targetDomain = getLeaderboardDomain(domain)
 
   for (const sub of subscribers) {
-    if (getLeaderboardDomain(sub.domain) === targetDomain) {
+    if (sub.status === 'active' && getLeaderboardDomain(sub.domain) === targetDomain) {
       coworkerEmails.add(sub.email.toLowerCase())
     }
   }

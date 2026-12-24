@@ -119,51 +119,33 @@ export function renderConfirmationEmailHtml(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Confirm your Inboxed subscription</title>
-  <style>
-    .btn-confirm:hover {
-      background-color: #bbf4c3 !important;
-      border-color: #76c87c !important;
-      box-shadow: inset 0 2px 0 0 #ddf9df, 0 2px 5px rgba(0, 0, 0, 0.08) !important;
-    }
-  </style>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f4f5; margin: 0; padding: 32px 16px; color: #18181b;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="100%" style="max-width: 480px; background-color: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 32px 24px; text-align: center;" cellpadding="0" cellspacing="0" border="0">
-          <tr>
-            <td align="center">
-              <div style="text-align: center; margin: 0 0 20px;">
-                <a href="${safePlayUrl}" style="text-decoration: none; display: inline-block;">
-                  <img src="${safeLogoUrl}" alt="INBOXED" width="160" height="56" style="display: block; margin: 0 auto; width: 160px; height: 56px; border: 0; outline: none; text-decoration: none; font-size: 22px; font-weight: 900; color: #14532d; letter-spacing: 2px;">
-                </a>
-              </div>
-              <h1 style="font-size: 20px; font-weight: 800; color: #18181b; margin: 0 0 12px 0;">
-                Confirm your subscription
-              </h1>
-              <p style="font-size: 14px; color: #52525b; line-height: 1.5; margin: 0 0 24px 0;">
-                Thanks for signing up! Please confirm your email address to start receiving daily Percentimate puzzles directly inside your inbox every weekday morning (Mon–Fri) at 9:00 AM PST.
-              </p>
-              <div style="margin: 28px 0;">
-                <a href="${safeConfirmUrl}" class="btn-confirm" style="background-color: #C4F7CA; color: #000000; border: 1.5px solid #7ecc84; border-radius: 8px; font-size: 14px; font-weight: 700; text-decoration: none; padding: 11px 24px; display: inline-block; box-shadow: inset 0 2px 0 0 #e8ffea, 0 2px 4px rgba(0, 0, 0, 0.06); -webkit-text-size-adjust: none;">
-                  Confirm Subscription
-                </a>
-              </div>
-              <p style="font-size: 12px; color: #71717a; line-height: 1.5; margin: 20px 0 0 0;">
-                Button not working? Copy and paste this link into your browser:<br>
-                <a href="${safeConfirmUrl}" style="color: #14532d; word-break: break-all;">${safeConfirmUrl}</a>
-              </p>
-              <hr style="border: none; border-top: 1px solid #e4e4e7; margin: 24px 0 16px 0;">
-              <p style="font-size: 11px; color: #a1a1aa; margin: 0;">
-                If you did not request this email, you can safely ignore it.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
+<body style="margin: 0; padding: 0; background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827;">
+  <div style="max-width: 480px; margin: 0 auto; padding: 20px 16px; box-sizing: border-box;">
+    <div style="margin: 0 0 16px;">
+      <a href="${safePlayUrl}" style="text-decoration: none; display: inline-block;">
+        <img src="${safeLogoUrl}" alt="inboxed.fun" width="120" height="42" style="display: block; width: 120px; height: 42px; border: 0; outline: none; text-decoration: none; font-size: 18px; font-weight: 800; color: #111827;">
+      </a>
+    </div>
+    <div style="border-top: 1px solid #e2e8f0; margin: 0 0 20px; font-size: 0; line-height: 0;">&nbsp;</div>
+    <h1 style="font-size: 19px; font-weight: 800; line-height: 1.3; letter-spacing: -0.3px; color: #111827; margin: 0 0 10px;">
+      Confirm your subscription
+    </h1>
+    <p style="font-size: 14.5px; color: #334155; line-height: 1.55; margin: 0 0 18px;">
+      Thanks for signing up! Please confirm your email address to start receiving daily Percentimate puzzles directly inside your inbox every weekday morning (Mon–Fri) at 9:00 AM PST.
+    </p>
+    <p style="margin: 0 0 20px;">
+      <a href="${safeConfirmUrl}" style="color: #0b57d0; font-size: 15px; font-weight: 700; text-decoration: underline;">Confirm subscription &rarr;</a>
+    </p>
+    <div style="border-top: 1px solid #e2e8f0; margin: 0 0 16px; font-size: 0; line-height: 0;">&nbsp;</div>
+    <p style="font-size: 12px; color: #64748b; line-height: 1.55; margin: 0 0 10px;">
+      Link not working? Copy and paste this URL into your browser:<br>
+      <a href="${safeConfirmUrl}" style="color: #0b57d0; word-break: break-all;">${safeConfirmUrl}</a>
+    </p>
+    <p style="font-size: 11.5px; color: #94a3b8; margin: 0;">
+      If you did not request this email, you can safely ignore it.
+    </p>
+  </div>
 </body>
 </html>`
 }
@@ -212,59 +194,35 @@ export function renderInactivityWarningEmailHtml(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Still want Inboxed puzzles?</title>
-  <style>
-    .btn-confirm:hover {
-      background-color: #bbf4c3 !important;
-      border-color: #76c87c !important;
-      box-shadow: inset 0 2px 0 0 #ddf9df, 0 2px 5px rgba(0, 0, 0, 0.08) !important;
-    }
-    .btn-secondary:hover {
-      background-color: #f4f4f5 !important;
-      border-color: #a1a1aa !important;
-    }
-  </style>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f4f5; margin: 0; padding: 32px 16px; color: #18181b;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="100%" style="max-width: 480px; background-color: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 32px 24px; text-align: center;" cellpadding="0" cellspacing="0" border="0">
-          <tr>
-            <td align="center">
-              <div style="text-align: center; margin: 0 0 20px;">
-                <a href="${safePlayUrl}" style="text-decoration: none; display: inline-block;">
-                  <img src="${safeLogoUrl}" alt="INBOXED" width="160" height="56" style="display: block; margin: 0 auto; width: 160px; height: 56px; border: 0; outline: none; text-decoration: none; font-size: 22px; font-weight: 900; color: #14532d; letter-spacing: 2px;">
-                </a>
-              </div>
-              <h1 style="font-size: 20px; font-weight: 800; color: #18181b; margin: 0 0 12px 0;">
-                Still want Inboxed puzzles?
-              </h1>
-              <p style="font-size: 14px; color: #52525b; line-height: 1.5; margin: 0 0 22px 0;">
-                We noticed you haven't played Inboxed for the last ${inactiveDays} puzzles. Let us know if you'd like to keep getting weekday puzzles or pause for a bit—or just play a puzzle in the next 7 puzzles to stay subscribed:
-              </p>
-              <div style="margin: 12px 0;">
-                <a href="${safeKeepUrl}" class="btn-confirm" style="background-color: #C4F7CA; color: #000000; border: 1.5px solid #7ecc84; border-radius: 8px; font-size: 14px; font-weight: 700; text-decoration: none; padding: 11px 24px; display: inline-block; width: 240px; box-sizing: border-box; box-shadow: inset 0 2px 0 0 #e8ffea, 0 2px 4px rgba(0, 0, 0, 0.06); -webkit-text-size-adjust: none;">
-                  Keep Getting Puzzles
-                </a>
-              </div>
-              <div style="margin: 10px 0 20px 0;">
-                <a href="${safePauseUrl}" class="btn-secondary" style="background-color: #ffffff; color: #18181b; border: 1.5px solid #d4d4d8; border-radius: 8px; font-size: 14px; font-weight: 700; text-decoration: none; padding: 10px 24px; display: inline-block; width: 240px; box-sizing: border-box; -webkit-text-size-adjust: none;">
-                  Pause for 2 Weeks
-                </a>
-              </div>
-              <p style="font-size: 12px; color: #71717a; line-height: 1.5; margin: 8px 0 0 0;">
-                If you don't play or check in within the next 7 puzzles, we'll automatically unsubscribe you so we don't clutter your inbox.
-              </p>
-              <hr style="border: none; border-top: 1px solid #e4e4e7; margin: 22px 0 16px 0;">
-              <p style="font-size: 11px; color: #a1a1aa; margin: 0;">
-                You can also <a href="${safeAccountUrl}" style="color: #14532d; text-decoration: underline;">manage your account preferences</a> anytime.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
+<body style="margin: 0; padding: 0; background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827;">
+  <div style="max-width: 480px; margin: 0 auto; padding: 20px 16px; box-sizing: border-box;">
+    <div style="margin: 0 0 16px;">
+      <a href="${safePlayUrl}" style="text-decoration: none; display: inline-block;">
+        <img src="${safeLogoUrl}" alt="inboxed.fun" width="120" height="42" style="display: block; width: 120px; height: 42px; border: 0; outline: none; text-decoration: none; font-size: 18px; font-weight: 800; color: #111827;">
+      </a>
+    </div>
+    <div style="border-top: 1px solid #e2e8f0; margin: 0 0 20px; font-size: 0; line-height: 0;">&nbsp;</div>
+    <h1 style="font-size: 19px; font-weight: 800; line-height: 1.3; letter-spacing: -0.3px; color: #111827; margin: 0 0 10px;">
+      Still want Inboxed puzzles?
+    </h1>
+    <p style="font-size: 14.5px; color: #334155; line-height: 1.55; margin: 0 0 18px;">
+      We noticed you haven't played Inboxed for the last ${inactiveDays} puzzles. Let us know if you'd like to keep getting weekday puzzles or pause for a bit—or just play a puzzle in the next 7 puzzles to stay subscribed:
+    </p>
+    <p style="margin: 0 0 10px;">
+      <a href="${safeKeepUrl}" style="color: #0b57d0; font-size: 15px; font-weight: 700; text-decoration: underline;">Keep getting puzzles &rarr;</a>
+    </p>
+    <p style="margin: 0 0 18px;">
+      <a href="${safePauseUrl}" style="color: #475569; font-size: 14px; font-weight: 600; text-decoration: underline;">Pause for 2 weeks &rarr;</a>
+    </p>
+    <p style="font-size: 12px; color: #64748b; line-height: 1.55; margin: 0 0 20px;">
+      If you don't play or check in within the next 7 puzzles, we'll automatically unsubscribe you so we don't clutter your inbox.
+    </p>
+    <div style="border-top: 1px solid #e2e8f0; margin: 0 0 16px; font-size: 0; line-height: 0;">&nbsp;</div>
+    <p style="font-size: 11.5px; color: #64748b; margin: 0;">
+      You can also <a href="${safeAccountUrl}" style="color: #0b57d0; font-weight: 600; text-decoration: underline;">manage your account preferences</a> anytime.
+    </p>
+  </div>
 </body>
 </html>`
 }
@@ -349,51 +307,33 @@ export function renderInactivityUnsubscribeEmailHtml(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>You've been unsubscribed from Inboxed</title>
-  <style>
-    .btn-confirm:hover {
-      background-color: #bbf4c3 !important;
-      border-color: #76c87c !important;
-      box-shadow: inset 0 2px 0 0 #ddf9df, 0 2px 5px rgba(0, 0, 0, 0.08) !important;
-    }
-  </style>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f4f5; margin: 0; padding: 32px 16px; color: #18181b;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="100%" style="max-width: 480px; background-color: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 32px 24px; text-align: center;" cellpadding="0" cellspacing="0" border="0">
-          <tr>
-            <td align="center">
-              <div style="text-align: center; margin: 0 0 20px;">
-                <a href="${safePlayUrl}" style="text-decoration: none; display: inline-block;">
-                  <img src="${safeLogoUrl}" alt="INBOXED" width="160" height="56" style="display: block; margin: 0 auto; width: 160px; height: 56px; border: 0; outline: none; text-decoration: none; font-size: 22px; font-weight: 900; color: #14532d; letter-spacing: 2px;">
-                </a>
-              </div>
-              <h1 style="font-size: 20px; font-weight: 800; color: #18181b; margin: 0 0 12px 0;">
-                You've been unsubscribed
-              </h1>
-              <p style="font-size: 14px; color: #52525b; line-height: 1.5; margin: 0 0 24px 0;">
-                We noticed you haven't played Inboxed for the last ${inactiveDays} puzzles in a row, so we've automatically unsubscribed you from puzzle emails so we don't clutter your inbox. You can re-subscribe anytime in your user preferences.
-              </p>
-              <div style="margin: 28px 0;">
-                <a href="${safeAccountUrl}" class="btn-confirm" style="background-color: #C4F7CA; color: #000000; border: 1.5px solid #7ecc84; border-radius: 8px; font-size: 14px; font-weight: 700; text-decoration: none; padding: 11px 24px; display: inline-block; box-shadow: inset 0 2px 0 0 #e8ffea, 0 2px 4px rgba(0, 0, 0, 0.06); -webkit-text-size-adjust: none;">
-                  Resubscribe
-                </a>
-              </div>
-              <p style="font-size: 12px; color: #71717a; line-height: 1.5; margin: 20px 0 0 0;">
-                Button not working? Copy and paste this link into your browser:<br>
-                <a href="${safeAccountUrl}" style="color: #14532d; word-break: break-all;">${safeAccountUrl}</a>
-              </p>
-              <hr style="border: none; border-top: 1px solid #e4e4e7; margin: 24px 0 16px 0;">
-              <p style="font-size: 11px; color: #a1a1aa; margin: 0;">
-                You won't receive daily puzzle emails anymore unless you choose to resubscribe.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
+<body style="margin: 0; padding: 0; background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827;">
+  <div style="max-width: 480px; margin: 0 auto; padding: 20px 16px; box-sizing: border-box;">
+    <div style="margin: 0 0 16px;">
+      <a href="${safePlayUrl}" style="text-decoration: none; display: inline-block;">
+        <img src="${safeLogoUrl}" alt="inboxed.fun" width="120" height="42" style="display: block; width: 120px; height: 42px; border: 0; outline: none; text-decoration: none; font-size: 18px; font-weight: 800; color: #111827;">
+      </a>
+    </div>
+    <div style="border-top: 1px solid #e2e8f0; margin: 0 0 20px; font-size: 0; line-height: 0;">&nbsp;</div>
+    <h1 style="font-size: 19px; font-weight: 800; line-height: 1.3; letter-spacing: -0.3px; color: #111827; margin: 0 0 10px;">
+      You've been unsubscribed
+    </h1>
+    <p style="font-size: 14.5px; color: #334155; line-height: 1.55; margin: 0 0 18px;">
+      We noticed you haven't played Inboxed for the last ${inactiveDays} puzzles in a row, so we've automatically unsubscribed you from puzzle emails so we don't clutter your inbox. You can re-subscribe anytime in your user preferences.
+    </p>
+    <p style="margin: 0 0 20px;">
+      <a href="${safeAccountUrl}" style="color: #0b57d0; font-size: 15px; font-weight: 700; text-decoration: underline;">Resubscribe &rarr;</a>
+    </p>
+    <div style="border-top: 1px solid #e2e8f0; margin: 0 0 16px; font-size: 0; line-height: 0;">&nbsp;</div>
+    <p style="font-size: 12px; color: #64748b; line-height: 1.55; margin: 0 0 10px;">
+      Link not working? Copy and paste this URL into your browser:<br>
+      <a href="${safeAccountUrl}" style="color: #0b57d0; word-break: break-all;">${safeAccountUrl}</a>
+    </p>
+    <p style="font-size: 11.5px; color: #94a3b8; margin: 0;">
+      You won't receive daily puzzle emails anymore unless you choose to resubscribe.
+    </p>
+  </div>
 </body>
 </html>`
 }

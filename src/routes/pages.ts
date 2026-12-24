@@ -192,6 +192,8 @@ export function registerPageRoutes(app: Hono<{ Bindings: Bindings }>) {
       playerCount,
       playUrl,
       accountUrl,
+      puzzleId: puzzle.id,
+      puzzleDate: puzzle.date,
     })
 
     return c.html(html)

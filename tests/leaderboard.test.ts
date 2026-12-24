@@ -5,7 +5,7 @@ import { getDailyPuzzle } from '../src/game'
 import { getPercentimateLeaderboard } from '../src/services/leaderboard'
 import { getCoworkerCount } from '../src/services/userService'
 import { resetUserDayState } from '../src/services/adminLogic'
-import { addSubscriber } from '../src/services/subscribers'
+import { addSubscriber, removeSubscriber } from '../src/services/subscribers'
 
 async function completeGame(email: string, puzzleId: string, guess: number, answer: 'yes' | 'no' = 'yes') {
   const guessRes = await app.request(`/api/guess?email=${encodeURIComponent(email)}&puzzle=${puzzleId}`, {
@@ -85,6 +85,8 @@ describe('Percentimate Dual Global & Domain Leaderboards', () => {
     await addSubscriber(undefined, 'sub1@gmail.com')
     await addSubscriber(undefined, 'sub2@yahoo.com')
     await addSubscriber(undefined, 'sub3@googlemail.com')
+    await addSubscriber(undefined, 'unsub@gmail.com')
+    await removeSubscriber(undefined, 'unsub@gmail.com')
     await addSubscriber(undefined, 'other@corp.com')
 
     const count = await getCoworkerCount(undefined, 'gmail.com', 'sub1@gmail.com', 1)

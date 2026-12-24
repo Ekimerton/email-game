@@ -1,20 +1,25 @@
-import { getDailyPuzzle, escapeHtml } from '../../game'
+import { getDailyPuzzle, formatShortDate, escapeHtml } from '../../game'
 import { getAccountUrl } from '../../core'
 import { COMMON_EMAIL_DOMAINS } from '../../services'
+import { FALLBACK_HTML } from './fallbackTemplate'
 
 export interface FallbackOptions {
   email: string
   domain: string
-  daysPlayed: number
-  coworkerCount: number
+  daysPlayed?: number
+  coworkerCount?: number
   playerCount?: number
   playUrl: string
   accountUrl?: string
+  puzzleId?: string | number
+  puzzleDate?: string
 }
 
 export function getFallbackHtml(options: FallbackOptions): string {
-  const { email, domain, coworkerCount, playerCount = 0, playUrl } = options
-  const puzzle = getDailyPuzzle()
+  const { email, domain, playUrl } = options
+  const puzzle = getDailyPuzzle(options.puzzleDate || options.puzzleId)
+  const puzzleId = String(options.puzzleId ?? puzzle.id)
+  const shortDate = formatShortDate(options.puzzleDate || puzzle.date)
 
   // Use clean public URL without raw query string email parameters to pass Gmail security filters
   const cleanPlayUrl = playUrl.split('?')[0]
@@ -26,53 +31,16 @@ export function getFallbackHtml(options: FallbackOptions): string {
   const safePlayUrl = escapeHtml(cleanPlayUrl)
   const safeAccountUrl = escapeHtml(accountUrl)
   const safeLogoUrl = escapeHtml(logoUrl)
-  const communityMessage = COMMON_EMAIL_DOMAINS.has(domain.toLowerCase())
-    ? `Join ${playerCount} players playing the game today.`
-    : `Join ${coworkerCount} coworkers playing in the ${safeDomain} org.`
+  const isCommonDomain = COMMON_EMAIL_DOMAINS.has(domain.toLowerCase())
+  const inviteMessage = isCommonDomain
+    ? `<strong style="color: #111827; font-weight: 700;">${safeEmail}</strong> invited you to play Percentimate on Inboxed — a quick daily percentage game right in your inbox.`
+    : `<strong style="color: #111827; font-weight: 700;">${safeEmail}</strong> invited you to play Percentimate on Inboxed — a quick daily percentage game right in your inbox, with a <strong style="color: #111827; font-weight: 700;">${safeDomain}</strong> leaderboard.`
 
-  const bodyBg = '#ffffff'
-  const cardBg = '#f4f4f5'
-  const cardBorder = '#e4e4e7'
-  const bodyText = '#18181b'
-  const strongText = '#18181b'
-  const pText = '#27272a'
-  const dividerColor = '#e4e4e7'
-  const mutedText = '#71717a'
-  const subStrongText = '#52525b'
-  const ctaColor = '#14532d'
-
-
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Percentimate #${puzzle.id} - Daily Percentage Estimation Game</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: ${bodyBg}; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: ${bodyText};">
-  <div style="max-width: 480px; margin: 0 auto; padding: 12px 8px;">
-    <div style="background-color: ${cardBg}; border: 1px solid ${cardBorder}; border-radius: 12px; padding: 20px 16px; box-sizing: border-box;">
-      <div style="text-align: center; margin: 0 0 20px;">
-        <a href="${safePlayUrl}" style="text-decoration: none; display: inline-block;">
-          <img src="${safeLogoUrl}" alt="INBOXED" width="160" height="56" style="display: block; margin: 0 auto; width: 160px; height: 56px; border: 0; outline: none; text-decoration: none;">
-        </a>
-      </div>
-
-      <div style="padding: 4px 0 16px; text-align: left;">
-        <p style="font-size: 15px; font-weight: 600; line-height: 1.55; color: ${pText}; margin: 0;">
-          <strong style="color: ${strongText};">${safeEmail}</strong> is inviting you to play Percentimate on Inboxed, the daily percentage estimation game in your inbox. ${communityMessage}
-        </p>
-        <a href="${safePlayUrl}" style="display: block; color: ${ctaColor}; font-size: 14px; font-weight: 800; margin-top: 16px; text-align: center; text-decoration: underline;">Sign up to play →</a>
-      </div>
-
-      <div style="border-top: 1px solid ${dividerColor};"></div>
-      <div style="padding: 14px 0 2px; text-align: left; font-size: 12px; line-height: 1.5; color: ${mutedText};">
-        <strong style="color: ${subStrongText};">Seeing this while trying to load the game?</strong><br>
-        <p style="margin: 6px 0 0;">Your email client might not be supported. This game uses AMP email, which is supported by Gmail, Yahoo Mail, AOL Mail, FairEmail, and Mail.ru.</p>
-        <p style="margin: 4px 0 0;">You can <a href="${safeAccountUrl}" style="color: ${ctaColor}; font-weight: 700; text-decoration: underline;">update your account preferences</a>.</p>
-      </div>
-    </div>
-  </div>
-</body>
-</html>`
+  return FALLBACK_HTML
+    .replaceAll('{{PUZZLE_ID}}', escapeHtml(puzzleId))
+    .replaceAll('{{SHORT_DATE}}', escapeHtml(shortDate))
+    .replaceAll('{{PLAY_URL}}', safePlayUrl)
+    .replaceAll('{{LOGO_URL}}', safeLogoUrl)
+    .replaceAll('{{INVITE_MESSAGE}}', inviteMessage)
+    .replaceAll('{{ACCOUNT_URL}}', safeAccountUrl)
 }

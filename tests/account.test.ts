@@ -225,7 +225,7 @@ describe('Spoof-Proof Account & Preferences API', () => {
       playUrl: 'https://inboxed.fun',
     })
 
-    expect(html).toContain('update your account preferences')
+    expect(html).toContain('Account &amp; Preferences')
     expect(html).toContain('/account?token=')
     
     // Extract token from fallback HTML and verify validity
@@ -451,7 +451,7 @@ describe('Spoof-Proof Account & Preferences API', () => {
     })
 
     expect(html).toContain('background-color: #ffffff')
-    expect(html).toContain('background-color: #f4f4f5')
+    expect(html).toContain('border-top: 1px solid #e2e8f0')
     expect(html).not.toContain('#121212')
 
     const accRes = await app.request('/account?token=' + encodeURIComponent(validToken))

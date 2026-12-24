@@ -167,6 +167,8 @@ export async function buildPuzzleEmailContent(
     playerCount,
     playUrl,
     accountUrl,
+    puzzleId: assignment.id,
+    puzzleDate: assignment.date,
   })
 
   const subject = `Percentimate #${assignment.id} - ${formatPrettyDate(assignment.date)}`

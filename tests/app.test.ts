@@ -28,7 +28,7 @@ describe('Hono App & Layout Calculations', () => {
     expect(puzzle.sourceLabel.length).toBeGreaterThan(0)
   })
 
-  it('should render the fallback invitation and compatibility help in a game-style card', () => {
+  it('should render the revamped flat Percentimate fallback email with plain Play now link', () => {
     const html = getFallbackHtml({
       email: 'testuser@nvidia.engineering',
       domain: 'nvidia.engineering',
@@ -36,28 +36,36 @@ describe('Hono App & Layout Calculations', () => {
       coworkerCount: 12,
       playerCount: 30,
       playUrl: 'https://inboxed.fun/?email=testuser%40nvidia.engineering',
+      puzzleId: '3',
+      puzzleDate: '2026-12-24',
     })
 
     expect(html).toContain('<!doctype html>')
-    expect(html).toContain('INBOXED')
+    expect(html).toContain('Percentimate')
+    expect(html).toContain('#3 &middot; Dec 24')
     expect(html).toContain('testuser@nvidia.engineering')
-    expect(html).toContain('is inviting you to play Percentimate on Inboxed, the daily percentage estimation game in your inbox.')
-    expect(html).toContain('Join 12 coworkers playing in the nvidia.engineering org.')
-    expect(html).toContain('Sign up to play →')
-    expect(html).toContain('Seeing this while trying to load the game?')
-    expect(html).toContain('Your email client might not be supported.')
-    expect(html).toContain('This game uses AMP email, which is supported by Gmail, Yahoo Mail, AOL Mail, FairEmail, and Mail.ru.')
-    expect(html).toContain('update your account preferences')
+    expect(html).toContain('Play today’s Percentimate')
+    expect(html).toContain('nvidia.engineering')
+    expect(html).toContain('leaderboard')
+    expect(html).toContain('Play now &rarr;')
+    expect(html).not.toContain('Sign up to play')
+    expect(html).not.toContain('players playing the game today')
+    expect(html).not.toContain('coworkers playing')
+    expect(html).toContain('Seeing this instead of the interactive game?')
+    expect(html).toContain('Account &amp; Preferences')
+    expect(html).toContain('Give Feedback')
     expect(html).toContain('https://inboxed.fun')
     expect(html).toContain('background-color: #ffffff')
-    expect(html).toContain('background-color: #f4f4f5')
-    expect(html).toContain('border: 1px solid #e4e4e7')
-    expect(html).toContain('border-top: 1px solid #e4e4e7')
+    expect(html).toContain('border-top: 1px solid #e2e8f0')
+    expect(html).toContain('color: #0b57d0')
+    expect(html).not.toContain('btn-confirm')
+    expect(html).not.toContain('background-color: #0b57d0')
+    expect(html).not.toContain('background-color: #C4F7CA')
     expect(html).toContain('logo-new.png')
-    expect(html).toContain('alt="INBOXED"')
+    expect(html).toContain('alt="inboxed.fun"')
   })
 
-  it('should show the player count for invitations from common email providers', () => {
+  it('should omit org leaderboard copy for invitations from common email providers', () => {
     const html = getFallbackHtml({
       email: 'you@gmail.com',
       domain: 'gmail.com',
@@ -65,10 +73,15 @@ describe('Hono App & Layout Calculations', () => {
       coworkerCount: 0,
       playerCount: 30,
       playUrl: 'https://inboxed.fun/',
+      puzzleId: '3',
+      puzzleDate: '2026-12-24',
     })
 
-    expect(html).toContain('Join 30 players playing the game today.')
+    expect(html).toContain('you@gmail.com')
+    expect(html).toContain('Play now &rarr;')
+    expect(html).not.toContain('players playing the game today')
     expect(html).not.toContain('coworkers playing')
+    expect(html).not.toContain('gmail.com</strong> leaderboard')
   })
 
   it('should use the public HTTPS origin for fallback links when forceHttps is enabled', async () => {
@@ -432,14 +445,15 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(html).toContain('<!doctype html>')
     expect(html).toContain('<title>Confirm your Inboxed subscription</title>')
     expect(html).toContain('src="https://inboxed.fun/logo-new.png"')
-    expect(html).toContain('alt="INBOXED"')
-    expect(html).toContain('width="160"')
-    expect(html).toContain('height="56"')
+    expect(html).toContain('alt="inboxed.fun"')
+    expect(html).toContain('width="120"')
+    expect(html).toContain('height="42"')
     expect(html).toContain('href="https://inboxed.fun"')
-    expect(html).toContain('Confirm Subscription')
-    expect(html).toContain('background-color: #C4F7CA')
-    expect(html).toContain('border: 1.5px solid #7ecc84')
-    expect(html).toContain('color: #000000')
+    expect(html).toContain('Confirm subscription')
+    expect(html).toContain('color: #0b57d0')
+    expect(html).toContain('text-decoration: underline')
+    expect(html).not.toContain('btn-confirm')
+    expect(html).not.toContain('background-color: #C4F7CA')
     expect(html).toContain(confirmUrl)
 
     // Verify text version as well
@@ -458,7 +472,7 @@ describe('Email Signup Landing Page & Subscribe API', () => {
 
     expect(html).toContain('src="https://staging.inboxed.fun/custom-logo.png"')
     expect(html).toContain('href="https://staging.inboxed.fun/?ref=email"')
-    expect(html).toContain('alt="INBOXED"')
+    expect(html).toContain('alt="inboxed.fun"')
   })
 
   it('should reject invalid email via POST /api/subscribe', async () => {
@@ -860,14 +874,14 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       const fallbackRes = await app.request('http://localhost:8787/dev/fallback?email=test%40example.com')
       expect(fallbackRes.status).toBe(200)
       const fallbackHtml = await fallbackRes.text()
-      expect(fallbackHtml).toContain('Seeing this while trying to load the game?')
+      expect(fallbackHtml).toContain('Seeing this instead of the interactive game?')
 
       // Confirmation email preview
       const confirmEmailRes = await app.request('http://localhost:8787/dev/email/confirm?email=test%40example.com')
       expect(confirmEmailRes.status).toBe(200)
       const confirmEmailHtml = await confirmEmailRes.text()
       expect(confirmEmailHtml).toContain('logo-new.png')
-      expect(confirmEmailHtml).toContain('alt="INBOXED"')
+      expect(confirmEmailHtml).toContain('alt="inboxed.fun"')
       expect(confirmEmailHtml).toContain('Confirm your subscription')
 
       // Account page redirect to /account?token=...
@@ -911,11 +925,11 @@ describe('Email Signup Landing Page & Subscribe API', () => {
       expect(accountRaw).toContain('Inboxed Account &amp; Preferences')
 
       const fallbackRaw = await (await app.request('http://localhost:8787/dev/raw?page=fallback&email=test%40example.com')).text()
-      expect(fallbackRaw).toContain('Seeing this while trying to load the game?')
+      expect(fallbackRaw).toContain('Seeing this instead of the interactive game?')
 
       const confirmEmailRaw = await (await app.request('http://localhost:8787/dev/raw?page=confirm-email&email=test%40example.com')).text()
       expect(confirmEmailRaw).toContain('logo-new.png')
-      expect(confirmEmailRaw).toContain('alt="INBOXED"')
+      expect(confirmEmailRaw).toContain('alt="inboxed.fun"')
       expect(confirmEmailRaw).toContain('Confirm your subscription')
 
       const subRaw = await (await app.request('http://localhost:8787/dev/raw?page=subscribers')).text()

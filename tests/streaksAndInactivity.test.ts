@@ -415,9 +415,13 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
 
     expect(warnHtml).toContain('Still want Inboxed puzzles?')
     expect(warnHtml).toContain("haven't played Inboxed for the last 14 puzzles")
-    expect(warnHtml).toContain('Keep Getting Puzzles')
+    expect(warnHtml).toContain('Keep getting puzzles')
     expect(warnHtml).not.toContain('Switch to Weekdays Only')
-    expect(warnHtml).toContain('Pause for 2 Weeks')
+    expect(warnHtml).toContain('Pause for 2 weeks')
+    expect(warnHtml).toContain('color: #0b57d0')
+    expect(warnHtml).not.toContain('btn-confirm')
+    expect(warnHtml).not.toContain('btn-secondary')
+    expect(warnHtml).not.toContain('background-color: #C4F7CA')
     expect(warnHtml).toContain('action=keep')
     expect(warnHtml).toContain('action=pause')
 
@@ -437,6 +441,9 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
     expect(html).toContain("You've been unsubscribed")
     expect(html).toContain("haven't played Inboxed for the last 21 puzzles")
     expect(html).toContain('Resubscribe')
+    expect(html).toContain('color: #0b57d0')
+    expect(html).not.toContain('btn-confirm')
+    expect(html).not.toContain('background-color: #C4F7CA')
     expect(html).toContain('https://inboxed.fun/account?token=')
 
     expect(text).toContain("You've been unsubscribed from Inboxed")
@@ -466,7 +473,9 @@ describe('Inactivity Check-In (14 Days) & Auto-Unsubscribe (21 Days) Feature', (
     const previewHtml = await previewRes.text()
     expect(previewHtml).toContain("You've been unsubscribed")
     expect(previewHtml).toContain('Resubscribe')
-    expect(previewHtml).toContain('background-color: #C4F7CA')
+    expect(previewHtml).toContain('color: #0b57d0')
+    expect(previewHtml).not.toContain('btn-confirm')
+    expect(previewHtml).not.toContain('background-color: #C4F7CA')
     expect(previewHtml).toContain('/account?token=')
 
     const rawRes = await app.request('http://localhost:8787/dev/raw?page=auto-unsub&email=player@corp.com')
