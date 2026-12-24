@@ -525,14 +525,6 @@ li {
   margin: 0 0 20px;
 }
 
-.section-title {
-  font-size: 12px;
-  font-weight: 800;
-  color: #111827;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
 .leaderboard-heading {
   font-size: 16px;
   font-weight: 800;
@@ -541,11 +533,11 @@ li {
   text-align: left;
 }
 
-/* Ghost Leaderboard + How to Play (State 1) */
+/* Ghost Leaderboard + Quick Subscribe Bar (State 1) */
 .how-to-play {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 .ghost-leaderboard {
@@ -650,52 +642,6 @@ li {
 .sk-w-sm { width: 72px; }
 .sk-w-xs { width: 56px; }
 .sk-score { width: 48px; }
-
-.how-to-play-card {
-  padding-top: 4px;
-}
-
-.how-to-play-card .section-title {
-  text-align: left;
-  margin-bottom: 10px;
-}
-
-.how-to-play-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.how-to-play-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 12px;
-  line-height: 1.38;
-  color: #475569;
-}
-
-.how-to-play-item strong {
-  color: #111827;
-  font-weight: 700;
-}
-
-.how-to-play-bullet {
-  width: 19px;
-  height: 19px;
-  min-width: 19px;
-  border-radius: 50%;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #0b57d0;
-  font-size: 11px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  flex-shrink: 0;
-}
 
 /* Inline Quick Subscribe Bar */
 .quick-subscribe-bar {
@@ -1870,14 +1816,6 @@ li {
   margin: 0 0 20px;
 }
 
-.section-title {
-  font-size: 12px;
-  font-weight: 800;
-  color: #111827;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
 .leaderboard-heading {
   font-size: 16px;
   font-weight: 800;
@@ -1886,11 +1824,11 @@ li {
   text-align: left;
 }
 
-/* Ghost Leaderboard + How to Play (State 1) */
+/* Ghost Leaderboard + Quick Subscribe Bar (State 1) */
 .how-to-play {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 .ghost-leaderboard {
@@ -1995,52 +1933,6 @@ li {
 .sk-w-sm { width: 72px; }
 .sk-w-xs { width: 56px; }
 .sk-score { width: 48px; }
-
-.how-to-play-card {
-  padding-top: 4px;
-}
-
-.how-to-play-card .section-title {
-  text-align: left;
-  margin-bottom: 10px;
-}
-
-.how-to-play-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.how-to-play-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 12px;
-  line-height: 1.38;
-  color: #475569;
-}
-
-.how-to-play-item strong {
-  color: #111827;
-  font-weight: 700;
-}
-
-.how-to-play-bullet {
-  width: 19px;
-  height: 19px;
-  min-width: 19px;
-  border-radius: 50%;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #0b57d0;
-  font-size: 11px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  flex-shrink: 0;
-}
 
 /* Inline Quick Subscribe Bar */
 .quick-subscribe-bar {
@@ -2794,8 +2686,8 @@ li {
 
     <hr class="section-divider">
 
-    <!-- State 1: Ghost Leaderboard + How to Play (shown while playing, matching the email game) -->
-    <section class="how-to-play" id="how-to-play-section" {{HOW_TO_PLAY_HIDDEN}} aria-label="Leaderboard preview and how to play">
+    <!-- State 1: Ghost Leaderboard + Quick Subscribe Bar (shown while playing) -->
+    <section class="how-to-play" id="how-to-play-section" {{HOW_TO_PLAY_HIDDEN}} aria-label="Leaderboard preview">
       <div class="ghost-leaderboard" aria-hidden="true">
         <div class="lb-head">
           <h2 class="leaderboard-heading">Today's Leaderboard</h2>
@@ -2811,24 +2703,6 @@ li {
           <div class="lb-row-ghost"><div class="lb-row-left"><span class="lb-rank-ghost">4</span><span class="skeleton-pill sk-w-lg"></span></div><span class="skeleton-pill sk-score"></span></div>
           <div class="lb-row-ghost"><div class="lb-row-left"><span class="lb-rank-ghost">5</span><span class="skeleton-pill sk-w-md"></span></div><span class="skeleton-pill sk-score"></span></div>
           <div class="lb-row-ghost"><div class="lb-row-left"><span class="lb-rank-ghost">&ndash;</span><span class="lb-you-ghost">You</span></div><span class="skeleton-pill sk-w-xs"></span></div>
-        </div>
-      </div>
-
-      <div class="how-to-play-card" aria-labelledby="how-to-play-heading">
-        <h2 id="how-to-play-heading" class="section-title">How to Play</h2>
-        <div class="how-to-play-list">
-          <div class="how-to-play-item">
-            <span class="how-to-play-bullet" aria-hidden="true">1</span>
-            <span><strong>Estimate the percentage</strong> between 0% and 100% — closer guesses earn up to 100 points.</span>
-          </div>
-          <div class="how-to-play-item">
-            <span class="how-to-play-bullet" aria-hidden="true">2</span>
-            <span><strong>Answer one Yes/No survey</strong> for future players (prompts unlock once 100 responses are collected).</span>
-          </div>
-          <div class="how-to-play-item">
-            <span class="how-to-play-bullet" aria-hidden="true">3</span>
-            <span><strong>See the real stat</strong> on the spectrum and compare scores on Global or coworker @domain leaderboards.</span>
-          </div>
         </div>
       </div>
 

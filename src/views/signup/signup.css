@@ -525,14 +525,6 @@ li {
   margin: 0 0 20px;
 }
 
-.section-title {
-  font-size: 12px;
-  font-weight: 800;
-  color: #111827;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
 .leaderboard-heading {
   font-size: 16px;
   font-weight: 800;
@@ -541,11 +533,11 @@ li {
   text-align: left;
 }
 
-/* Ghost Leaderboard + How to Play (State 1) */
+/* Ghost Leaderboard + Quick Subscribe Bar (State 1) */
 .how-to-play {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 .ghost-leaderboard {
@@ -650,52 +642,6 @@ li {
 .sk-w-sm { width: 72px; }
 .sk-w-xs { width: 56px; }
 .sk-score { width: 48px; }
-
-.how-to-play-card {
-  padding-top: 4px;
-}
-
-.how-to-play-card .section-title {
-  text-align: left;
-  margin-bottom: 10px;
-}
-
-.how-to-play-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.how-to-play-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 12px;
-  line-height: 1.38;
-  color: #475569;
-}
-
-.how-to-play-item strong {
-  color: #111827;
-  font-weight: 700;
-}
-
-.how-to-play-bullet {
-  width: 19px;
-  height: 19px;
-  min-width: 19px;
-  border-radius: 50%;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #0b57d0;
-  font-size: 11px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  flex-shrink: 0;
-}
 
 /* Inline Quick Subscribe Bar */
 .quick-subscribe-bar {
