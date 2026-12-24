@@ -512,7 +512,7 @@ li {
 .section-divider {
   border: none;
   border-top: 1px solid #e2e8f0;
-  margin: 0 0 18px;
+  margin: 0 0 20px;
 }
 
 .section-title {
@@ -734,20 +734,26 @@ li {
 .postgame-section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+}
+
+.how-to-play:not([hidden]) + .postgame-section:not([hidden]) {
+  margin-block-start: 20px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid #e2e8f0;
 }
 
 .subscribe-block {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .leaderboard-tease {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-block-start: 16px;
+  gap: 12px;
+  padding-block-start: 20px;
   border-block-start: 1px solid #e2e8f0;
 }
 
@@ -870,29 +876,33 @@ li {
 
 /* Subscribe Form */
 .subscribe-wrap {
-  padding-top: 2px;
+  padding-top: 0;
 }
 
 .signup-title {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
-  color: #18181b;
-  margin-bottom: 2px;
+  line-height: 1.3;
+  letter-spacing: -0.25px;
+  color: #111827;
+  text-wrap: balance;
+  margin-bottom: 6px;
 }
 
 .signup-hint {
   display: block;
-  font-size: 12.5px;
-  color: #52525b;
-  margin-bottom: 10px;
+  font-size: 13px;
+  color: #475569;
+  margin-bottom: 14px;
   line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .input-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .input-field-wrap {
@@ -902,12 +912,13 @@ li {
 
 .email-input {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1.5px solid #d4d4d8;
-  border-radius: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
   font-size: 16px; /* Prevents iOS Safari auto-zoom */
-  color: #18181b;
+  line-height: 1.2;
+  color: #111827;
   background: #ffffff;
   -webkit-appearance: none;
 }
@@ -947,16 +958,20 @@ li {
 }
 
 .btn-submit {
-  padding: 10px 18px;
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 22px;
   background: #0b57d0;
   color: #ffffff;
   border: none;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  flex-shrink: 0;
   transition: background-color 0.12s ease;
 }
 
@@ -1008,18 +1023,18 @@ li {
 }
 
 .client-note {
-  font-size: 11.5px;
-  color: #71717a;
+  font-size: 12px;
+  color: #64748b;
   line-height: 1.5;
 }
 
 .client-note strong {
-  color: #3f3f46;
+  color: #334155;
 }
 
 .client-note a,
 .inline-link-btn {
-  color: #52525b;
+  color: #475569;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1045,7 +1060,7 @@ li {
 /* Updates / Patch Notes Strip */
 .news-ticker-container {
   width: 100%;
-  margin: 22px 0 0;
+  margin: 20px 0 0;
 }
 
 .news-ticker-box {
@@ -1286,8 +1301,11 @@ li {
 
 @media (pointer: coarse) {
   .email-input,
+  .btn-submit {
+    height: 48px;
+  }
+
   .btn-pill,
-  .btn-submit,
   .survey-option {
     min-height: 48px;
   }
@@ -1829,7 +1847,7 @@ li {
 .section-divider {
   border: none;
   border-top: 1px solid #e2e8f0;
-  margin: 0 0 18px;
+  margin: 0 0 20px;
 }
 
 .section-title {
@@ -2051,20 +2069,26 @@ li {
 .postgame-section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+}
+
+.how-to-play:not([hidden]) + .postgame-section:not([hidden]) {
+  margin-block-start: 20px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid #e2e8f0;
 }
 
 .subscribe-block {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .leaderboard-tease {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-block-start: 16px;
+  gap: 12px;
+  padding-block-start: 20px;
   border-block-start: 1px solid #e2e8f0;
 }
 
@@ -2187,29 +2211,33 @@ li {
 
 /* Subscribe Form */
 .subscribe-wrap {
-  padding-top: 2px;
+  padding-top: 0;
 }
 
 .signup-title {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
-  color: #18181b;
-  margin-bottom: 2px;
+  line-height: 1.3;
+  letter-spacing: -0.25px;
+  color: #111827;
+  text-wrap: balance;
+  margin-bottom: 6px;
 }
 
 .signup-hint {
   display: block;
-  font-size: 12.5px;
-  color: #52525b;
-  margin-bottom: 10px;
+  font-size: 13px;
+  color: #475569;
+  margin-bottom: 14px;
   line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .input-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .input-field-wrap {
@@ -2219,12 +2247,13 @@ li {
 
 .email-input {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1.5px solid #d4d4d8;
-  border-radius: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
   font-size: 16px; /* Prevents iOS Safari auto-zoom */
-  color: #18181b;
+  line-height: 1.2;
+  color: #111827;
   background: #ffffff;
   -webkit-appearance: none;
 }
@@ -2264,16 +2293,20 @@ li {
 }
 
 .btn-submit {
-  padding: 10px 18px;
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 22px;
   background: #0b57d0;
   color: #ffffff;
   border: none;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  flex-shrink: 0;
   transition: background-color 0.12s ease;
 }
 
@@ -2325,18 +2358,18 @@ li {
 }
 
 .client-note {
-  font-size: 11.5px;
-  color: #71717a;
+  font-size: 12px;
+  color: #64748b;
   line-height: 1.5;
 }
 
 .client-note strong {
-  color: #3f3f46;
+  color: #334155;
 }
 
 .client-note a,
 .inline-link-btn {
-  color: #52525b;
+  color: #475569;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -2362,7 +2395,7 @@ li {
 /* Updates / Patch Notes Strip */
 .news-ticker-container {
   width: 100%;
-  margin: 22px 0 0;
+  margin: 20px 0 0;
 }
 
 .news-ticker-box {
@@ -2603,8 +2636,11 @@ li {
 
 @media (pointer: coarse) {
   .email-input,
+  .btn-submit {
+    height: 48px;
+  }
+
   .btn-pill,
-  .btn-submit,
   .survey-option {
     min-height: 48px;
   }
