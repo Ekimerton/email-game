@@ -708,7 +708,11 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('image/png')
     const buffer = await res.arrayBuffer()
-    expect(buffer.byteLength).toBeGreaterThan(50000)
+    expect(buffer.byteLength).toBeGreaterThan(10000)
+    const view = new DataView(buffer)
+    expect([view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3)]).toEqual([0x89, 0x50, 0x4e, 0x47])
+    expect(view.getUint32(16)).toBe(1200)
+    expect(view.getUint32(20)).toBe(630)
   })
 
   it('should serve the upright favicon PNG at GET /favicon.png', async () => {
@@ -754,9 +758,9 @@ describe('Email Signup Landing Page & Subscribe API', () => {
     const html = await res.text()
     expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg">')
     expect(html).toContain('property="og:title"')
-    expect(html).toContain('property="og:image" content="https://inboxed.fun/og-image.png"')
+    expect(html).toContain('property="og:image" content="https://inboxed.fun/og-image.png?v=2"')
     expect(html).toContain('name="twitter:card" content="summary_large_image"')
-    expect(html).toContain('name="twitter:image" content="https://inboxed.fun/og-image.png"')
+    expect(html).toContain('name="twitter:image" content="https://inboxed.fun/og-image.png?v=2"')
   })
 
   it('should render the privacy policy at GET /privacy', async () => {

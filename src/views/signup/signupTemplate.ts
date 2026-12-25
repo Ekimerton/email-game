@@ -1280,14 +1280,14 @@ export const SIGNUP_HTML = `<!doctype html>
   <meta property="og:description" content="Estimate the daily percentage, answer a crowdsourced survey question, and compete on your leaderboard — all inside your inbox.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://inboxed.fun">
-  <meta property="og:image" content="https://inboxed.fun/og-image.png">
+  <meta property="og:image" content="https://inboxed.fun/og-image.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Percentimate by inboxed.fun">
+  <meta property="og:image:alt" content="inboxed.fun — Daily games in your email inbox">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Percentimate by inboxed.fun — Daily Email Estimation Game">
   <meta name="twitter:description" content="Estimate the daily percentage, answer a crowdsourced survey question, and compete on your leaderboard — all inside your inbox.">
-  <meta name="twitter:image" content="https://inboxed.fun/og-image.png">
+  <meta name="twitter:image" content="https://inboxed.fun/og-image.png?v=2">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <style>*,
 *::before,
