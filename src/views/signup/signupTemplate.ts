@@ -56,7 +56,7 @@ li {
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: 28px 16px 36px;
+  padding: 0 16px 36px;
 }
 
 /* Minimal Game Navbar */
@@ -1347,7 +1347,7 @@ li {
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: 28px 16px 36px;
+  padding: 0 16px 36px;
 }
 
 /* Minimal Game Navbar */
