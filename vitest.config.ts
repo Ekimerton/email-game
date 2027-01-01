@@ -7,6 +7,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     env: {
       MAILGUN_API_KEY: '',
+      AUTH_SECRET: 'vitest-test-auth-secret',
     },
   },
 })

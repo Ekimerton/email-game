@@ -146,4 +146,40 @@ describe('Double Opt-In Confirmation Tokens', () => {
     // Verify with maxAgeMs = -1 (already expired)
     expect(verifyConfirmationToken(token, undefined, -1)).toBeNull()
   })
+
+  it('should reject tokens signed with the old hardcoded default secret', () => {
+    const legacyDefault = 'relatle-word-game-secure-auth-secret-key-2026'
+    const forgedAccountToken = generateAccountToken('victim@gmail.com', legacyDefault)
+    const forgedConfirmToken = generateConfirmationToken('victim@gmail.com', legacyDefault)
+
+    expect(verifyAccountToken(forgedAccountToken, 'real-prod-secret')).toBeNull()
+    expect(verifyAccountToken(forgedAccountToken)).toBeNull()
+    expect(verifyConfirmationToken(forgedConfirmToken, 'real-prod-secret')).toBeNull()
+    expect(verifyConfirmationToken(forgedConfirmToken)).toBeNull()
+  })
+
+  it('should fail closed when no secret is configured', () => {
+    const prev = process.env.AUTH_SECRET
+    const validToken = generateAccountToken('alice@company.com', 'real-prod-secret')
+    const validConfirm = generateConfirmationToken('alice@company.com', 'real-prod-secret')
+    try {
+      delete process.env.AUTH_SECRET
+      expect(() => generateAccountToken('alice@company.com')).toThrow(/AUTH_SECRET/)
+      expect(() => generateConfirmationToken('alice@company.com')).toThrow(/AUTH_SECRET/)
+      expect(verifyAccountToken(validToken)).toBeNull()
+      expect(verifyConfirmationToken(validConfirm)).toBeNull()
+    } finally {
+      if (prev !== undefined) {
+        process.env.AUTH_SECRET = prev
+      }
+    }
+  })
+
+  it('should not fall back to process.env.AUTH_SECRET when an explicit secret is passed', () => {
+    const envToken = generateAccountToken('alice@company.com')
+    expect(verifyAccountToken(envToken, 'explicit-different-secret')).toBeNull()
+
+    const envConfirm = generateConfirmationToken('alice@company.com')
+    expect(verifyConfirmationToken(envConfirm, 'explicit-different-secret')).toBeNull()
+  })
 })

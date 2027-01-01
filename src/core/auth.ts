@@ -1,11 +1,34 @@
 import crypto from 'node:crypto'
 
-export const DEFAULT_AUTH_SECRET = 'relatle-word-game-secure-auth-secret-key-2026'
-
 export interface TokenPayload {
   email: string
   domain: string
   iat: number
+}
+
+function resolveSigningSecret(secret?: string): string {
+  const key = (secret || process.env.AUTH_SECRET || '').trim()
+  if (!key) {
+    throw new Error('AUTH_SECRET is required to sign tokens')
+  }
+  return key
+}
+
+function resolveVerificationSecrets(secret?: string | string[]): string[] {
+  const candidateSecrets: string[] = []
+  if (Array.isArray(secret)) {
+    for (const s of secret) {
+      const trimmed = typeof s === 'string' ? s.trim() : ''
+      if (trimmed) {
+        candidateSecrets.push(trimmed)
+      }
+    }
+  } else if (typeof secret === 'string' && secret.trim()) {
+    candidateSecrets.push(secret.trim())
+  } else if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim()) {
+    candidateSecrets.push(process.env.AUTH_SECRET.trim())
+  }
+  return Array.from(new Set(candidateSecrets))
 }
 
 // Extract domain from email
@@ -63,7 +86,7 @@ export function getLeaderboardDomain(domainOrEmail: string): string {
 export function generateAccountToken(email: string, secret?: string): string {
   const cleanEmail = email.toLowerCase().trim()
   const domain = extractEmailDomain(cleanEmail)
-  const key = secret || process.env.AUTH_SECRET || DEFAULT_AUTH_SECRET
+  const key = resolveSigningSecret(secret)
 
   const payloadData: TokenPayload = {
     email: cleanEmail,
@@ -78,8 +101,8 @@ export function generateAccountToken(email: string, secret?: string): string {
 
 /**
  * Verify an HMAC-SHA256 signed token and return the payload if valid.
- * Checks candidate secrets (passed secret, process.env.AUTH_SECRET, and default secret)
- * to ensure resilience across different environments.
+ * Uses the explicitly passed secret(s), or falls back to process.env.AUTH_SECRET
+ * when no secret argument is provided. Fails closed if no secret is configured.
  */
 export function verifyAccountToken(
   token: string | undefined | null,
@@ -111,18 +134,10 @@ export function verifyAccountToken(
     return null
   }
 
-  const candidateSecrets: string[] = []
-  if (Array.isArray(secret)) {
-    candidateSecrets.push(...secret.filter(Boolean))
-  } else if (secret) {
-    candidateSecrets.push(secret)
+  const uniqueKeys = resolveVerificationSecrets(secret)
+  if (uniqueKeys.length === 0) {
+    return null
   }
-  if (process.env.AUTH_SECRET) {
-    candidateSecrets.push(process.env.AUTH_SECRET)
-  }
-  candidateSecrets.push(DEFAULT_AUTH_SECRET)
-
-  const uniqueKeys = Array.from(new Set(candidateSecrets))
 
   for (const key of uniqueKeys) {
     try {
@@ -168,7 +183,7 @@ export interface ConfirmationPayload {
  */
 export function generateConfirmationToken(email: string, secret?: string): string {
   const cleanEmail = email.toLowerCase().trim()
-  const key = secret || process.env.AUTH_SECRET || DEFAULT_AUTH_SECRET
+  const key = resolveSigningSecret(secret)
 
   const payloadData: ConfirmationPayload = {
     email: cleanEmail,
@@ -183,7 +198,7 @@ export function generateConfirmationToken(email: string, secret?: string): strin
 
 /**
  * Verify a signed confirmation token and return the verified email if valid and not expired.
- * Defaults to 48 hours validity.
+ * Defaults to 48 hours validity. Fails closed if no secret is configured.
  */
 export function verifyConfirmationToken(
   token: string | undefined | null,
@@ -207,18 +222,8 @@ export function verifyConfirmationToken(
   const [payload, signature] = parts
   if (!payload || !signature) return null
 
-  const candidateSecrets: string[] = []
-  if (Array.isArray(secret)) {
-    candidateSecrets.push(...secret.filter(Boolean))
-  } else if (secret) {
-    candidateSecrets.push(secret)
-  }
-  if (process.env.AUTH_SECRET) {
-    candidateSecrets.push(process.env.AUTH_SECRET)
-  }
-  candidateSecrets.push(DEFAULT_AUTH_SECRET)
-
-  const uniqueKeys = Array.from(new Set(candidateSecrets))
+  const uniqueKeys = resolveVerificationSecrets(secret)
+  if (uniqueKeys.length === 0) return null
 
   for (const key of uniqueKeys) {
     try {
